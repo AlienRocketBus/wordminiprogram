@@ -150,7 +150,21 @@ window.addEventListener('load',fitSpots);
 try{ if(document.fonts&&document.fonts.ready) document.fonts.ready.then(fitSpots); }catch(e){}
 
 /*🔴v875(Hansen·彻底打通): 壳内(index的iframe)走 parent.openIsland 换装=零白屏零历史污染; 无壳才整页跳。*/
-function openInShell(file){
+function goIsland(n){
+  var file='island_land'+n+'.html';
+  try{ if(window.parent&&window.parent!==window&&typeof window.parent.openIsland==='function'){ window.parent.openIsland(file); return; } }catch(e){}
+  try{
+    var w=window.parent;
+    while(w&&w!==window){
+      try{ if(typeof w.openIsland==='function'){ w.openIsland(file); return; } }catch(_e){}
+      if(w===w.parent) break;
+      w=w.parent;
+    }
+  }catch(e2){}
+  window.location.assign(file);
+}
+function goEmpress(){
+  var file='island_season.html';
   try{
     var w=window.parent;
     while(w&&w!==window){
@@ -161,8 +175,6 @@ function openInShell(file){
   }catch(e){}
   window.location.assign(file);
 }
-function goIsland(n){ openInShell('island_land'+n+'.html'); }
-function goEmpress(){ openInShell('island_season.html'); }
 function goBack(){
   try{ if(window.parent&&window.parent!==window&&typeof window.parent.closeIsland==='function'){ window.parent.closeIsland(); return; } }catch(e){}
   try{ if(window.parent&&window.parent!==window&&window.parent.HansenRoom&&typeof window.parent.HansenRoom.close==='function'){ window.parent.HansenRoom.close('land'); return; } }catch(e){}

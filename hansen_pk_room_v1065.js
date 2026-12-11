@@ -1072,108 +1072,107 @@
     _creating = job;
     var cancelledRes = function () { return failK('other', '已经不开这间房了', '', { cancelled: true }); };
     var start = prev ? prev.p.then(noop, noop) : Promise.resolve();
+    function _runCreate() {
+      /* 🔴v1163：词库没加载就别让人建房 —— 否则等来对手，两人一进对战就双双跳结算屏 */
+      try {
+        var _probe = wordsFromSeed(1, 3);
+        if (!_probe || _probe.length < 1) {
+          return Promise.resolve(failK('other', '词库还没加载好，刷新一下页面再开房'));
+        }
+      } catch (e) {
+        return Promise.resolve(failK('other', '词库还没加载好，刷新一下页面再开房'));
+      }
+      return ident().then(function (u) {
+        if (job.cancelled) return cancelledRes();
+        /* 🔴v1135/v1166：开新房前先收掉自己手上那间，并等删除落盘（按身份：房主关房 / 客人退座） */
+        var leaveOld = _myRoomId ? leaveMine()['catch'](noop) : Promise.resolve();
+        return leaveOld.then(function () {
+        if (job.cancelled) return cancelledRes();
+        var now = Date.now();
+        var seed = (now ^ Math.floor(Math.random() * 0x7fffffff)) >>> 0;
+        /* 🔴v1163：客户端定好 _id —— add 重试写的一定是同一条，不会一次点击开出两间房 */
+        var _newId = 'r' + now.toString(36) + Math.random().toString(36).slice(2, 8);
+        var code = '';
+        var doc = {
+          _id: _newId, proto: PROTO, kind: 'room', nonce: nonce(),
+          status: 'open',
+          codeH: '',     /* 私密房的码只存摘要（码本身不上云）；下面查重后再写 */
+          isPrivate: !!opts.private,
+          mode: modeOf(opts.mode).key,
+          askMode: (opts.askMode === 'tts') ? 'tts' : 'cn',   /* v1102: 看中文 / 听发音 */
+          seed: seed,
+          wordCount: capOf({ wordCount: opts.wordCount || WORDS_PER_ROUND }),
+          hostId: u.id, hostName: u.name,
+          /* v1114: 夹到 ELO 的合理区间。hostRating 只给天梯匹配用（自由房写 0，免得被排位配进来）；
+             hostElo 是房主真实的天梯分，算 ELO 用（审查 UI-12：自由房的抢答赛客人以前按 1000 分算） */
+          hostRating: Math.max(0, Math.min(4000, Math.floor(Number(opts.hostRating) || 0))),
+          hostElo: myRating(opts.elo),
+          hostTier: sText(opts.tier || '', 12),
+          guestId: '', guestName: '', guestRating: 0,
+          seat: 0,                         /* 座位轮次：死座位删不掉（不是我的文档），就换下一号 */
+          createdAt: now, heartbeatAt: now, hostBeat: now,
+          hostReady: false, hostReadyAt: 0, hostScore: null,
+          startedAt: 0, endedAt: 0, endedBy: '', abandonWin: ''
+        };
+        /* 🔴v1136：房间码要查重 —— 撞了的后果是朋友输了码进的却是陌生人的房 */
+        var _prep = opts.private
+          ? (function pickCode(tries) {
+              var c = makeCode();
+              return T().list({ codeH: codeHash(c), status: 'open' }).then(function (rows) {
+                if (rows && rows.length && tries < 5) return pickCode(tries + 1);
+                code = c; doc.codeH = codeHash(c);
+                return doc;
+              })['catch'](function () { code = c; doc.codeH = codeHash(c); return doc; });
+            })(0)
+          : Promise.resolve(doc);
+        return _prep.then(function () {
+          return job.cancelled ? { cancelled: true } : claimFresh(doc, function () { return job.cancelled; });
+        }).then(function (r) {
+          if (r.cancelled) return cancelledRes();
+          if (job.cancelled) {
+            /* 界面已经离开了（返回键 / 关掉 / 回列表）：开出来的房必须删完再放行下一间，不留「看得见、进去没人」的房 */
+            if (r.mine || r.unknown) {
+              return retry3(function () { return T().remove(doc._id); })['catch'](noop).then(cancelledRes);
+            }
+            return cancelledRes();
+          }
+          if (!r.mine) {
+            /* 🔴审查 F1：读不回来 = 不知道开没开成 → 顺手删一下（真写进去了就删掉，没写进去删了也无妨），
+               按读的原因说（断网 / 太慢），绝不说成「云端设置还差一步」 */
+            if (r.unknown) {
+              T().remove(doc._id)['catch'](noop);
+              var ue = r.err && kindOf(r.err) !== 'other' ? r.err
+                     : kErr('slow', '网络不太稳，房没开成，再点一次开房', rawText(r.err) || '开房后读不回房间');
+              return fail(ue);
+            }
+            return failK('other', '房号撞车了，再点一次开房就好');
+          }
+          /* 🔴v1163：拿不到有效房间号就不算建成（否则界面说"开好了"，其实没有房） */
+          var _rid = r && r.id;
+          if (typeof _rid === 'number' && isFinite(_rid)) _rid = String(_rid);
+          if (typeof _rid !== 'string' || !_rid) {
+            return failK('other', '云端没有返回房间号，房没开成 —— 再试一次吧');
+          }
+          doc._id = _rid;
+          setMine(_rid, 'host', '', false);
+          if (code) _myCodes[_rid] = code;
+          noteMine(_rid);
+          var c0 = rc(_rid);
+          c0.meta = doc; c0.createdLocal = Date.now();
+          startHeartbeat(_rid);
+          return { ok: true, roomId: _rid, room: view(_rid, doc, null), mySide: 'host',
+                   words: wordsFromSeed(seed, doc.wordCount) };
+        });
+        });
+      })['catch'](function (e) { return fail(e); });
+    }
     job.p = start.then(function () {
       if (job.cancelled) return cancelledRes();
-      return _createRoomNow(opts, job, cancelledRes);
+      return _runCreate();
     });
     var unlock = function () { if (_creating === job) _creating = null; };
     job.p.then(unlock, unlock);
     return job.p;
-  }
-
-  function _createRoomNow(opts, job, cancelledRes) {
-    /* 🔴v1163：词库没加载就别让人建房 —— 否则等来对手，两人一进对战就双双跳结算屏 */
-    try {
-      var _probe = wordsFromSeed(1, 3);
-      if (!_probe || _probe.length < 1) {
-        return Promise.resolve(failK('other', '词库还没加载好，刷新一下页面再开房'));
-      }
-    } catch (e) {
-      return Promise.resolve(failK('other', '词库还没加载好，刷新一下页面再开房'));
-    }
-    return ident().then(function (u) {
-      if (job.cancelled) return cancelledRes();
-      /* 🔴v1135/v1166：开新房前先收掉自己手上那间，并等删除落盘（按身份：房主关房 / 客人退座） */
-      var leaveOld = _myRoomId ? leaveMine()['catch'](noop) : Promise.resolve();
-      return leaveOld.then(function () {
-      if (job.cancelled) return cancelledRes();
-      var now = Date.now();
-      var seed = (now ^ Math.floor(Math.random() * 0x7fffffff)) >>> 0;
-      /* 🔴v1163：客户端定好 _id —— add 重试写的一定是同一条，不会一次点击开出两间房 */
-      var _newId = 'r' + now.toString(36) + Math.random().toString(36).slice(2, 8);
-      var code = '';
-      var doc = {
-        _id: _newId, proto: PROTO, kind: 'room', nonce: nonce(),
-        status: 'open',
-        codeH: '',     /* 私密房的码只存摘要（码本身不上云）；下面查重后再写 */
-        isPrivate: !!opts.private,
-        mode: modeOf(opts.mode).key,
-        askMode: (opts.askMode === 'tts') ? 'tts' : 'cn',   /* v1102: 看中文 / 听发音 */
-        seed: seed,
-        wordCount: capOf({ wordCount: opts.wordCount || WORDS_PER_ROUND }),
-        hostId: u.id, hostName: u.name,
-        /* v1114: 夹到 ELO 的合理区间。hostRating 只给天梯匹配用（自由房写 0，免得被排位配进来）；
-           hostElo 是房主真实的天梯分，算 ELO 用（审查 UI-12：自由房的抢答赛客人以前按 1000 分算） */
-        hostRating: Math.max(0, Math.min(4000, Math.floor(Number(opts.hostRating) || 0))),
-        hostElo: myRating(opts.elo),
-        hostTier: sText(opts.tier || '', 12),
-        guestId: '', guestName: '', guestRating: 0,
-        seat: 0,                         /* 座位轮次：死座位删不掉（不是我的文档），就换下一号 */
-        createdAt: now, heartbeatAt: now, hostBeat: now,
-        hostReady: false, hostReadyAt: 0, hostScore: null,
-        startedAt: 0, endedAt: 0, endedBy: '', abandonWin: ''
-      };
-      /* 🔴v1136：房间码要查重 —— 撞了的后果是朋友输了码进的却是陌生人的房 */
-      var _prep = opts.private
-        ? (function pickCode(tries) {
-            var c = makeCode();
-            return T().list({ codeH: codeHash(c), status: 'open' }).then(function (rows) {
-              if (rows && rows.length && tries < 5) return pickCode(tries + 1);
-              code = c; doc.codeH = codeHash(c);
-              return doc;
-            })['catch'](function () { code = c; doc.codeH = codeHash(c); return doc; });
-          })(0)
-        : Promise.resolve(doc);
-      return _prep.then(function () {
-        return job.cancelled ? { cancelled: true } : claimFresh(doc, function () { return job.cancelled; });
-      }).then(function (r) {
-        if (r.cancelled) return cancelledRes();
-        if (job.cancelled) {
-          /* 界面已经离开了（返回键 / 关掉 / 回列表）：开出来的房必须删完再放行下一间，不留「看得见、进去没人」的房 */
-          if (r.mine || r.unknown) {
-            return retry3(function () { return T().remove(doc._id); })['catch'](noop).then(cancelledRes);
-          }
-          return cancelledRes();
-        }
-        if (!r.mine) {
-          /* 🔴审查 F1：读不回来 = 不知道开没开成 → 顺手删一下（真写进去了就删掉，没写进去删了也无妨），
-             按读的原因说（断网 / 太慢），绝不说成「云端设置还差一步」 */
-          if (r.unknown) {
-            T().remove(doc._id)['catch'](noop);
-            var ue = r.err && kindOf(r.err) !== 'other' ? r.err
-                   : kErr('slow', '网络不太稳，房没开成，再点一次开房', rawText(r.err) || '开房后读不回房间');
-            return fail(ue);
-          }
-          return failK('other', '房号撞车了，再点一次开房就好');
-        }
-        /* 🔴v1163：拿不到有效房间号就不算建成（否则界面说"开好了"，其实没有房） */
-        var _rid = r && r.id;
-        if (typeof _rid === 'number' && isFinite(_rid)) _rid = String(_rid);
-        if (typeof _rid !== 'string' || !_rid) {
-          return failK('other', '云端没有返回房间号，房没开成 —— 再试一次吧');
-        }
-        doc._id = _rid;
-        setMine(_rid, 'host', '', false);
-        if (code) _myCodes[_rid] = code;
-        noteMine(_rid);
-        var c0 = rc(_rid);
-        c0.meta = doc; c0.createdLocal = Date.now();
-        startHeartbeat(_rid);
-        return { ok: true, roomId: _rid, room: view(_rid, doc, null), mySide: 'host',
-                 words: wordsFromSeed(seed, doc.wordCount) };
-      });
-      });
-    })['catch'](function (e) { return fail(e); });
   }
 
   /* ── 🔴v1135 顺手清死房 ── 没有服务端定时任务，所以每个人顺手清**自己的**剩余文档：

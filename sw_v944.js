@@ -142,8 +142,8 @@ async function putIfReasonable(cacheName, request, response, maxEntries) {
       const _u = new URL(request.url, self.location.origin);
       const _isPage = /\.html?$/i.test(_u.pathname) || _u.pathname === '/' ||
                       _u.pathname.endsWith('/');
-      if (_isPage) _toStore = fixHtmlType(response.clone(), request.url);
-    } catch (error) { _toStore = null; }
+      if (_isPage) { _fixHintUrl = request.url; _toStore = fixHtmlType(response.clone()); }
+    } catch (error) { _fixHintUrl = ''; _toStore = null; }
     /* ⚠️ 修不成就存原样 —— **存一份 Content-Type 不对的，
        也好过因为修的过程出错而整个存不进去**：
        取出时还有 fixHtmlType 兜底，而存不进去就彻底没有缓存了。 */
@@ -391,7 +391,10 @@ function typeForUrl(url) {
   if (!m) return 'text/html; charset=utf-8';   // 没有后缀的地址（部署根/伪静态）按网页
   return MIME_BY_EXT[m[1].toLowerCase()] || null;
 }
+let _fixHintUrl = '';
 function fixHtmlType(response, url) {
+  const hint = url || _fixHintUrl;
+  _fixHintUrl = '';
   try {
     if (!response || !response.ok) return response;
     const ct = (response.headers.get('content-type') || '').toLowerCase();
@@ -411,7 +414,7 @@ function fixHtmlType(response, url) {
       ct.startsWith('text/plain') ||
       dispo.includes('attachment');
     if (!looksDownload) return response;   /* 正常响应一律不碰 */
-    const type = typeForUrl(url || response.url || '');
+    const type = typeForUrl(hint || response.url || '');
     if (!type) return response;
     const headers = new Headers(response.headers);
     headers.set('content-type', type);

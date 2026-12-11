@@ -1705,6 +1705,7 @@
       }
       return { ok: false, expired: false, definite: false, notReady: true,
                kind: /未配置/.test(t) ? 'config' : (netLike(t) ? 'network' : 'session'), reason: t };
+    });
     /* 🔴v1166：把 settled 提到 core 之外，防止 10 秒超时已判「网络太慢」后晚到的 core 回调仍把用户清退 */
     var settled = false;
     var core2 = core.then(function (r) {

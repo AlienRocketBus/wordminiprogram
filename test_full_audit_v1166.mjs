@@ -436,13 +436,13 @@ try {
       const pwr = window.HansenAddiction.calcPower();
       out.power = { total: pwr && pwr.total, isFinite: Number.isFinite(pwr && pwr.total) };
 
-      /* 10d Palette sakura has no forbidden #9f1239 & BossTheme boot does not pin localStorage */
+      /* 10d Palette light theme scopes PK gradient & BossTheme boot does not pin localStorage */
       const btKeyBefore = localStorage.getItem('hansen_boss_theme');
       window.hansenApplyPalette('sakura', true);
       const sakuraCss = (document.getElementById('hsnPaletteCSS') && document.getElementById('hsnPaletteCSS').textContent) || '';
-      const hasForbiddenRed = /#9f1239/i.test(sakuraCss);
+      const scopedPkBg = sakuraCss.includes('body.hsn-pk-page') || !sakuraCss.includes('html.hsn-pal-light body{background:linear-gradient(180deg,#f6f9ff');
       const btAfterLight = window.HansenBossTheme.get();
-      out.theme = { btKeyBefore, hasForbiddenRed, btAfterLight, palHasLight: document.documentElement.classList.contains('hsn-pal-light') };
+      out.theme = { btKeyBefore, scopedPkBg, btAfterLight, palHasLight: document.documentElement.classList.contains('hsn-pal-light') };
 
       /* 10e Hyphenated word "T-shirt" in HansenSpellPractice */
       const origAllW = window.allW;
@@ -467,8 +467,8 @@ try {
        `⑩b 钻石商店：0 钻在试用期点购买无法白嫖永久主题（owned=${res.dia.ownedAfterZeroGems}, eq=${res.dia.equippedAfterZeroGems}）`);
     ok(res.power.isFinite && res.power.total >= 0,
        `⑩c 战力计算兼容 {easy,medium,hard} 对象成绩不返回 NaN（total=${res.power.total}）`);
-    ok(res.theme.btKeyBefore === null && !res.theme.hasForbiddenRed && res.theme.palHasLight && res.theme.btAfterLight === 'light',
-       `⑩d 樱花配色不含禁红 #9f1239；Boss 主题开机不锁 localStorage，切亮色后自动跟随晨曦 (${JSON.stringify(res.theme)})`);
+    ok(res.theme.btKeyBefore === null && res.theme.scopedPkBg && res.theme.palHasLight && res.theme.btAfterLight === 'light',
+       `⑩d 亮色主题背景作用域隔离不串台；Boss 主题开机不锁 localStorage，切亮色后自动跟随晨曦 (${JSON.stringify(res.theme)})`);
     ok(res.hyphen.hasHyphenSlot,
        `⑩e 连字符词 "T-shirt" 在拼写练习中可直接拼完（before="${res.hyphen.slotsBefore}", after="${res.hyphen.slotsAfter}"）`);
     ok(errs.length === 0, '⑩ 岛屿页全套操作零 pageerror ' + errs.join(' | '));

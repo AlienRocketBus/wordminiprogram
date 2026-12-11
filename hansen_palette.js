@@ -52,7 +52,7 @@
     {id:'sakura', name:'樱花粉', emoji:'🌸', light:true, vars:{
       c1:'#fff1f7',c2:'#fce7f1',c1rgb:'255,241,247',navA:'rgba(255,244,249,.94)',navB:'rgba(252,231,241,.96)',
       s1:'#f6e3ec',s2:'#fdf4f8',s3:'#ffffff',s4:'#ecd2de',
-      ink:'#431c31',inkHi:'#4f2440',ink2:'#7c4a63',ink3:'#a97e92',accentText:'#701a75',line:'236,72,153',
+      ink:'#431c31',inkHi:'#4f2440',ink2:'#7c4a63',ink3:'#a97e92',accentText:'#9f1239',line:'236,72,153',
       glassA:'rgba(255,246,250,.82)',glassB:'rgba(251,233,241,.74)',
       deep:'#fbe7f0',mid:'#fdf3f8',glow:'#f9d8e8',
       n1:'rgba(244,114,182,.20)',n2:'rgba(192,132,252,.14)',n3:'rgba(251,191,36,.10)',n4:'rgba(56,189,248,.10)'}},

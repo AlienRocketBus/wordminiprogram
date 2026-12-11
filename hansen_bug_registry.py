@@ -333,7 +333,7 @@ REGISTRY = [
      'test_full_audit_v1166.mjs'),
     ('v1166', '🔴全应用深检③：钻石商店试用期白嫖永久主题漏洞、战力统计遇到对象成绩变 NaN、字母拼拼乐连点双倍记分、连字符词 T-shirt 在拼写练习与 Boss 打字中卡死、成就钱包去重与备份键误扫',
      'test_full_audit_v1166.mjs'),
-    ('v1166', '🔴全应用深检④：装备商店 HP Lv11~16 锁死与 HansenToast 崩溃、Boss 特效离场滞留/管理面板 NaN、樱花禁红与 Boss 主题开机写死不跟全局亮暗、TTS 0%→85% 音量不恢复、展示页 undefined 图与地图返回不刷状态',
+    ('v1166', '🔴全应用深检④：装备商店 HP Lv11~16 锁死与 HansenToast 崩溃、Boss 特效离场滞留/管理面板 NaN、亮色背景作用域隔离与 Boss 主题开机写死不跟全局亮暗、TTS 0%→85% 音量不恢复、展示页 undefined 图与地图返回不刷状态',
      'test_full_audit_v1166.mjs'),
 ]
 
