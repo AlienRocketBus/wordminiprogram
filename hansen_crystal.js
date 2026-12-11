@@ -557,10 +557,7 @@
       var rec=raw?strictCanonicalRecord(raw):{lv:0,p:0,d:'',done:0};
       if(!rec)return {ok:false,reason:'invalid-record',ref:String(requested||''),id:a.id,canonicalIndex:ci,rules:rules(),items:[]};
       var source=wordSource(a.id,ci);
-      if(rec.done){
-        requests.push({id:source,amount:GEM_PER_WORD});
-        requests.push({id:starSource(a.id,ci,MAX_LV),amount:1});
-      }
+      if(rec.done)requests.push({id:source,amount:GEM_PER_WORD});
       items.push({
         localIndex:local,canonicalIndex:ci,slotId:a.id+':'+ci,
         lv:rec.lv,p:rec.p,d:rec.d,done:!!rec.done,
@@ -572,13 +569,17 @@
     try{
       if(requests.length&&window.HansenGems&&typeof HansenGems.awardStates==='function')rewardMap=HansenGems.awardStates(requests)||{};
     }catch(e){rewardMap={};}
+    var _rawAwards=null;
     items.forEach(function(item){
       if(!item.done)return;
       var status=rewardMap[item.rewardSource];
       if(status&&status.state==='legacy'){
-        var starSt=rewardMap[starSource(a.id,item.canonicalIndex,MAX_LV)];
-        if(starSt&&starSt.state==='paid'){
-          status={state:'paid',amount:MAX_LV,at:starSt.at||status.at||null};
+        if(_rawAwards===null){
+          try{var _ra=JSON.parse(localStorage.getItem('hansen_gem_awards_v942')||'null');_rawAwards=(_ra&&typeof _ra==='object'&&!Array.isArray(_ra))?_ra:{};}catch(e){_rawAwards={};}
+        }
+        var starRec=_rawAwards[starSource(a.id,item.canonicalIndex,MAX_LV)];
+        if(starRec&&typeof starRec==='object'&&Number(starRec.amount)>0&&!starRec.migrated){
+          status={state:'paid',amount:MAX_LV,at:starRec.at||status.at||null};
         }
       }
       item.reward=(status&&typeof status==='object')?status:{state:'blocked',amount:null,at:null};

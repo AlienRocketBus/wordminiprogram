@@ -1229,6 +1229,7 @@
   var _rt = null;
   var _kbKeyHandler = null;          /* 本回合的运行时状态 */
   var _pollTimer = null;
+  var _autoSpkTimer = null;
   var _lastStats = null;   /* v1156: 结算屏要用的本局统计 —— _state 那时已被清空 */
   var _netMiss = 0;   /* v1154: 连续拿不到房间状态的次数 */
   var _waitResult = 0; /* v1154: 等对手交卷的轮询次数，防止无限等待 */
@@ -1236,10 +1237,12 @@
 
   function stopKb() {
     if (_kbKeyHandler) { try { document.removeEventListener('keydown', _kbKeyHandler); } catch (e) {} _kbKeyHandler = null; }
+    if (_autoSpkTimer) { clearTimeout(_autoSpkTimer); _autoSpkTimer = null; }
   }
 
   function stopPoll() {
     if (_pollTimer) { clearInterval(_pollTimer); _pollTimer = null; }
+    if (_autoSpkTimer) { clearTimeout(_autoSpkTimer); _autoSpkTimer = null; }
     if (_rt && _rt.offVis) { try { _rt.offVis(); } catch (e) {} _rt.offVis = null; }
   }
 
@@ -1464,9 +1467,10 @@
     bindKeyboard(en, idx);
     if (q('prQuit')) q('prQuit').onclick = function () { askQuit(); };
 
-    /* 听发音模式：一进来就读一遍，点喇叭可重听（v1166：离开或切题后不再迟播） */
+    /* 听发音模式：一进来就读一遍，点喇叭可重听（v1166：记录句柄并在切题/退赛时清掉） */
+    if (_autoSpkTimer) { clearTimeout(_autoSpkTimer); _autoSpkTimer = null; }
     if (askIsTts) {
-      setTimeout(function () { if (!stillLive(st) || !_rt || _rt.idx !== idx) return; speak(en); }, 220);
+      _autoSpkTimer = setTimeout(function () { speak(en); }, 220);
       var spk = q('prSpk');
       if (spk) spk.onclick = function () { speak(en); };
     }
@@ -1757,7 +1761,7 @@
       if (r && !r.ok && (r.gone || r.kind === 'gone')) { checkOpponentAlive(idx, true); return; }
       if (!r || !r.ok) {
         _netMiss = (_netMiss || 0) + 1;
-        if (_netMiss >= 5) {
+        if (_netMiss === 5 || (_netMiss > 5 && !document.getElementById('prNetWarn'))) {
           try {
             var bar = document.getElementById('prNetWarn');
             if (!bar) {
@@ -1865,7 +1869,7 @@
                 _ob.style.display = 'inline-block';
                 _ob.style.transition = 'transform .16s ease, color .16s ease';
                 _ob.style.transform = 'scale(1.35)';
-                _ob.style.color = 'var(--pk-warn)';
+                _ob.style.color = 'var(--pk-warn,#fb923c)';
                 setTimeout(function () {
       if (!stillLive(st)) return;
                   try { _ob.style.transform = 'scale(1)'; _ob.style.color = ''; } catch (e) {}

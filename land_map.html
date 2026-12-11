@@ -163,8 +163,8 @@ function goIsland(n){
   }catch(e2){}
   window.location.assign(file);
 }
-function goEmpress(){
-  var file='island_season.html';
+function goEmpress(file){
+  file=file||'island_season.html';
   try{
     var w=window.parent;
     while(w&&w!==window){
@@ -268,7 +268,7 @@ function openEmpress(){
     document.getElementById('psubtitle').textContent='最终决战 · 已解锁';
     document.getElementById('pboss').innerHTML='<div class="bt">👑 8 座岛屿全部征服 · 终战开启!</div>';
     document.getElementById('pwords').innerHTML='<div style="padding:24px;text-align:center;color:#6a5838;font-size:14px;line-height:1.9">你已征服全部 240 个单词、'+G.reduce(function(a,g){return a+g.bosses.length;},0)+' 位 Boss。<br>星海女帝赛尔娅在星海深处等你。<br><br>⚔️ 终战将考验全部 240 词!</div>';
-    document.getElementById('pfoot').innerHTML='<button class="pbtn enter" onclick="goEmpress()">▶ 前往星海 · 决战女帝</button>';
+    document.getElementById('pfoot').innerHTML='<button class="pbtn enter" onclick="(window.goEmpress||function(f){window.location.href=f})(\'island_season.html\')">▶ 前往星海 · 决战女帝</button>';
   }
   showPanel();
 }

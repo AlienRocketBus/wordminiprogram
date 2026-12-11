@@ -140,10 +140,9 @@ async function putIfReasonable(cacheName, request, response, maxEntries) {
     let _toStore = null;
     try {
       const _u = new URL(request.url, self.location.origin);
-      const _isPage = /\.html?$/i.test(_u.pathname) || _u.pathname === '/' ||
-                      _u.pathname.endsWith('/');
+      const _isPage = /\.html?$/i.test(_u.pathname) || _u.pathname.endsWith('/');
       if (_isPage) { _fixHintUrl = request.url; _toStore = fixHtmlType(response.clone()); }
-    } catch (error) { _fixHintUrl = ''; _toStore = null; }
+    } catch (e) { _fixHintUrl = ''; _toStore = null; }
     /* ⚠️ 修不成就存原样 —— **存一份 Content-Type 不对的，
        也好过因为修的过程出错而整个存不进去**：
        取出时还有 fixHtmlType 兜底，而存不进去就彻底没有缓存了。 */

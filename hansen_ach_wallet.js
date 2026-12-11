@@ -41,11 +41,11 @@
         pending: Array.isArray(o.pending)?o.pending:[],
         newones: Array.isArray(o.newones)?o.newones:[]
       };
-      out.claimed=out.claimed.filter(function(x,i,a){return typeof x==='string'&&a.indexOf(x)===i;});
+      out.claimed=out.claimed.filter(function(x,i,a){return typeof x==='string'&&x.length>0&&a.indexOf(x)===i;});
       var cm=_toMap(out.claimed);
-      out.pending=out.pending.filter(function(x,i,a){return typeof x==='string'&&!cm[x]&&a.indexOf(x)===i;});
+      out.pending=out.pending.filter(function(x,i,a){return typeof x==='string'&&x.length>0&&!cm[x]&&a.indexOf(x)===i;});
       var pm=_toMap(out.pending);
-      out.newones=out.newones.filter(function(x,i,a){return typeof x==='string'&&!cm[x]&&!!pm[x]&&a.indexOf(x)===i;});
+      out.newones=out.newones.filter(function(x,i,a){return typeof x==='string'&&x.length>0&&!cm[x]&&!!pm[x]&&a.indexOf(x)===i;});
       _cacheRaw = raw;
       _cacheObj = out;
       _cacheMap = {c:cm,p:pm,n:_toMap(out.newones)};
@@ -60,11 +60,11 @@
   function _write(o){
     if(!o||window.__hansenAchReadFailed)return false;
     try{
-      var cl=(Array.isArray(o.claimed)?o.claimed:[]).filter(function(x,i,a){return typeof x==='string'&&a.indexOf(x)===i;});
+      var cl=(Array.isArray(o.claimed)?o.claimed:[]).filter(function(x,i,a){return typeof x==='string'&&x.length>0&&a.indexOf(x)===i;});
       var cm=_toMap(cl);
-      var pd=(Array.isArray(o.pending)?o.pending:[]).filter(function(x,i,a){return typeof x==='string'&&!cm[x]&&a.indexOf(x)===i;});
+      var pd=(Array.isArray(o.pending)?o.pending:[]).filter(function(x,i,a){return typeof x==='string'&&x.length>0&&!cm[x]&&a.indexOf(x)===i;});
       var pm=_toMap(pd);
-      var nw=(Array.isArray(o.newones)?o.newones:[]).filter(function(x,i,a){return typeof x==='string'&&!cm[x]&&!!pm[x]&&a.indexOf(x)===i;});
+      var nw=(Array.isArray(o.newones)?o.newones:[]).filter(function(x,i,a){return typeof x==='string'&&x.length>0&&!cm[x]&&!!pm[x]&&a.indexOf(x)===i;});
       var norm={claimed:cl,pending:pd,newones:nw};
       var raw=JSON.stringify(norm);
       localStorage.setItem(ACH_KEY,raw);

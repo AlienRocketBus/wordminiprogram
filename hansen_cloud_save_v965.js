@@ -691,7 +691,7 @@
        切一次后台每层各传一遍。同一份内容，别的那层刚开始传（15 秒内），这层就不传了 ——
        同源的几层页面跑在同一条线程上，这一读一写中间不会被打断。 */
     var lk = st.upLock;
-    if (!opts.rewrite && !opts.ignoreUpLock && lk && lk.h === h && lk.k === key && (Date.now() - (lk.at || 0)) < 15000) {
+    if (!opts.rewrite && lk && lk.h === h && lk.k === key && (Date.now() - (lk.at || 0)) < 15000) {
       return Promise.resolve({ ok:true, skipped:true, reason:'uploading-elsewhere' });
     }
     writeState({ upLock: { h: h, k: key, at: Date.now() } });

@@ -352,6 +352,9 @@
           w = w.parent;
           if (w.HansenAuth && w.HansenAuth !== window.HansenAuth) found = w.HansenAuth;
         }
+        if (!found && window.top && window.top !== window && window.top.HansenAuth && window.top.HansenAuth !== window.HansenAuth) {
+          found = window.top.HansenAuth;
+        }
       } catch (e) {}
       return found;
     }
@@ -418,6 +421,9 @@
         while (w0 && w0.parent && w0.parent !== w0 && d0++ < 6) {
           w0 = w0.parent;
           if (w0.HansenAuth && w0.HansenAuth !== window.HansenAuth) topA = w0.HansenAuth;
+        }
+        if (!topA && window.top && window.top !== window && window.top.HansenAuth && window.top.HansenAuth !== window.HansenAuth) {
+          topA = window.top.HansenAuth;
         }
         if (topA && typeof topA._authObj === 'function') {
           var t = topA._authObj();
@@ -675,7 +681,7 @@
            **退不出去比丢一点进度更糟**，而且归属标记还是旧的，
            下次那个人登录时对账会再救一次。 */
         _bye = Promise.race([
-          CS.syncNow({ force: true, ignoreUpLock: true })['catch'](function () {}),
+          CS.syncNow({ force: true })['catch'](function () {}),
           new Promise(function (r) { setTimeout(r, 6000); })
         ]);
       }
@@ -1051,7 +1057,6 @@
   function syncOnLogin() {
     var CS = window.HansenCloudSave;
     if (!CS || typeof CS.accountCloudInfo !== 'function') {
-      try { var u0 = (readLocal() || {}).uid || ''; if (u0) setNotReconciled(u0); } catch (e) {}
       return Promise.resolve({ ok: false, reason: 'cloudsave-unavailable' });
     }
     return CS.accountCloudInfo().then(function (info) {
@@ -1108,7 +1113,7 @@
               });
               markLocalOwner(uidNow);
               setNotReconciled('');
-              return { ok: true, action: 'restored', clearedForeign: true, needReload: true };
+              return { ok: true, action: 'cleared-foreign', clearedForeign: true, needReload: true };
             }
           } catch (eCle) {}
           setNotReconciled(uidNow);

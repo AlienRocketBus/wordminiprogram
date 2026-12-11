@@ -262,7 +262,7 @@ var FORMS=CARD.forms;
 // 🔴v844 / v1166: 必须在生成色块按钮之前 unshift 专属「本命」背景，否则色块序号错位、漏掉本命背景
 if(CARD.scene){ BGS.unshift({n:'本命',bg:'url("'+CARD.scene+'?v=1166") center/cover',sw:'url("'+CARD.scene+'?v=1166") center/cover',light:false}); }
 applyBg(hallCard);initTilt(document.getElementById('stage'),hallCard);
-(function(){var wrap=document.getElementById('swatches');BGS.forEach(function(b,i){var d=document.createElement('div');d.className='sw'+(i===0?' on':'');d.style.background=b.sw;d.addEventListener('click',function(){curBg=i;applyBg(hallCard);var z=document.querySelector('#zcardwrap .card');if(z)applyBg(z);document.querySelectorAll('.sw').forEach(function(x){x.classList.remove('on')});d.classList.add('on');if(typeof savePref==='function')savePref();});wrap.appendChild(d);});})();
+(function(){var wrap=document.getElementById('swatches');BGS.forEach(function(b,i){var d=document.createElement('div');d.className='sw'+(i===0?' on':'');d.title=b.n||'';d.style.background=b.sw;d.addEventListener('click',function(){curBg=i;applyBg(hallCard);var z=document.querySelector('#zcardwrap .card');if(z)applyBg(z);document.querySelectorAll('.sw').forEach(function(x){x.classList.remove('on')});d.classList.add('on');if(typeof savePref==='function')savePref();});wrap.appendChild(d);});})();
 var lightOn=false,lightBtn=document.getElementById('lightBtn');
 function setLight(on){lightOn=on;hallCard.classList.toggle('lit',on);var z=document.querySelector('#zcardwrap .card');if(z)z.classList.toggle('lit',on);lightBtn.classList.toggle('on',on);lightBtn.textContent=on?'开启':'关闭';}
 lightBtn.addEventListener('click',function(){setLight(!lightOn);});

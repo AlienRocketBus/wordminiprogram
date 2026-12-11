@@ -166,7 +166,7 @@ console.log('v1166 第二轮全应用深检回归测试\n');
     rating: 1300, peakRating: 1300, placementGames: 2, wins: 2, losses: 0,
     words: 5000, correct: 4500, totalMs: bigMs, updatedAt: bigTs, history: []
   });
-  const s1 = R.summary();
+  const raw1 = R.read();
   /* 第 3 局定级赛（赛前 placementGames=2 < 3）应保留 K=40（同分胜 +20，而不是提前降到 +16） */
   const r3 = R.record({ result: 'win', mode: 'A', oppRating: 1300 });
   /* 段位地板保护：侦察蜂地板 1200 分，1200 分排位输局应存 floorSaved:true */
@@ -175,7 +175,7 @@ console.log('v1166 第二轮全应用深检回归测试\n');
   });
   const rFloor = R.record({ result: 'lose', mode: 'A', oppRating: 1200 });
   const hist0 = R.summary().history[0];
-  ok(s1.updatedAt === bigTs && s1.totalMs === bigMs && r3.delta === 20 && rFloor.delta === 0 && hist0 && hist0.floorSaved === true,
+  ok(raw1.updatedAt === bigTs && raw1.totalMs === bigMs && r3.delta === 20 && rFloor.delta === 0 && hist0 && hist0.floorSaved === true,
      `② PkRecord 时间戳/累计耗时不被 1e7 截断，第 3 局定级赛 K=40 (+${r3.delta})，保底局记录 floorSaved=${!!(hist0 && hist0.floorSaved)}`);
 }
 
@@ -205,6 +205,7 @@ console.log('v1166 第二轮全应用深检回归测试\n');
   const F = ctx.window.HansenFriends;
   F._setMeForTest({ cid: 1001, name: '我' });
   F._setTransportForTest({
+    read: async id => (id === 'p_me' || id === 'add_1' ? myPres : null),
     list: async w => {
       if (w && w.kind === 'presence' && w.cid === 1001) return [myPres];
       if (w && w.kind === 'presence') {
@@ -286,8 +287,8 @@ console.log('v1166 第二轮全应用深检回归测试\n');
 /* ══ ⑥ HansenAch：_write 自动去重规范 + migrateOnce 跳过 _bak 键 ══ */
 {
   const { ls, store } = mkLS({
-    wordIslandAnimal_bak: JSON.stringify({ ach: ['bad_from_bak'] }),
-    wordIslandAnimal: JSON.stringify({ ach: ['good_from_real'] })
+    wordIslandAnimal_bak: JSON.stringify({ achievements: ['bad_from_bak'] }),
+    wordIslandAnimal: JSON.stringify({ achievements: ['good_from_real'] })
   });
   const ctx = { window: {}, document: {}, localStorage: ls, console, Date, Math, JSON, Object, Array, String, Number };
   ctx.window = ctx;
@@ -297,13 +298,13 @@ console.log('v1166 第二轮全应用深检回归测试\n');
   const fromReal = A.isClaimed('good_from_real');
   const fromBak = A.isClaimed('bad_from_bak');
   /* 写入重复/冲突数据后触发 unlock → _write 应规范去重且不把 claimed 放回 pending */
-  store.hansen_ach_wallet_v1 = JSON.stringify({
+  store.hansen_wallet_ach = JSON.stringify({
     claimed: ['good_from_real', 'good_from_real', ''],
     pending: ['good_from_real', 'p1', 'p1'],
     newones: ['good_from_real', 'p1', 'p1']
   });
   A.unlock('p2');
-  const saved = JSON.parse(store.hansen_ach_wallet_v1);
+  const saved = JSON.parse(store.hansen_wallet_ach);
   const clean = saved.claimed.length === 1 && saved.pending.length === 2 && !saved.pending.includes('good_from_real') && !saved.newones.includes('good_from_real');
   ok(fromReal && !fromBak && clean,
      `⑥ HansenAch migrateOnce 跳过 _bak 且 _write 规范去重（fromReal=${fromReal}, fromBak=${fromBak}, saved=${JSON.stringify(saved)}）`);
@@ -389,10 +390,11 @@ try {
   {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
     await ctx.addInitScript(() => {
+      localStorage.setItem('hansen_gems_cleared_v1', '1');
       localStorage.setItem('hansen_wallet_gems', '5000');
       localStorage.setItem('hansen_wallet_coins', '1000');
       localStorage.setItem('hansen_gear_skin', 'auto');
-      localStorage.setItem('hansen_gear_v1', JSON.stringify({ weaponLvl: 1, weaponMax: 2, hpLvl: 10, hpMax: 10, armorLvl: 0, armorMax: 0 }));
+      localStorage.setItem('hansen_gear', JSON.stringify({ weaponLvl: 1, weaponMax: 2, hpLvl: 10, hpMax: 10, armorLvl: 0, armorMax: 0 }));
       localStorage.setItem('wordIslandAnimal', JSON.stringify({
         stats: { speedBest: { easy: 12, medium: 20, hard: 8 }, bubbleBest: { easy: 15 }, totalRight: 30 }
       }));
@@ -416,7 +418,7 @@ try {
       const gm = document.getElementById('hsnGearMask'); if (gm && gm.parentNode) gm.parentNode.removeChild(gm);
       out.gear = {
         beforeHp, afterHp,
-        buyOk: !!(buyRes && buyRes.ok),
+        buyOk: !!(buyRes && buyRes.status === 'committed'),
         hpLvl: window.HansenGear.equipped('hp'),
         eqOk: !!(eqRes && eqRes.ok && window.HansenGear.equipped('weapon') === 2)
       };
@@ -445,9 +447,8 @@ try {
       out.theme = { btKeyBefore, scopedPkBg, btAfterLight, palHasLight: document.documentElement.classList.contains('hsn-pal-light') };
 
       /* 10e Hyphenated word "T-shirt" in HansenSpellPractice */
-      const origAllW = window.allW;
-      window.allW = [{ en: 'T-shirt', cn: 'T恤衫', ph: '' }];
-      if (window.S) window.S.wrongs = { 'T-shirt': 1 };
+      const origCtx = window._huReviewContext;
+      window._huReviewContext = { wrongsList: [{ en: 'T-shirt', cn: 'T恤衫', ph: '' }] };
       window.HansenSpellPractice.openSpellByCn();
       const slotsBefore = document.getElementById('hspSlots') ? document.getElementById('hspSlots').textContent : '';
       for (const ch of ['t', 's', 'h', 'i', 'r', 't']) {
@@ -455,7 +456,7 @@ try {
       }
       const slotsAfter = document.getElementById('hspSlots') ? document.getElementById('hspSlots').textContent : '';
       window.HansenSpellPractice.close();
-      window.allW = origAllW;
+      window._huReviewContext = origCtx;
       out.hyphen = { slotsBefore, slotsAfter, hasHyphenSlot: slotsBefore.includes('-') && slotsAfter.toLowerCase().includes('t-shirt') };
 
       return out;
@@ -495,7 +496,7 @@ try {
       Storage.prototype.setItem = function () { throw new Error('QuotaExceededError'); };
       let readOk = false, ratingVal = 0;
       try {
-        const p = window.HansenSbProfile.read();
+        const p = window.HansenSbProfile.readProfile();
         readOk = !!(p && p.name === '隐私蜂' && p.cid === 3344);
         ratingVal = window.HansenPkRecord.summary().rating;
       } finally {
@@ -523,8 +524,8 @@ try {
     const sc = await pg.evaluate(() => {
       const imgs = [...document.querySelectorAll('img')].map(i => i.getAttribute('src') || '');
       const hasUndef = imgs.some(s => s.includes('undefined'));
-      const swatches = [...document.querySelectorAll('#swatches .sw')].map(s => s.title || s.textContent || '');
-      const hasSceneSw = swatches.some(t => t.includes('本命')) || !!document.querySelector('#swatches .sw.scene');
+      const swatches = [...document.querySelectorAll('#swatches .sw')].map(s => (s.title || '') + '|' + (s.style.background || ''));
+      const hasSceneSw = swatches.some(t => t.includes('本命') || t.includes('starmaker.webp'));
       return { hasUndef, hasSceneSw, swatchCount: swatches.length };
     });
     ok(!sc.hasUndef && sc.hasSceneSw, `⑫a season_showcase S1B1 无 undefined 图片路径且生成「本命」色票（${JSON.stringify(sc)}）`);
