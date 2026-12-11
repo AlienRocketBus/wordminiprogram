@@ -419,6 +419,8 @@
   function toText(payload){return JSON.stringify(payload,null,2);}
   function toCode(payload){return btoa(unescape(encodeURIComponent(toText(payload))));}
   function parseInput(input){
+    /* 🔴v1166：支持已解析好的对象入参（云恢复直接传对象，不再 String(obj) 抛错走二次解析） */
+    if(input&&typeof input==='object'&&!Array.isArray(input))return validate(input);
     var s=String(input||'').trim();if(!s)throw new Error('备份内容为空');
     var o=null;
     try{o=JSON.parse(s);}catch(e){
@@ -636,7 +638,9 @@
   function freezeAfterRestore(){
     try{
       var o=ownerWin();root.sessionStorage.setItem(FREEZE_KEY,JSON.stringify({at:Date.now(),path:framePath(o)}));
-      (function walk(w){guardRealm(w);try{for(var i=0;i<w.frames.length;i++)walk(w.frames[i]);}catch(e){}})(o);
+      /* 🔴v1166：从最外层同源窗口（包括 index.html）往下遍历所有子框加冻结锁，防止首页旧内存回写覆盖刚恢复的存档 */
+      var topW=o;try{while(topW.parent&&topW.parent!==topW&&topW.parent.document)topW=topW.parent;}catch(e){}
+      (function walk(w){guardRealm(w);try{for(var i=0;i<w.frames.length;i++)walk(w.frames[i]);}catch(e){}})(topW);
       if(o!==root&&o.HansenBackup&&o.HansenBackup._reloadSoon)o.HansenBackup._reloadSoon();
     }catch(e){}
   }
@@ -664,8 +668,9 @@
     document.getElementById('hsnBackupRestore').onclick=restoreFromArea;document.getElementById('hsnBackupFile').onchange=loadFile;
     document.getElementById('hsnResetForensic').onclick=downloadResetForensic;document.getElementById('hsnResetDiscard').onclick=discardInvalidResetJournal;
   }
+  var _hookTries=0;
   function hookSettings(){
-    if(typeof root.renderSettings!=='function')return setTimeout(hookSettings,200);
+    if(typeof root.renderSettings!=='function'){if(++_hookTries<=50)setTimeout(hookSettings,200);return;}
     if(root.renderSettings.__hansenBackup)return;var orig=root.renderSettings;
     root.renderSettings=function(){var r=orig.apply(this,arguments);inject();return r;};root.renderSettings.__hansenBackup=true;
     try{var s=document.getElementById('settingsScreen');if(s&&(s.classList.contains('active')||s.classList.contains('show')))inject();}catch(e){}

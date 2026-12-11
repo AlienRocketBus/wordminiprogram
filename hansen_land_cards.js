@@ -408,7 +408,7 @@
     el.innerHTML='<div style="max-width:520px;margin:0 auto;padding:14px 14px 40px">'+
       '<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">'+
         '<button onclick="window.HansenLandGachaUI.close()" style="width:36px;height:36px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(15,23,42,.28);color:#fff;font-size:18px;cursor:pointer">‹</button>'+
-        '<div style="font-size:18px;font-weight:900;background:linear-gradient(90deg,#fde68a,#fbbf24,#f59e0b);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent">🌏 单词大陆抽卡</div>'+
+        '<div style="font-size:18px;font-weight:900;background:linear-gradient(90deg,#fef3c7,#fde68a,#fbbf24);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent">🌏 单词大陆抽卡</div>'+
       '</div>'+
       '<div id="landGachaBody"></div></div>';
     document.body.appendChild(el);

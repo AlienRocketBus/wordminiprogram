@@ -482,6 +482,7 @@
   window.__hsnOpenHall = openHall;
 
   function openPanel(){
+    if(document.getElementById('__hs_season_panel')) return;
     var season = activeSeason();
     var d = loadData();
 
@@ -621,6 +622,7 @@
 
   // 已拥有 → 显真卡缩略图(点击进全屏星系展示) / 当季未解锁 → 神秘 / 往期错过 → 灰显绝版锁 / 未开启 → 即将开启
   function openHall(){
+    if(document.getElementById('__hs_hall_panel')) return;
     var t = todayStr();
     var d = loadData();
     var mask = document.createElement('div');
@@ -757,13 +759,17 @@
   // 🔴v845(Hansen·再重做): 赛季守关boss → 复用「BOSS 殿堂」(boss_hall.html?season=1)·和1~20关boss完全同款规格(全屏本命背景+角色立绘+5档稀有度卡框+背景13选+点击放大·无星系)。boss id(S1B1~S1B5)映射到 season lv(1~5·即在bossCards的位置+1)。
   function openSeasonBossHall(bossId){
     if(document.getElementById('__hs_showcase')) return;
-    var lv=1, bcs=(SEASONS[0]&&SEASONS[0].bossCards)||[];
-    for(var i=0;i<bcs.length;i++){ if(bcs[i].id===bossId){ lv=i+1; break; } }
+    var lv=1, bcs=(SEASONS[0]&&SEASONS[0].bossCards)||[], d=loadData(), tmpAll=tempUnlockAll(), own=[];
+    for(var i=0;i<bcs.length;i++){
+      if(bcs[i].id===bossId){ lv=i+1; }
+      if(tmpAll || d.unlockedCards.indexOf(bcs[i].id)>=0) own.push(i+1);
+    }
+    if(own.indexOf(lv)<0) own.push(lv);
     var mask = document.createElement('div');
     mask.id = '__hs_showcase';
     mask.style.cssText = 'position:fixed;inset:0;z-index:2147483600;background:#0a0a14';
     var iframe = document.createElement('iframe');
-    iframe.src = 'boss_hall.html?v=1166&season=1&lv=' + lv;
+    iframe.src = 'boss_hall.html?v=1166&season=1&lv=' + lv + (own.length ? '&own=' + own.join(',') : '');
     iframe.setAttribute('title', 'BOSS 殿堂');
     iframe.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;border:0;display:block;background:#0a0a14';
     mask.appendChild(iframe);
@@ -813,10 +819,11 @@
   var tries = 0;
   var timer = setInterval(function(){
     tries++;
-    var done = hookScoreEvents();
-    if(document.body && isHomePage()){ buildProgressBar(); buildEntryButton(); buildHallEntry(); }  // 首页挂进度条+神秘殿堂入口(.islands锚点); 入口卡片若有util-card也挂
+    var home = isHomePage();
+    var done = home ? true : hookScoreEvents();
+    if(document.body && home){ buildProgressBar(); buildEntryButton(); buildHallEntry(); }  // 首页挂进度条+神秘殿堂入口(.islands锚点); 入口卡片若有util-card也挂
     var barMounted = !!document.getElementById('hsnSeasonBar');
-    if((done && (barMounted || !isHomePage())) || tries >= 100){ clearInterval(timer); }
+    if((home ? barMounted : done) || tries >= 100){ clearInterval(timer); }
   }, 150);
 
 })();

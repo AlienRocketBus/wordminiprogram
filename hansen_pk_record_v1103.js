@@ -77,7 +77,10 @@
           /* 🔴v1112：**还要封顶。** 实测 `{"rating":1e99}` 能通过 isFinite 检查，
              界面上会显示「1e+99 分」，段位计算也会失控。
              天梯分按 ELO 的合理区间封顶，其余计数类给个够大但有限的上限。 */
-          var CAP = (k === 'rating' || k === 'peakRating') ? 4000 : 1e7;
+          /* 🔴v1112/v1166：合理封顶 —— updatedAt 是毫秒时间戳（~1.7e12），totalMs 累计耗时，
+             以前全按 1e7 封顶把 updatedAt 截成 1970 年、把约 2000 词后的 avgSecs 越压越小。 */
+          var CAP = (k === 'rating' || k === 'peakRating') ? 4000
+                  : (k === 'updatedAt' ? 9e15 : (k === 'totalMs' ? 1e11 : 1e7));
           b[k] = Math.min(Math.floor(n), CAP);
           return;
         }
@@ -160,15 +163,20 @@
     var delta = 0;
     var floorSaved = false;
     if (isRanked && res !== 'draw' && L() && L().nextRating) {
-      /* 定级赛期间也照常算分，只是段位先不显示 —— 打满局数才亮出来 */
+      /* 定级赛期间也照常算分，只是段位先不显示 —— 打满局数才亮出来。
+         🔴v1166：传「赛前已完成局数」与 placed 态，避免第 3 局定级赛提前降到 K=32。 */
+      var need = (L() && L().PLACEMENT_GAMES) || 3;
+      var prevGames = d.placementGames;
       d.placementGames++;
       var r = L().nextRating({
         myRating: d.rating,
         oppRating: opts.oppRating || 1000,
         won: res === 'win',
-        games: d.placementGames
+        games: prevGames,
+        placed: prevGames >= need
       });
-      var newRating = (r && (r.rating != null ? r.rating : r)) || d.rating;
+      var rawNew = (r && typeof r === 'object') ? r.rating : r;
+      var newRating = (typeof rawNew === 'number' && isFinite(rawNew)) ? rawNew : d.rating;
       delta = Math.round(newRating - d.rating);
       /* 🔴v1128：把"段位地板保住了"这个信息带出去。
          实测：B 在 1000 分输了一局，分数纹丝不动、界面也什么都不显示 ——
@@ -191,7 +199,7 @@
       at: Date.now(), result: res, mode: String(opts.mode || ''),
       opp: String(opts.oppName || '对手').slice(0, 16),
       my: Number(opts.myScore) || 0, oc: Number(opts.oppScore) || 0,
-      delta: delta, ranked: isRanked
+      delta: delta, ranked: isRanked, floorSaved: floorSaved
     });
     while (d.history.length > MAX_HISTORY) d.history.pop();
 

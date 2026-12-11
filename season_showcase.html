@@ -247,6 +247,20 @@ function initTilt(stage,card){
   return function(){};   // 无 rAF/监听·无需 teardown
 }
 var hallCard=document.getElementById('card');
+var SID=(function(){try{return (new URLSearchParams(location.search)).get('boss')||'S1';}catch(e){return 'S1';}})();
+// 🔴v844(Hansen·重做): 全部赛季卡(限定卡赛尔娅 + 5守关boss)统一走本精美星系展示·CARDS按URL id参数化(去背景角色立绘+名字+典藏台词+专属本命背景场景)·boss与赛尔娅【完全同规格】(星系+3D倾斜卡+闪卡光泽+形态/背景切换+设为主形象)。
+var CARDS={
+  'S1':  {nm:'星海女帝 · 赛尔娅',       fl:'繁星为我加冕，银河在我足下流淌。',         forms:[{img:'bosses/saelya_hd.webp',png:'bosses/saelya.webp'},{img:'bosses/saelya_hd2.webp',png:'bosses/saelya2.webp'},{img:'bosses/saelya_hd3.webp',png:'bosses/saelya3.webp'}], scene:''},
+  'S1B1':{nm:'铸星者 · 原初匠人',       fl:'星海创世的第一锤，万千星辰皆出自我的熔炉。', forms:[{img:'bosses/starmaker.webp',png:'bosses/starmaker.webp'}],   scene:'bosses_bg/starmaker.webp'},
+  'S1B2':{nm:'统御天使 · 圣光之翼',     fl:'圣光之翼展开即是裁决，无人能在审判之光下隐藏。', forms:[{img:'bosses/lightangel.webp',png:'bosses/lightangel.webp'}], scene:'bosses_bg/lightangel.webp'},
+  'S1B3':{nm:'无光之渊 · 暗噬君主',     fl:'坠入无光之渊的灵魂，永世再难回返。',         forms:[{img:'bosses/abysslord.webp',png:'bosses/abysslord.webp'}],   scene:'bosses_bg/abysslord.webp'},
+  'S1B4':{nm:'时之君主 · 克罗诺斯之影', fl:'十二时钟为我疯转，此刻即是终焉。',           forms:[{img:'bosses/timelord.webp',png:'bosses/timelord.webp'}],     scene:'bosses_bg/timelord.webp'},
+  'S1B5':{nm:'终末观测者 · 边界守夜人', fl:'我守望宇宙的边界，终末的目光从不闭合。',     forms:[{img:'bosses/observer.webp',png:'bosses/observer.webp'}],     scene:'bosses_bg/observer.webp'}
+};
+var CARD=CARDS[SID]||CARDS['S1'];
+var FORMS=CARD.forms;
+// 🔴v844 / v1166: 必须在生成色块按钮之前 unshift 专属「本命」背景，否则色块序号错位、漏掉本命背景
+if(CARD.scene){ BGS.unshift({n:'本命',bg:'url("'+CARD.scene+'?v=1166") center/cover',sw:'url("'+CARD.scene+'?v=1166") center/cover',light:false}); }
 applyBg(hallCard);initTilt(document.getElementById('stage'),hallCard);
 (function(){var wrap=document.getElementById('swatches');BGS.forEach(function(b,i){var d=document.createElement('div');d.className='sw'+(i===0?' on':'');d.style.background=b.sw;d.addEventListener('click',function(){curBg=i;applyBg(hallCard);var z=document.querySelector('#zcardwrap .card');if(z)applyBg(z);document.querySelectorAll('.sw').forEach(function(x){x.classList.remove('on')});d.classList.add('on');if(typeof savePref==='function')savePref();});wrap.appendChild(d);});})();
 var lightOn=false,lightBtn=document.getElementById('lightBtn');
@@ -272,10 +286,22 @@ function openZoom(){
   zoom.classList.add('show');zteardown=initTilt(zoom,clone);
 }
 function closeZoom(){zoom.classList.remove('show');if(zteardown){zteardown();zteardown=null;}zwrap.innerHTML='';}
+function closeShowcasePage(){
+  if(zoom.classList.contains('show')){ closeZoom(); return; }
+  try{
+    if(window.parent && window.parent !== window){
+      var ov = window.parent.document.getElementById('__hs_showcase');
+      if(ov){ var cb = ov.querySelector('[aria-label="关闭"],button'); if(cb){ cb.click(); return; } ov.remove(); return; }
+      if(typeof window.parent.closeIsland === 'function'){ window.parent.closeIsland(); return; }
+    }
+  }catch(e){}
+  if(window.history.length > 1){ try{ history.back(); return; }catch(e){} }
+  try{ location.replace('index.html'); }catch(e){ location.href='index.html'; }
+}
 document.getElementById('hallwrap').addEventListener('click',openZoom);
 document.getElementById('zbd').addEventListener('click',closeZoom);
-document.getElementById('closePg').addEventListener('click',closeZoom);
-document.addEventListener('keydown',function(e){if(e.key==='Escape')closeZoom();});
+document.getElementById('closePg').addEventListener('click',closeShowcasePage);
+document.addEventListener('keydown',function(e){if(e.key==='Escape')closeShowcasePage();});
 // 三段显示切换: 0完整 / 1仅人物+银河 / 2仅银河
 (function(){
   var solo=document.getElementById('soloChar'), cardImg=document.querySelector('.art img');
@@ -298,20 +324,6 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')closeZoom();
   if(btn) btn.addEventListener('click',function(){ view=(view+1)%3; applyView(view); });
 })();
 /* ===== 多形象切换 + 主形象 + 背景持久化(与陈列馆缩略图联动) ===== */
-var SID=(function(){try{return (new URLSearchParams(location.search)).get('boss')||'S1';}catch(e){return 'S1';}})();
-// 🔴v844(Hansen·重做): 全部赛季卡(限定卡赛尔娅 + 5守关boss)统一走本精美星系展示·CARDS按URL id参数化(去背景角色立绘+名字+典藏台词+专属本命背景场景)·boss与赛尔娅【完全同规格】(星系+3D倾斜卡+闪卡光泽+形态/背景切换+设为主形象)。
-var CARDS={
-  'S1':  {nm:'星海女帝 · 赛尔娅',       fl:'繁星为我加冕，银河在我足下流淌。',         forms:[{img:'bosses/saelya_hd.webp',png:'bosses/saelya.webp'},{img:'bosses/saelya_hd2.webp',png:'bosses/saelya2.webp'},{img:'bosses/saelya_hd3.webp',png:'bosses/saelya3.webp'}], scene:''},
-  'S1B1':{nm:'铸星者 · 原初匠人',       fl:'星海创世的第一锤，万千星辰皆出自我的熔炉。', forms:[{img:'bosses/starmaker.webp',png:'bosses/starmaker.webp'}],   scene:'bosses_bg/starmaker.webp'},
-  'S1B2':{nm:'统御天使 · 圣光之翼',     fl:'圣光之翼展开即是裁决，无人能在审判之光下隐藏。', forms:[{img:'bosses/lightangel.webp',png:'bosses/lightangel.webp'}], scene:'bosses_bg/lightangel.webp'},
-  'S1B3':{nm:'无光之渊 · 暗噬君主',     fl:'坠入无光之渊的灵魂，永世再难回返。',         forms:[{img:'bosses/abysslord.webp',png:'bosses/abysslord.webp'}],   scene:'bosses_bg/abysslord.webp'},
-  'S1B4':{nm:'时之君主 · 克罗诺斯之影', fl:'十二时钟为我疯转，此刻即是终焉。',           forms:[{img:'bosses/timelord.webp',png:'bosses/timelord.webp'}],     scene:'bosses_bg/timelord.webp'},
-  'S1B5':{nm:'终末观测者 · 边界守夜人', fl:'我守望宇宙的边界，终末的目光从不闭合。',     forms:[{img:'bosses/observer.webp',png:'bosses/observer.webp'}],     scene:'bosses_bg/observer.webp'}
-};
-var CARD=CARDS[SID]||CARDS['S1'];
-var FORMS=CARD.forms;
-// 🔴v844: boss 专属"本命"背景场景图 → unshift 为 BGS[0](默认选中·角色立绘叠在专属场景前)。赛尔娅无scene·保持原8渐变可切换。
-if(CARD.scene){ BGS.unshift({n:'本命',bg:'url("'+CARD.scene+'?v=1166") center/cover',sw:'url("'+CARD.scene+'?v=1166") center/cover',light:false}); }
 // 🔴v844: 名字+典藏台词从CARD动态填充(赛尔娅/boss通用。稀有度"传说限定"+赛季"第一赛季·星海觉醒"对全S1卡一致故保持不改)
 (function(){var _nm=document.querySelector('.nm');if(_nm)_nm.textContent=CARD.nm;var _fl=document.querySelector('.flavor');if(_fl)_fl.innerHTML='<span class="qm">「</span>'+CARD.fl+'<span class="qm">」</span>';
   // 🔴v844: 单形态boss隐藏形态切换UI(箭头/圆点/形象序号/设为主形象)·赛尔娅3形态保留
@@ -319,13 +331,13 @@ if(CARD.scene){ BGS.unshift({n:'本命',bg:'url("'+CARD.scene+'?v=1166") center/
 })();
 var VV=(function(){try{var m=(new URLSearchParams(location.search)).get('v');return m?('?v='+m):'?v=1166';}catch(e){return '?v=1166';}})();
 function loadPref(){try{var p=JSON.parse(localStorage.getItem('hs_showcase_'+SID)||'null');return (p&&typeof p==='object')?p:{};}catch(e){return {};}}
-function savePref(){try{var f=FORMS[mainFormIdx]||FORMS[0],b=BGS[curBg]||BGS[0];localStorage.setItem('hs_showcase_'+SID,JSON.stringify({formIdx:mainFormIdx,formImg:f.img,formPng:f.webp,bgIdx:curBg,bgCss:b.bg}));}catch(e){}}
+function savePref(){try{var f=FORMS[mainFormIdx]||FORMS[0],b=BGS[curBg]||BGS[0];localStorage.setItem('hs_showcase_'+SID,JSON.stringify({formIdx:mainFormIdx,formImg:f.img,formPng:f.png||f.img,bgIdx:curBg,bgCss:b.bg}));}catch(e){}}
 var mainFormIdx=0,curForm=0;
 var cardImgEl=document.querySelector('.art img'),soloEl=document.getElementById('soloChar'),fnameEl=document.getElementById('fname');
 function setForm(i){
   curForm=((i%FORMS.length)+FORMS.length)%FORMS.length;
   var f=FORMS[curForm];
-  if(cardImgEl){(function(fp){cardImgEl.onerror=function(){this.onerror=null;this.src=fp+VV;};})(f.webp);cardImgEl.src=f.img+VV;}
+  if(cardImgEl){(function(fp){cardImgEl.onerror=function(){this.onerror=null;if(fp)this.src=fp+VV;};})(f.png||f.img);cardImgEl.src=f.img+VV;}
   if(soloEl)soloEl.src=f.img+VV;
   if(fnameEl)fnameEl.textContent='形 象  '+(curForm+1)+' / '+FORMS.length;
   var dots=document.querySelectorAll('.fdot');for(var k=0;k<dots.length;k++)dots[k].classList.toggle('on',k===curForm);
@@ -343,8 +355,11 @@ function setForm(i){
 </script>
 <script>
 (function(){
+  if(/[?&]warm=1(?:&|$)/.test(location.search||'')) return;
   var c=document.getElementById('galaxy'); if(!c) return;
   var x=c.getContext('2d'); if(!x) return;
+  var reduced=false; try{ reduced=!!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion:reduce)').matches); }catch(e){}
+  var rafId=0;
   var DPR=Math.min(window.devicePixelRatio||1,2);
   var W=0,H=0,diag=0,R=0,cx=0,cy=0,incl=0.46,tilt=-0.42,spin=0,built=false;
   var gimg=null,S=0,stars=[],bright=[],shooters=[],t=0;
@@ -425,8 +440,7 @@ function setForm(i){
     buildGalaxy(); buildStars(); built=true;
   }
 
-  function frame(){
-    requestAnimationFrame(frame);
+  function drawOnce(){
     if(!built||!W||!H||!gimg||!gimg.width) return;
     t++;
     x.globalCompositeOperation='source-over'; x.clearRect(0,0,W,H);
@@ -434,13 +448,13 @@ function setForm(i){
     for(var i=0;i<stars.length;i++){var s=stars[i], a=s.a;/* 🔴v846 禁微光闪:canvas星星twinkle(Math.sin明灭)→固定亮度 */
       x.fillStyle='rgba(255,255,255,'+a.toFixed(3)+')'; x.beginPath(); x.arc(s.x,s.y,s.r,0,6.2832); x.fill();}
     x.save(); x.translate(cx,cy); x.rotate(tilt); x.scale(1,incl); x.rotate(spin); x.drawImage(gimg,-S/2,-S/2); x.restore();
-    spin+=0.0006;
+    if(!reduced) spin+=0.0006;
     for(var j=0;j<bright.length;j++){var b=bright[j], a2=b.a;/* 🔴v846 禁微光闪:canvas亮星twinkle→固定亮度 */
       var bl=x.createRadialGradient(b.x,b.y,0,b.x,b.y,b.r*4);
       bl.addColorStop(0,'rgba(255,255,255,'+(a2*0.5).toFixed(3)+')'); bl.addColorStop(1,'rgba(255,255,255,0)');
       x.fillStyle=bl; x.beginPath(); x.arc(b.x,b.y,b.r*4,0,6.2832); x.fill();
       x.fillStyle='rgba(255,255,255,'+a2.toFixed(3)+')'; x.beginPath(); x.arc(b.x,b.y,b.r,0,6.2832); x.fill();}
-    if(Math.random()<0.004 && shooters.length<2) shooters.push({x:rnd(0,W),y:rnd(0,H*0.5),vx:rnd(4,8)*DPR,vy:rnd(2,4)*DPR,life:0,max:rnd(40,70)});
+    if(!reduced && Math.random()<0.004 && shooters.length<2) shooters.push({x:rnd(0,W),y:rnd(0,H*0.5),vx:rnd(4,8)*DPR,vy:rnd(2,4)*DPR,life:0,max:rnd(40,70)});
     for(var k=shooters.length-1;k>=0;k--){var sh=shooters[k]; sh.life++; sh.x+=sh.vx; sh.y+=sh.vy;
       var lp=sh.life/sh.max, al=Math.sin(lp*Math.PI);
       var tg=x.createLinearGradient(sh.x,sh.y,sh.x-sh.vx*6,sh.y-sh.vy*6);
@@ -449,10 +463,24 @@ function setForm(i){
       if(sh.life>=sh.max) shooters.splice(k,1);}
     x.globalCompositeOperation='source-over';
   }
+  function frame(){
+    rafId=0;
+    if(document.hidden || reduced) return;
+    drawOnce();
+    rafId=requestAnimationFrame(frame);
+  }
+  function kick(){
+    if(reduced){ drawOnce(); return; }
+    if(!document.hidden && !rafId) rafId=requestAnimationFrame(frame);
+  }
+  document.addEventListener('visibilitychange', function(){
+    if(document.hidden){ if(rafId){ cancelAnimationFrame(rafId); rafId=0; } }
+    else kick();
+  });
 
   var rt;
-  window.addEventListener('resize',function(){ clearTimeout(rt); rt=setTimeout(build,180); });
-  build(); requestAnimationFrame(frame);
+  window.addEventListener('resize',function(){ clearTimeout(rt); rt=setTimeout(function(){ build(); if(reduced) drawOnce(); },180); });
+  build(); kick();
 })();
 
 </script>

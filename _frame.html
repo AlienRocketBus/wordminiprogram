@@ -67,12 +67,23 @@ h1{font-size:30px;letter-spacing:2px;margin-bottom:6px;background:linear-gradien
     try{ location.replace(u); }catch(e){ location.href=u; }
     return;
   }
-  if(mode==='mobile'){                         // 手机版: 只放一个手机尺寸 iframe(游戏在里面跑一份, 别无他物=绝不重叠)
+  function desktopUrl(){
+    if(getMode()==='desktop') return u;
+    try{
+      var tmp=new URL(u,location.href);
+      tmp.searchParams.set('_vm','desktop');
+      return tmp.pathname.slice(tmp.pathname.lastIndexOf('/')+1)+tmp.search+tmp.hash;
+    }catch(e){ return u+(u.indexOf('?')>=0?'&':'?')+'_vm=desktop'; }
+  }
+  function renderMobile(){
     var phone=document.createElement('iframe');
     phone.id='phone'; phone.title='单词大冒险手机版'; phone.allow='autoplay; fullscreen'; phone.src=u;
     var sw=document.createElement('button'); sw.id='sw'; sw.type='button'; sw.textContent='💻 切换到电脑版';
     wrap.replaceChildren(phone,sw);
-    if(sw) sw.onclick=function(){ setMode('desktop'); try{location.replace(u);}catch(e){ location.href=u; } };
+    if(sw) sw.onclick=function(){ setMode('desktop'); var du=desktopUrl(); try{location.replace(du);}catch(e){ location.href=du; } };
+  }
+  if(mode==='mobile'){                         // 手机版: 只放一个手机尺寸 iframe(游戏在里面跑一份, 别无他物=绝不重叠)
+    renderMobile();
     return;
   }
   // 没选过 → 选择器
@@ -82,8 +93,8 @@ h1{font-size:30px;letter-spacing:2px;margin-bottom:6px;background:linear-gradien
     + '<button type="button" class="card" id="cd"><span class="ic">💻</span><span class="t">电脑版</span><span class="d">铺满整个浏览器窗口</span></button>'
     + '</div>';
   var cm=document.getElementById('cm'), cd=document.getElementById('cd');
-  if(cm) cm.onclick=function(){ setMode('mobile'); try{location.reload();}catch(e){ location.href=location.href; } };
-  if(cd) cd.onclick=function(){ setMode('desktop'); try{location.replace(u);}catch(e){ location.href=u; } };
+  if(cm) cm.onclick=function(){ setMode('mobile'); if(getMode()==='mobile'){ try{location.reload();}catch(e){ location.href=location.href; } } else { renderMobile(); } };
+  if(cd) cd.onclick=function(){ setMode('desktop'); var du=desktopUrl(); try{location.replace(du);}catch(e){ location.href=du; } };
 })();
 </script>
 </body>

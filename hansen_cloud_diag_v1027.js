@@ -145,6 +145,7 @@
                   ? ('⏳ ' + (s.reason || '云端会话尚未就绪') + ' —— 请稍候再试，不必重新登录')
                   : ('❌ 云端会话已失效 ' + (s.reason || '') + ' —— 读写会失败，请重新登录')))) + guard;
         v.className = 'd_v ' + (s.ok ? 'ok' : 'bad');
+        try { if (typeof refreshTrace === 'function') refreshTrace(); } catch (eR) {}
       }).catch(function (e) { v.textContent = '探测出错：' + short(e && e.message || e, 90); v.className = 'd_v bad'; });
     }, 60);
 
@@ -218,19 +219,6 @@
                        || window.__HSN_APP_VERSION || '未知'; }catch(e){ return '未知'; } })()
       + '  ·  页面 v' + (function(){ try{
             var m = String(document.documentElement.innerHTML).match(/\?v=(\d+)/);
-
-    /* 🔴v1140 填入「打开变下载」自查结果（异步，占位先渲染） */
-    try {
-      if (window.HansenDownloadFix) {
-        HansenDownloadFix.report().then(function (txt) {
-          var box = document.getElementById('dlFix');
-          if (box) box.textContent = txt;
-        })['catch'](function (e) {
-          var box = document.getElementById('dlFix');
-          if (box) box.textContent = '检查失败：' + String((e && e.message) || e).slice(0, 60);
-        });
-      }
-    } catch (e) {}
             return m ? m[1] : '未知';
           }catch(e){ return '未知'; } })()
       + '</div>'
@@ -256,6 +244,22 @@
       + '<div class="d_row" style="margin-top:12px"><div class="d_k">🔬 会话探测轨迹（把这块也截给开发者）</div>'
       + '<div class="d_v" id="dTrace" style="white-space:pre-wrap;font-size:11px;line-height:1.5">（做一次云端操作后自动出现）</div></div>';
 
+    /* 🔴v1140 / v1166：填入「打开变下载」自查结果（必须在 innerHTML 挂载 #dlFix 之后执行） */
+    try {
+      var _dlBox = document.getElementById('dlFix');
+      if (window.HansenDownloadFix && typeof HansenDownloadFix.report === 'function') {
+        HansenDownloadFix.report().then(function (txt) {
+          var box = document.getElementById('dlFix');
+          if (box) box.textContent = txt;
+        })['catch'](function (e) {
+          var box = document.getElementById('dlFix');
+          if (box) box.textContent = '检查失败：' + String((e && e.message) || e).slice(0, 60);
+        });
+      } else if (_dlBox) {
+        _dlBox.textContent = '（下载自查模块未加载）';
+      }
+    } catch (e) {}
+
     var refreshTrace = function () {
       try {
         var el = document.getElementById('dTrace');
@@ -269,6 +273,7 @@
         }
       } catch (e) {}
     };
+    refreshTrace();
     var say = function (t, cls) {
       var v = document.getElementById('dOutV');
       if (v) { v.textContent = t; v.className = 'd_v ' + (cls || ''); }
@@ -284,6 +289,10 @@
       var fb = document.getElementById('dForce');
       if (fb) fb.onclick = function () {
         fb.disabled = true; fb.textContent = '正在清理…';
+        try {
+          var vw = (window.top && window.top.HansenVersionWatch) || window.HansenVersionWatch;
+          if (vw && typeof vw.forceRefresh === 'function') { vw.forceRefresh(); return; }
+        } catch (e) {}
         var jobs = [];
         try {
           if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations)

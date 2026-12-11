@@ -2480,10 +2480,12 @@ function _unlockAudio(){
 document.addEventListener('touchstart', _unlockAudio, {once: true, passive: true});
 document.addEventListener('click', _unlockAudio, {once: true, passive: true});
 
-let curAudio=null;
+let curAudio=null,_ttsSafetyTimer=null;
 let _allVoices=[];
 function _stopAllAudio(){
+  if(_ttsSafetyTimer){clearTimeout(_ttsSafetyTimer);_ttsSafetyTimer=null;}
   if(curAudio){try{curAudio.pause();curAudio.src='';curAudio.removeAttribute('src')}catch(e){}curAudio=null}
+  try{if(window._activeAudio){window._activeAudio.pause();window._activeAudio.src='';window._activeAudio.removeAttribute('src');window._activeAudio=null;}}catch(e){}
   try{speechSynthesis.cancel()}catch(e){}
 }
 function _isSentence(text){
@@ -2724,7 +2726,9 @@ function speak(t,r,cb){
     window._wordAudioStarted = false;
     window._wordTtsTookOver = false;
     let _ttsNetFired = false;
-    const _ttsSafetyNet = setTimeout(function(){
+    if(_ttsSafetyTimer){clearTimeout(_ttsSafetyTimer);_ttsSafetyTimer=null;}
+    const _ttsSafetyNet = _ttsSafetyTimer = setTimeout(function(){
+      _ttsSafetyTimer = null;
       if(!window._wordAudioStarted && !_ttsNetFired){
         _ttsNetFired = true;
         window._wordTtsTookOver = true;
@@ -4199,9 +4203,11 @@ function checkAlmostPet(){
     var nextStage = PET_STAGES[stage + 1];
     if(!nextStage) return;
     
-    var remain = nextStage.xpNeed - (S.pet.xp || 0);
+    var xpNeed = (nextStage.req && typeof nextStage.req.xp === 'number') ? nextStage.req.xp : nextStage.xpNeed;
+    var curXp = S.totalXP || 0;
+    var remain = xpNeed - curXp;
     if(remain > 0 && remain <= 5){
-      var key = 'pet_' + stage + '_' + S.pet.xp;
+      var key = 'pet_' + stage + '_' + curXp;
       if(window._lastAlmost[key]) return;
       window._lastAlmost[key] = Date.now();
       
@@ -4396,12 +4402,13 @@ function grantChestSilent_DISABLED(type){
 function comboHit(){
   window._comboCount++;
   
-  // 更新最佳记录
+  // 更新最佳记录（同步 S.bestCombo 与 S.stats.maxCombo）
   if(!S.bestCombo) S.bestCombo = 0;
-  if(window._comboCount > S.bestCombo){
-    S.bestCombo = window._comboCount;
-    save();
-  }
+  if(!S.stats) S.stats = {};
+  var _comboChanged = false;
+  if(window._comboCount > S.bestCombo){ S.bestCombo = window._comboCount; _comboChanged = true; }
+  if(window._comboCount > (S.stats.maxCombo || 0)){ S.stats.maxCombo = window._comboCount; _comboChanged = true; }
+  if(_comboChanged){ save(); }
   
   // v309: Hansen 要求去掉护盾 — 连胜不再发护盾 (答错就该断, 护盾让连胜失去意义)
   var newShield = false;
@@ -4701,9 +4708,8 @@ function closeAlert(){document.getElementById('alertModal').classList.remove('sh
 function showScreen(id){
 /*🔴BUG#94 首页滚动位置保持:离开首页前存window滚动位置(返回首页时恢复·其他屏仍回顶)*/
 try{var _curS=document.querySelector('.screen.active');if(_curS&&_curS.id==='homeScreen'){window._homeScrollY=window.scrollY||document.documentElement.scrollTop||document.body.scrollTop||0;}}catch(e){}
-// 切换屏幕时取消正在播放的语音 (避免切到新屏幕还在念旧单词)
-try { if(window.speechSynthesis) window.speechSynthesis.cancel(); } catch(e){}
-try { if(typeof curAudio !== 'undefined' && curAudio && curAudio.pause) curAudio.pause(); } catch(e){}
+// 切换屏幕时取消正在播放的语音与本地音频 (避免切到新屏幕还在念旧单词)
+try { if(typeof _stopAllAudio === 'function') _stopAllAudio(); else { if(window.speechSynthesis) window.speechSynthesis.cancel(); if(typeof curAudio !== 'undefined' && curAudio && curAudio.pause) curAudio.pause(); } } catch(e){}
 // Auto-cleanup any active game timers when navigating away
 if(id!=='boss'&&typeof stopBoss==='function')stopBoss();
 if(id!=='bubble'&&typeof stopBubble==='function')stopBubble();
@@ -4715,6 +4721,8 @@ if(id!=='typing'&&typeof stopTyping==='function')stopTyping();
 if(id!=='cloze'&&typeof stopCloze==='function')stopCloze();
 if(id!=='eagle'&&typeof stopEagle==='function')stopEagle();
 if(id!=='scramble'&&typeof stopScramble==='function')stopScramble();
+if(id!=='match'&&typeof stopMatch==='function')stopMatch();
+if(id!=='review'&&typeof stopReview==='function')stopReview();
 document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
 document.getElementById(id+'Screen').classList.add('active');
 // v272: 打字界面隐藏底部导航栏 (它会盖住键盘底排, 导致要下拉). 其他屏幕恢复显示.
@@ -4890,12 +4898,14 @@ function startBoss(){markMode('boss');
   bossMaxHP=bossCurrent.hp;bossHP=bossMaxHP;try{heroMaxHP=(window.HansenGear&&HansenGear.getMaxHP)?HansenGear.getMaxHP():100;}catch(e){heroMaxHP=100;}heroHP=heroMaxHP;
   bossCombo=0;bossRageMode=false;bossPhase=1;
   bossQuestionsAsked=0;
-  bossPool=__buildBossPool();bossActive=true;
+  bossPool=__buildBossPool();__hsnRunNew('boss');bossActive=true;
   if(/island_season\.html/.test(location.pathname||'')) window._seasonFightPerfect=true;  //🔴v812 完美战: 每场开战重置(0失误标记·答错则置false)
-  renderBossUI();setTimeout(nextBossQ,400)
+  renderBossUI();setTimeout(__hsnLater('boss','bossScreen',nextBossQ),400)
 }
 function stopBoss(){
-  bossActive=false;try{document.body.classList.remove('hsn-boss-battle')}catch(e){}
+  bossActive=false;__hsnRunNew('boss');
+  try{if(window.HansenBossAttack&&typeof HansenBossAttack.cancel==='function')HansenBossAttack.cancel();}catch(e){}
+  try{document.body.classList.remove('hsn-boss-battle')}catch(e){}
   // 🔴v874(Hansen): 旧Boss介绍屏彻底删除——停战后直接回选关网格(hansenRenderBossPicker按岛分发), 渲染失败才落兜底短提示。
   var el = document.getElementById('bossContent');
   if(el){
@@ -5079,7 +5089,7 @@ function enterNewPhase(){
   document.body.classList.add('shake-screen');
   try{playWrong()}catch(e){}
   setTimeout(function(){document.body.classList.remove('shake-screen')},400);
-  try{window._bossTransUntil=Date.now()+2200;}catch(e){}setTimeout(function(){if(bossActive)nextBossQ()},1500);
+  try{window._bossTransUntil=Date.now()+2200;}catch(e){}setTimeout(__hsnLater('boss','bossScreen',function(){if(bossActive)nextBossQ()}),1500);
 }
 
 function bossAnswer(i){const opts=document.getElementById('bossOpts');if(!opts||opts.dataset.done)return;opts.dataset.done='1';
@@ -5195,7 +5205,7 @@ function bossAnswer(i){const opts=document.getElementById('bossOpts');if(!opts||
       _cx = window.innerWidth/2; _cy = window.innerHeight*0.32;  // 打字模式: 屏幕中上方
     }
     confetti(_cx,_cy,isCrit?20:8);
-    setTimeout(function(){if(window._bossWord)try{speak(window._bossWord.en)}catch(e){}},300)
+    setTimeout(__hsnLater('boss','bossScreen',function(){if(bossActive&&window._bossWord)try{speak(window._bossWord.en)}catch(e){}}),300)
   } else {
     if(allOpts[i])allOpts[i].classList.add('wrong');
     allOpts.forEach(function(o,j){if(j===correctIdx)o.classList.add('correct')});
@@ -5230,11 +5240,11 @@ function bossAnswer(i){const opts=document.getElementById('bossOpts');if(!opts||
     /* 🔴v1165 答错小课：先看完 Boss 反击，再出揭晓卡+重读，然后下一题。
        小课期间告诉看门狗这是过渡(_bossTransUntil)，免得它以为卡死抢着出题 */
     var __bIdx=window._bossIdx;
-    setTimeout(function(){try{window._bossTransUntil=Date.now()+3400;}catch(e){}__hmlLesson('boss',__bIdx,nextBossQ,400)},1100);
+    setTimeout(__hsnLater('boss','bossScreen',function(){if(!bossActive)return;try{window._bossTransUntil=Date.now()+3400;}catch(e){}__hmlLesson('boss',__bIdx,__hsnLater('boss','bossScreen',nextBossQ),400)}),1100);
     return;
   }
   
-  setTimeout(nextBossQ,1500)
+  setTimeout(__hsnLater('boss','bossScreen',nextBossQ),1500)
 }
 
 function triggerBossRage(){
@@ -5246,7 +5256,7 @@ function triggerBossRage(){
   document.body.classList.add('shake-screen');
   try{playWrong()}catch(e){}
   for(let i=0;i<3;i++)setTimeout(function(){try{playBeep(150,.1)}catch(e){}},i*200);
-  try{window._bossTransUntil=Date.now()+2700;}catch(e){}setTimeout(function(){document.body.classList.remove('shake-screen');var bo=document.getElementById('bossOpts');if(bo)bo.innerHTML='';if(bossActive)nextBossQ()},2000)
+  try{window._bossTransUntil=Date.now()+2700;}catch(e){}setTimeout(__hsnLater('boss','bossScreen',function(){document.body.classList.remove('shake-screen');var bo=document.getElementById('bossOpts');if(bo)bo.innerHTML='';if(bossActive)nextBossQ()}),2000)
 }
 
 function bossVictory(){bossActive=false;try{document.body.classList.remove('hsn-boss-battle')}catch(e){}S.stats.bossBeaten++;
@@ -6437,9 +6447,9 @@ const SCRAMBLE_LEVELS={
     filter:i=>{const en=allW[i].en;return en.length>=7 && !/[.\-]/.test(en)},
     xpPerWord:18,gemBonus:50,petXp:65}
 };
-let scrPool=[],scrIdx=0,scrWord=null,scrSlots=[],scrLevel='easy',scrTotal=0,scrCorrect=0,scrActive=false,scrMissed={};
+let scrPool=[],scrIdx=0,scrWord=null,scrSlots=[],scrLevel='easy',scrTotal=0,scrCorrect=0,scrActive=false,scrLocked=false,scrMissed={};
 /* 🔴v1165 离开/换难度就停：下一词只在这一局、字母拼拼乐还在前台时出 */
-function stopScramble(){scrActive=false;__hsnRunNew('scr')}
+function stopScramble(){scrActive=false;scrLocked=false;__hsnRunNew('scr')}
 
 function startScramble(){
   // 入口: 难度选择
@@ -6474,12 +6484,13 @@ function startScrambleLevel(level){
   scrLevel=level;
   scrPool=[...Array(allW.length).keys()].filter(SCRAMBLE_LEVELS[level].filter).sort(()=>Math.random()-.5);
   scrTotal=scrPool.length;scrIdx=0;scrCorrect=0;scrMissed={};__hmlStart('scramble');
-  __hsnRunNew('scr');scrActive=true;
+  __hsnRunNew('scr');scrActive=true;scrLocked=false;
   nextScramble();
 }
 
 function nextScramble(){
   if(!scrActive)return;
+  scrLocked=false;
   if(scrIdx>=scrPool.length&&!__hmlRequeue('scramble',scrPool)){scrComplete();return}
   const w=allW[scrPool[scrIdx]];scrWord=w;scrSlots=[];
   const letters=__hsnShuffle(w.en.split(''));
@@ -6498,7 +6509,7 @@ function nextScramble(){
   speak(w.en)
 }
 
-function pickLetter(i){const el=document.getElementById('sl'+i);if(el.classList.contains('used'))return;
+function pickLetter(i){if(!scrActive||scrLocked)return;const el=document.getElementById('sl'+i);if(!el||el.classList.contains('used'))return;
 el.classList.add('used');scrSlots.push({letter:el.textContent,idx:i});
 // 找下一个非空格 slot 填入
 let slotIdx=-1,filled=0;
@@ -6512,7 +6523,7 @@ const slot=document.getElementById('ss'+slotIdx);
 if(slot){slot.textContent=el.textContent;slot.classList.add('filled')}
 playBeep(400+scrSlots.length*80,.05);
 const targetNoSpace=scrWord.en.replace(/ /g,'');
-if(scrSlots.length===targetNoSpace.length){const typed=scrSlots.map(s=>s.letter).join('');
+if(scrSlots.length===targetNoSpace.length){scrLocked=true;const typed=scrSlots.map(s=>s.letter).join('');
 const expected=targetNoSpace;
 const L=SCRAMBLE_LEVELS[scrLevel]||SCRAMBLE_LEVELS.easy;
 if(typed.toLowerCase()===expected.toLowerCase()){document.getElementById('scrMsg').innerHTML='<span style="color:#22c55e">✅ 正确！'+scrWord.en+' = '+scrWord.cn+'</span>';
@@ -6520,13 +6531,15 @@ if(typed.toLowerCase()===expected.toLowerCase()){document.getElementById('scrMsg
 scrIdx++;setTimeout(__hsnLater('scr','scrambleScreen',nextScramble),1200)}
 else{var _sm=document.getElementById('scrMsg');if(_sm)_sm.innerHTML='<span style="color:#ef4444">❌ 不对！正确：'+scrWord.en+'</span>';
 playWrong();scrMissed[scrPool[scrIdx]]=1;markAnswer(scrPool[scrIdx],false);var _sw=document.querySelector('.scramble-word');if(_sw)_sw.classList.add('shake-screen');
-__hmlLesson('scramble',scrPool[scrIdx],__hsnLater('scr','scrambleScreen',clearScramble),1100)}}}
+__hmlLesson('scramble',scrPool[scrIdx],__hsnLater('scr','scrambleScreen',function(){scrLocked=false;_resetScrSlots();}),1100)}}}
 
-function clearScramble(){scrSlots=[];document.querySelectorAll('.scramble-slot').forEach(s=>{if(!s.classList.contains('space')){s.textContent='';s.classList.remove('filled')}});
+function _resetScrSlots(){scrSlots=[];document.querySelectorAll('.scramble-slot').forEach(s=>{if(!s.classList.contains('space')){s.textContent='';s.classList.remove('filled')}});
 document.querySelectorAll('.scramble-letter').forEach(l=>l.classList.remove('used'));
 const msg=document.getElementById('scrMsg');if(msg)msg.textContent=''}
+function clearScramble(){if(!scrActive||scrLocked)return;_resetScrSlots()}
 
 function delLastScramble(){
+  if(!scrActive||scrLocked)return;
   if(!scrSlots.length)return;
   const last=scrSlots.pop();
   // 找出对应 slot 清空
@@ -6571,7 +6584,8 @@ function scrambleHint(){
 }
 
 function skipScramble(){
-  if(__hmlIsRetry('scramble',scrPool[scrIdx])){scrIdx++;nextScramble();return}  // v1165 再考题跳过就算了，不再记错
+  if(!scrActive||scrLocked)return;
+  if(__hmlIsRetry('scramble',scrPool[scrIdx])){scrLocked=true;scrIdx++;nextScramble();return}  // v1165 再考题跳过就算了，不再记错
   // 防作弊: 计算如果现在跳过, 剩余题目最大可答对数, 能否还达到 60%
   const needCorrect = Math.ceil(scrTotal * 0.6);  // 60% 需要答对几个
   const stillNeeded = needCorrect - scrCorrect;   // 还差几个对
@@ -6581,7 +6595,7 @@ function skipScramble(){
     showToast('🛑 不能再跳啦! 这道题答对才能通关 (60%)');
     return;
   }
-  markAnswer(scrPool[scrIdx],false);var __skI=scrPool[scrIdx];scrIdx++;__hmlLesson('scramble',__skI,__hsnLater('scr','scrambleScreen',nextScramble),0)
+  scrLocked=true;markAnswer(scrPool[scrIdx],false);var __skI=scrPool[scrIdx];scrIdx++;__hmlLesson('scramble',__skI,__hsnLater('scr','scrambleScreen',nextScramble),0)
 }
 
 function scrComplete(){
@@ -6694,10 +6708,11 @@ function startSpeed(){
 }
 function startSpeedLevel(level){
   if(!SPEED_LEVELS[level])return;
+  if(spTimer){clearInterval(spTimer);spTimer=null}
   markMode('speed');
   spLevel=level;
   const L=SPEED_LEVELS[level];
-  spActive=true;spTime=L.duration;spScore=0;spCombo=0;spSessionMaxCombo=0;__hmlStart('speed');
+  __hsnRunNew('speed');spActive=true;spTime=L.duration;spScore=0;spCombo=0;spSessionMaxCombo=0;__hmlStart('speed');
   spPool2=[...Array(allW.length).keys()].sort(()=>Math.random()-.5);
   document.getElementById('speedContent').innerHTML='<div style="text-align:center"><div class="speed-timer" id="spTimer">'+spTime+'</div><div class="speed-bar"><div class="speed-bar-fill" id="spBar" style="width:100%"></div></div><div style="display:inline-block;background:linear-gradient(135deg,'+L.c1+','+L.c2+');padding:4px 12px;border-radius:10px;font-size:12px;font-weight:700;color:#fff;margin:6px 0">'+L.icon+' '+L.name+' · '+L.desc+'</div><div class="speed-combo" id="spCombo"></div><div id="spQ" style="margin:16px 0"></div><div style="font-size:14px;color:#cbd5e1;margin-top:8px">得分：<b id="spScore" style="color:#fbbf24;font-size:24px">0</b></div></div>';
   const totalT=L.duration;
@@ -6709,7 +6724,7 @@ function startSpeedLevel(level){
   },1000);
   nextSpeedQ()
 }
-function stopSpeed(){spActive=false;if(spTimer){clearInterval(spTimer);spTimer=null}}
+function stopSpeed(){spActive=false;__hsnRunNew('speed');if(spTimer){clearInterval(spTimer);spTimer=null}}
 function nextSpeedQ(){if(!spActive)return;
 const L=SPEED_LEVELS[spLevel]||SPEED_LEVELS.easy;
 const optCount=L.optCount;
@@ -6734,11 +6749,11 @@ const c=document.getElementById('spCombo');
 if(spCombo>=3)c.textContent=(spCombo>=10?'🔥🔥🔥':spCombo>=5?'🔥🔥':'🔥')+' x'+spCombo+' ('+bonus+'倍)';else c.textContent='';
 playCorrect();if(!__rtP)addXP(Math.round(2*L.xpMul));__hmlMark(window._spIdx,true,__rtP);
 const rect=allO[i].getBoundingClientRect();confetti(rect.left,rect.top,6);
-setTimeout(nextSpeedQ,350)}else{allO[i].classList.add('wrong');spCombo=0;document.getElementById('spCombo').textContent='👂';
+setTimeout(__hsnLater('speed','speedScreen',nextSpeedQ),350)}else{allO[i].classList.add('wrong');spCombo=0;document.getElementById('spCombo').textContent='👂';
 allO.forEach((o,j)=>{if(window._spOpts[j].en===window._spCorrect)o.classList.add('correct')});
-playWrong();markAnswer(window._spIdx,false);__hmlRequeueLater('speed',spPool2,window._spIdx,3);__hmlLesson('speed',window._spIdx,nextSpeedQ,700)}}
+playWrong();markAnswer(window._spIdx,false);__hmlRequeueLater('speed',spPool2,window._spIdx,3);__hmlLesson('speed',window._spIdx,__hsnLater('speed','speedScreen',nextSpeedQ),700)}}
 function endSpeed(){
-  spActive=false;__hmlAttach('speed','speedContent');
+  spActive=false;__hsnRunNew('speed');__hmlAttach('speed','speedContent');
   if(spTimer){clearInterval(spTimer);spTimer=null}
   const L=SPEED_LEVELS[spLevel]||SPEED_LEVELS.easy;
   var spPrevBest=speedBestGet(spLevel);
@@ -6868,7 +6883,8 @@ function listenComplete(){
 // MEMORY MATCH (记忆翻牌)
 // ============================================================
 let matchPairs=[],matchFlipped=[],matchMatched=0,matchMoves=0,matchMistakes=0,matchActive=false;
-function startMatch(){markMode('match');showScreen('match');matchActive=true;matchMatched=0;matchMoves=0;matchMistakes=0;
+function stopMatch(){matchActive=false;__hsnRunNew('match');}
+function startMatch(){markMode('match');showScreen('match');__hsnRunNew('match');matchActive=true;matchMatched=0;matchMoves=0;matchMistakes=0;
 const picked=[...Array(allW.length).keys()].sort(()=>Math.random()-.5).slice(0,8);
 matchPairs=[];picked.forEach(i=>{matchPairs.push({type:'en',idx:i,id:Math.random()});matchPairs.push({type:'emoji',idx:i,id:Math.random()})});
 matchPairs.sort(()=>Math.random()-.5);matchFlipped=[];
@@ -6892,7 +6908,7 @@ var prog=document.getElementById('matchProg');if(prog)prog.textContent=matchMatc
 playCorrect();addXP(4);markAnswer(a.card.idx,true);
 confetti(window.innerWidth/2,300,10);
 matchFlipped=[];
-if(matchMatched>=8){matchActive=false;setTimeout(matchComplete,600)}},400)}
+if(matchMatched>=8){matchActive=false;setTimeout(__hsnLater('match','matchScreen',matchComplete),600)}},400)}
 else{matchMistakes++;
 var miss=document.getElementById('matchMiss');if(miss)miss.textContent=matchMistakes;playWrong();
 setTimeout(()=>{if(!matchActive)return;
@@ -7512,7 +7528,9 @@ return {ok:true,newAward:false,capped:true}
 }
 function __hsnAwardReviewGraduation(idx){return __hsnReviewAwardOnce(__hsnReviewAwardId('graduate',idx,0),30)}
 
+function stopReview(){__hsnRunNew('review');if(reviewState&&reviewState.currentQ)reviewState.currentQ.answered=true;reviewState=null;}
 function startReview(mode){
+__hsnRunNew('review');
 const wrongsList=Object.keys(S.wrongs).map(k=>({idx:+k,count:__hsnSafeWrongCount(S.wrongs[k])})).filter(w=>Number.isSafeInteger(w.idx)&&w.idx>=0&&allW[w.idx]&&w.count>0).sort((a,b)=>b.count-a.count);
 let pool,modeLabel;
 if(mode==='emergency'){pool=wrongsList.slice(0,Math.min(5,wrongsList.length));modeLabel='🚨 紧急救援'}
@@ -7576,7 +7594,7 @@ allOpts.forEach((oi,i)=>{
 h+='<div class="rev-opt" data-i="'+i+'" onclick="reviewAnswer('+i+')" style="background:linear-gradient(135deg,#1e293b,#0f172a);border:2px solid #334155;border-radius:12px;padding:16px 8px;text-align:center;cursor:pointer;font-size:16px;color:#fff;font-weight:700;transition:transform .15s" ontouchstart="this.style.transform=\'scale(.96)\'" ontouchend="this.style.transform=\'\'">'+allW[oi].cn+'</div>'
 });
 h+='</div>';
-setTimeout(()=>speak(w.en),350);
+setTimeout(__hsnLater('review','reviewScreen',function(){speak(w.en)}),350);
 }else if(qType==='cnChoose'){
 h+='<div style="text-align:center;margin:20px 0">';
 h+='<div style="font-size:14px;color:#cbd5e1;margin-bottom:10px">看中文 + emoji, 选出对应的英文</div>';

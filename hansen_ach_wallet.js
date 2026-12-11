@@ -60,13 +60,18 @@
   function _write(o){
     if(!o||window.__hansenAchReadFailed)return false;
     try{
-      var norm={claimed:o.claimed||[],pending:o.pending||[],newones:o.newones||[]};
+      var cl=(Array.isArray(o.claimed)?o.claimed:[]).filter(function(x,i,a){return typeof x==='string'&&a.indexOf(x)===i;});
+      var cm=_toMap(cl);
+      var pd=(Array.isArray(o.pending)?o.pending:[]).filter(function(x,i,a){return typeof x==='string'&&!cm[x]&&a.indexOf(x)===i;});
+      var pm=_toMap(pd);
+      var nw=(Array.isArray(o.newones)?o.newones:[]).filter(function(x,i,a){return typeof x==='string'&&!cm[x]&&!!pm[x]&&a.indexOf(x)===i;});
+      var norm={claimed:cl,pending:pd,newones:nw};
       var raw=JSON.stringify(norm);
       localStorage.setItem(ACH_KEY,raw);
       if(localStorage.getItem(ACH_KEY)!==raw){_cacheRaw=undefined;_cacheObj=null;_cacheMap=null;return false;}
       _cacheRaw=raw;
-      _cacheObj={claimed:norm.claimed.slice(),pending:norm.pending.slice(),newones:norm.newones.slice()};
-      _cacheMap={c:_toMap(_cacheObj.claimed),p:_toMap(_cacheObj.pending),n:_toMap(_cacheObj.newones)};
+      _cacheObj={claimed:cl.slice(),pending:pd.slice(),newones:nw.slice()};
+      _cacheMap={c:cm,p:pm,n:_toMap(nw)};
       return true;
     }catch(e){_cacheRaw=undefined;_cacheObj=null;_cacheMap=null;return false;}
   }
@@ -141,7 +146,7 @@
       for(var i=0;i<localStorage.length;i++){
         var key=localStorage.key(i);
         if(!key) continue;
-        if(/^wordIsland/.test(key) && !/_tmp$|_backup$/i.test(key)){
+        if(/^wordIsland/.test(key) && !/_bak$|_tmp$|_backup$/i.test(key)){
           try{
             var s=JSON.parse(localStorage.getItem(key));
             if(s && typeof s==='object'){

@@ -316,16 +316,24 @@ if(QS.get('land')){
 var N=BOSSES.length; /* 🔴v845: boss总数(season=5/normal=20)·替换原硬编码20·使切换/边界对两种模式都正确 */
 
 /* ════ 状态 ════ */
-var cur=0, curBg=0, lightOn=false, view=0;
-function pref(){try{return JSON.parse(localStorage.getItem('bs_hall_'+BOSSES[cur].lv)||'{}')}catch(e){return {}}}
-function savePref(){try{localStorage.setItem('bs_hall_'+BOSSES[cur].lv,JSON.stringify({bgIdx:curBg}))}catch(e){}}
+var cur=0, curBg=0, lightOn=false, view=0, isWarm=(QS.get('warm')==='1');
+function prefKey(){
+  var b=BOSSES[cur]; if(!b) return 'bs_hall_1';
+  if(window.__landMode) return 'bs_hall_land_'+(b.id||b.lv);
+  if(QS.get('season')) return 'bs_hall_season_'+b.lv;
+  return 'bs_hall_'+b.lv;
+}
+function pref(){try{return JSON.parse(localStorage.getItem(prefKey())||'{}')}catch(e){return {}}}
+function savePref(){try{localStorage.setItem(prefKey(),JSON.stringify({bgIdx:curBg}))}catch(e){}}
 
 /* ════ 全屏本命背景双层淡入切换 + 预加载 ════ */
-var bgFlip=false;
+var bgFlip=false, bgReqId=0;
 function setSceneBg(lv){
+  var myReq=++bgReqId;
   var on=document.getElementById(bgFlip?'bgB':'bgA'), off=document.getElementById(bgFlip?'bgA':'bgB');
   off.classList.remove('landblur');
   function commit(url, blur){
+    if(myReq!==bgReqId) return;
     off.style.backgroundImage='url("'+url+'")';
     if(blur) off.classList.add('landblur');
     off.style.opacity='1'; on.style.opacity='0'; bgFlip=!bgFlip;
@@ -336,17 +344,17 @@ function setSceneBg(lv){
   if(window.__landMode){
     var pick=landPick(lv), img=new Image();
     img.onload=function(){ commit(pick.url, pick.blur); };
-    img.onerror=function(){ var alt=BOSSES[lv-1]._art+VV, a2=new Image(); a2.onload=function(){ commit(alt,true); }; a2.src=alt; };
+    img.onerror=function(){ if(myReq!==bgReqId)return; var alt=BOSSES[lv-1]._art+VV, a2=new Image(); a2.onload=function(){ commit(alt,true); }; a2.src=alt; };
     img.src=pick.url;
-    [-1,1].forEach(function(d){ var nb=BOSSES[((cur+d)%N+N)%N]; var pk=landPick(nb.lv); var p=new Image(); p.src=pk.url; var pa=new Image(); pa.src=artPath(nb.lv); });
+    if(!isWarm && N>1) [-1,1].forEach(function(d){ var nb=BOSSES[((cur+d)%N+N)%N]; var pk=landPick(nb.lv); var p=new Image(); p.src=pk.url; var pa=new Image(); pa.src=artPath(nb.lv); });
     return;
   }
   var url='url("'+bgPath(lv)+'")';
   var img2=new Image();
-  img2.onload=function(){ off.style.backgroundImage=url; off.style.opacity='1'; on.style.opacity='0'; bgFlip=!bgFlip; };
-  img2.onerror=function(){ off.style.backgroundImage='radial-gradient(900px 600px at 50% 20%,#2a2150,#0a0818)'; off.style.opacity='1'; on.style.opacity='0'; bgFlip=!bgFlip; };
+  img2.onload=function(){ if(myReq!==bgReqId)return; off.style.backgroundImage=url; off.style.opacity='1'; on.style.opacity='0'; bgFlip=!bgFlip; };
+  img2.onerror=function(){ if(myReq!==bgReqId)return; off.style.backgroundImage='radial-gradient(900px 600px at 50% 20%,#2a2150,#0a0818)'; off.style.opacity='1'; on.style.opacity='0'; bgFlip=!bgFlip; };
   img2.src=bgPath(lv);
-  [-1,1].forEach(function(d){ var nb=BOSSES[((cur+d)%N+N)%N]; var p=new Image(); p.src=bgPath(nb.lv); var pa=new Image(); pa.src=artPath(nb.lv); });
+  if(!isWarm && N>1) [-1,1].forEach(function(d){ var nb=BOSSES[((cur+d)%N+N)%N]; var p=new Image(); p.src=bgPath(nb.lv); var pa=new Image(); pa.src=artPath(nb.lv); });
 }
 
 /* ════ 稀有度主题应用 ════ */
@@ -372,6 +380,7 @@ function applyBg(cardEl){
 /* ════ boss 渲染 ════ */
 var card=document.getElementById('card'), artImg=document.getElementById('artImg'), solo=document.getElementById('soloChar');
 function renderBoss(i,dir){
+  if(!N) return;
   cur=((i%N)+N)%N;
   var b=BOSSES[cur];
   applyRarity(b);
@@ -469,7 +478,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')closeZoom();
 })();
 
 /* ════ boss 切换: 箭头 + 全局左右滑(三种视图都可滑) ════ */
-function stepOwned(dir){var i=cur;for(var k=0;k<N;k++){i=((i+dir)%N+N)%N;if(isOwned(BOSSES[i].lv)){renderBoss(i);refreshSceneSwatch();return;}}}
+function stepOwned(dir){if(!N)return;var i=cur;for(var k=0;k<N;k++){i=((i+dir)%N+N)%N;if(isOwned(BOSSES[i].lv)){renderBoss(i);refreshSceneSwatch();return;}}}
 document.getElementById('bossPrev').addEventListener('click',function(){stepOwned(-1);});
 document.getElementById('bossNext').addEventListener('click',function(){stepOwned(1);});
 (function(){if(OWN&&OWN.length<=1){var f=document.querySelector('.fswitch');if(f)f.style.display='none';}})();
@@ -482,9 +491,9 @@ document.addEventListener('keydown',function(e){if(e.key==='ArrowLeft'){stepOwne
 
 /* ════ 启动 ════ */
 var startLv=(function(){var m=parseInt(QS.get('lv')||'1',10);if(!(m>=1&&m<=N))m=1;if(!isOwned(m)&&OWN&&OWN.length)m=OWN[0];if(window.__landStartLv)m=window.__landStartLv;return m;})();
-renderBoss(startLv-1); refreshSceneSwatch();
+if(N>0){ renderBoss(startLv-1); refreshSceneSwatch(); }
 /* 🔴v792 启动后延迟预加载【全部20个】boss角色立绘(每张仅19-46KB·共~600KB·弱网下提前下好缓存·根治"点开boss卡只剩背景没角色立绘"——立绘下好后切到任意boss都能立即显示)。延迟1.2s避免和当前卡的立绘/场景抢带宽。 */
-setTimeout(function(){ try{ for(var _pi=0;_pi<BOSSES.length;_pi++){ var _im=new Image(); _im.src=artPath(BOSSES[_pi].lv); } }catch(_e){} }, 1200);
+if(!isWarm) setTimeout(function(){ try{ for(var _pi=0;_pi<BOSSES.length;_pi++){ var _im=new Image(); _im.src=artPath(BOSSES[_pi].lv); } }catch(_e){} }, 1200);
 </script>
 <script>/* 🔴v1165 被单独打开时（不在岛里的弹层中）给一个回首页的路；在弹层里不显示（弹层自己有关闭） */
 (function(){try{if(window.top!==window)return;

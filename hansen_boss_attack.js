@@ -9602,6 +9602,11 @@ window.FXCore=(function(){
     }
   }
   function trail(P,x1,y1,x2,y2,col,w,life){ P.trails.push({x1:x1,y1:y1,x2:x2,y2:y2,col:col,w:w,life:0,max:life||260}); }
+  var _activeShells=[];
+  function cancelAll(){
+    var list=_activeShells.slice(); _activeShells.length=0;
+    for(var i=0;i<list.length;i++){ try{ list[i].done(); }catch(e){} }
+  }
   /* 特效壳: 统一帧循环/裁剪/收尾 */
   function shell(bsEl,hx,barL,barW,midY,barBot,fx,deal,opt){
     var sz=fx.sz||1, sp=fx.sp||1, fxi=fx.fxi||1;
@@ -9611,9 +9616,19 @@ window.FXCore=(function(){
     var clip=barBot+18+((opt&&opt.clipExtra)||0);  // 🔴v888剑神穿透血条需放宽clip(默认0不影响其他特效)
     var P=pool();
     var st={t:0,last:0,dead:false,dealt:false,running:true,sz:sz,sp:sp,fxi:fxi,bx:bx,by:by,br:br,hx:hx,hy:midY,barL:barL,barW:barW,barBot:barBot,ctx:ctx,vw:pk.W,vh:pk.H,P:P,fired:{}};
+    var rafId=0, hardKill=0, dealTimer=0;
     st.fire=function(){ if(!st.dealt){st.dealt=true; try{deal();}catch(e){}} };
-    st.done=function(){ if(st.dead)return; st.dead=true; pk.kill(); };
-    var hardKill=setTimeout(function(){ st.fire(); st.done(); }, opt.hardMs||5600);
+    st.done=function(){
+      if(st.dead)return;
+      st.dead=true; st.running=false;
+      if(rafId){ try{cancelAnimationFrame(rafId);}catch(e){} rafId=0; }
+      if(hardKill){ clearTimeout(hardKill); hardKill=0; }
+      if(dealTimer){ clearTimeout(dealTimer); dealTimer=0; }
+      var idx=_activeShells.indexOf(st); if(idx>=0)_activeShells.splice(idx,1);
+      pk.kill();
+    };
+    _activeShells.push(st);
+    hardKill=setTimeout(function(){ st.fire(); st.done(); }, Math.round((opt.hardMs||5600)/sp));
     function frame(ts){
       if(st.dead)return;
       if(!st.last)st.last=ts; var dt=(ts-st.last)*sp; st.last=ts; if(dt>55)dt=55;
@@ -9628,11 +9643,12 @@ window.FXCore=(function(){
       try{ if(opt.glow)opt.glow(st); }catch(e){}
       ctx.globalCompositeOperation='source-over';
       ctx.restore();
-      if(st.t>(opt.endMs||3600) && empty(P) && (!opt.busy||!opt.busy(st))){ clearTimeout(hardKill); st.fire(); st.done(); return; }
-      requestAnimationFrame(frame);
+      if(st.t>(opt.endMs||3600) && empty(P) && (!opt.busy||!opt.busy(st))){ st.fire(); st.done(); return; }
+      rafId=requestAnimationFrame(frame);
     }
-    requestAnimationFrame(frame);
-    setTimeout(st.fire,(fx.dealDelay||2800)/sp);
+    rafId=requestAnimationFrame(frame);
+    var dealMs=fx._dealDelayScaled?(fx.dealDelay||2800):Math.round((fx.dealDelay||2800)/sp);
+    dealTimer=setTimeout(st.fire,dealMs);
     return st;
   }
   // ⭐台词字幕位(Hansen真机: 台词压立绘上半身/脸=bug): 一律落在立绘脚下方·压boss自己的名字/血条(=对话字幕位)·
@@ -9642,7 +9658,7 @@ window.FXCore=(function(){
     var y=boxBot+14*sz;
     var cap=((st&&st.hy!=null)?st.hy:(y+80))-(two?46:24)*sz;
     return y>cap?cap:y; }
-  return {mkCanvas:mkCanvas,g:g,rnd:rnd,pool:pool,empty:empty,burst:burst,jet:jet,suck:suck,ring:ring,shards:shards,beam:beam,flash:flash,trail:trail,stepDraw:stepDraw,shell:shell,subY:subY};
+  return {mkCanvas:mkCanvas,g:g,rnd:rnd,pool:pool,empty:empty,burst:burst,jet:jet,suck:suck,ring:ring,shards:shards,beam:beam,flash:flash,trail:trail,stepDraw:stepDraw,shell:shell,cancelAll:cancelAll,subY:subY};
 })();
 
 function fxWandian(bsEl,hx,barL,barW,midY,barBot,fx,deal){ try{
@@ -14947,9 +14963,19 @@ var FX={ '星核帝皇·弗沙欧':{t:'fushaou',sz:1.0,sp:1.0,fxi:1.0,dealDelay:
     '星海女帝':{t:'starempress',sz:1.0,sp:1.0,fxi:1.0,dealDelay:6300} // 🔴 v535 双形态同款(HP阶梯在赛季岛侧)
   };
 
+  var _attackGen=0, _pendingDealTimers=[];
+  function _clearAttackTimers(){
+    for(var i=0;i<_pendingDealTimers.length;i++){ clearTimeout(_pendingDealTimers[i]); }
+    _pendingDealTimers.length=0;
+  }
   window.HansenBossAttack=function(boss,dmg,newHP,maxHP){
-    var dealt=false;
-    function deal(){ if(dealt)return; dealt=true; try{ if(window.HansenHeroHit) window.HansenHeroHit(dmg,newHP,maxHP); }catch(e){} }
+    var myGen=_attackGen, dealt=false, fallbackT=0;
+    function deal(){
+      if(dealt||myGen!==_attackGen)return;
+      dealt=true;
+      if(fallbackT){ clearTimeout(fallbackT); var ti=_pendingDealTimers.indexOf(fallbackT); if(ti>=0)_pendingDealTimers.splice(ti,1); fallbackT=0; }
+      try{ if(window.HansenHeroHit) window.HansenHeroHit(dmg,newHP,maxHP); }catch(e){}
+    }
     try{
       /* 🔴 v537(Hansen 定稿): boss 攻击特效总开关——boss 选择页横条上的 ON/OFF 滑块(hansen_cards.js 写 localStorage 'hansen_bossfx_on')。OFF('0')时全部攻击特效一律不放, 但 deal() 立即执行→HansenHeroHit 掉血反馈/血条/飘字完全照常, 游戏逻辑零改变(v487 铁则: 掉血反馈永不被破坏)。缺省/读取异常一律视为开。 */
       try{ if(localStorage.getItem('hansen_bossfx_on')==='0'){ deal(); return; } }catch(e0){}
@@ -14959,7 +14985,7 @@ var FX={ '星核帝皇·弗沙欧':{t:'fushaou',sz:1.0,sp:1.0,fxi:1.0,dealDelay:
       // 🔴 v532: boss 特效后台调参覆盖层(设置→Boss特效·密码门)。override 合并后 dealDelay 随 sp 反比换算, 慢速时兜底不提前扣血。
       try{ var __ov=JSON.parse(localStorage.getItem('hansen_bossfx_override')||'{}')[name];
         if(__ov){ var __base=fx; fx=Object.assign({},__base,__ov);
-          if(__ov.sp&&__base.dealDelay){ fx.dealDelay=Math.round(__base.dealDelay*((__base.sp||1)/__ov.sp)); } }
+          if(__ov.sp&&__base.dealDelay){ fx.dealDelay=Math.round(__base.dealDelay*((__base.sp||1)/__ov.sp)); fx._dealDelayScaled=true; } }
         /* v533: 配色 filter——每次攻击按 override 重设容器层(hue/sat/bri 任一存在→设, 否则 none) */
         if(window.__hansenFxLayer){ var __f='';
           if(__ov){ if(__ov.hue)__f+='hue-rotate('+__ov.hue+'deg) '; if(__ov.sat)__f+='saturate('+__ov.sat+') '; if(__ov.bri)__f+='brightness('+__ov.bri+') '; }
@@ -14967,9 +14993,17 @@ var FX={ '星核帝皇·弗沙欧':{t:'fushaou',sz:1.0,sp:1.0,fxi:1.0,dealDelay:
           if(window.__hansenFxLayerBack)window.__hansenFxLayerBack.style.filter=__f?__f.trim():'none'; /* 🔴 v536(BUG#70): 背景层同色 */ } }catch(e){}
       /* 🔴v891(Hansen: boss狂怒变大时·攻击特效要跟着一起变大·否则位移错位): 检测boss是否狂怒态→给fx.sz乘狂怒放大系数(与boss视觉放大1.0/.9304≈1.075一致)·特效随boss同步放大·锚点(bossVis视觉盒)本就跟随·尺寸也跟上=不错位。 */
       try{ var __sp=bossSprite(); if(__sp && __sp.classList.contains('boss-rage')){ var __rf=1.075; fx=Object.assign({},fx,{sz:(fx.sz||1)*__rf}); } }catch(e){}
-      setTimeout(deal,(fx&&fx.dealDelay)?fx.dealDelay:750);
+      fallbackT=setTimeout(deal,(fx&&fx.dealDelay)?fx.dealDelay:750);
+      _pendingDealTimers.push(fallbackT);
       playFx(fx,bs,hs,deal);
     }catch(e){ deal(); }
+  };
+  window.HansenBossAttack.cancel=function(){
+    _attackGen++;
+    _clearAttackTimers();
+    try{ if(window.FXCore && typeof window.FXCore.cancelAll==='function') window.FXCore.cancelAll(); }catch(e){}
+    try{ if(window.__hansenFxLayer) window.__hansenFxLayer.innerHTML=''; }catch(e){}
+    try{ if(window.__hansenFxLayerBack) window.__hansenFxLayerBack.innerHTML=''; }catch(e){}
   };
 })();
 
@@ -15031,7 +15065,14 @@ function setAllBossClear(on){
         s2.bossWins=bw; s2.bossWon=won; s2.bossUnlocked=20;  //🔴v807: boss 的「锁」由 bossUnlocked(解锁到第几关·getUnlockedBossLv/选关界面读它·非 bossWon)控制 → 一键通关必须把 bossUnlocked 也写满20, 否则 boss 仍是加锁状态(v804/v806 只写 bossWon 是不够的·赛季岛/常规岛同此机制)
         try{localStorage.setItem(k2,JSON.stringify(s2));}catch(e){} }
       /* 🔴v884(Hansen: 密码/一键通关要能进单词大陆关卡): 一键通关也写满8个单词大陆岛的 landN_prog(land岛关卡解锁靠landN_prog·非bossUnlocked)。备份原值→关闭时还原。 */
-      try{ var _lbak={}; for(var _li=1;_li<=8;_li++){ var _lk='land'+_li+'_prog'; _lbak[_lk]=localStorage.getItem(_lk); localStorage.setItem(_lk,'8'); } localStorage.setItem('hansen_admin_landprog_bak',JSON.stringify(_lbak)); }catch(e){}
+      try{
+        if(!localStorage.getItem('hansen_admin_landprog_bak')){
+          var _lbak={};
+          for(var _li=1;_li<=8;_li++){ var _lk='land'+_li+'_prog'; _lbak[_lk]=localStorage.getItem(_lk); }
+          localStorage.setItem('hansen_admin_landprog_bak',JSON.stringify(_lbak));
+        }
+        for(var _li2=1;_li2<=8;_li2++){ localStorage.setItem('land'+_li2+'_prog','8'); }
+      }catch(e){}
       try{localStorage.setItem(CLEARALL_ON,'1');}catch(e){}
     } else {
       /* 🔴v884: 关闭一键通关→还原8个landN_prog真实值 */
@@ -15229,7 +15270,8 @@ function closeOvl(){var o=document.getElementById('hbafx-ovl');if(o&&o.parentNod
 function openHiddenGate(){
   if(isLocked()) return;
   injectCSS();closeOvl();
-  if(sessionStorage.getItem(SSK)==='1'){openPanel(false);return;}
+  var _authed=false; try{ _authed=(sessionStorage.getItem(SSK)==='1'); }catch(e){}
+  if(_authed){openPanel(false);return;}
   var o=document.createElement('div');o.className='hbafx-ovl';o.id='hbafx-ovl';
   o.innerHTML='<div class="hbafx-box" style="max-width:300px"><div class="hbafx-pwbox">'+
     '<p style="font-size:14.5px;color:#e9d5ff;font-weight:800;text-align:center;letter-spacing:2px">输入密码</p>'+
@@ -15467,7 +15509,7 @@ function openPanel(userMode){
        /* 🔴v1055 新增：宠物等级 / 角色等级 直接调节（管理员用）。
           宠物按 PET_STAGES 分 36 阶（xp 阈值 0→7000），角色等级由 charXP 决定。
           两者都只改数据不改规则，改完刷新即生效。 */
-       +'<div class="hbafx-card" style="margin-top:14px">'+
+       '<div class="hbafx-card" style="margin-top:14px">'+
        '<div class="hbafx-bn"><b>🐾 宠物等级调节</b></div>'+
        '<div class="hbafx-mv">直接设定宠物阶段（1-36）。改完自动补足对应经验并刷新。</div>'+
        '<div class="hbafx-row" style="margin-top:9px">'+
@@ -15487,7 +15529,7 @@ function openPanel(userMode){
        'style="flex:1;padding:9px;border-radius:9px;border:1.5px solid #7c3aed;background:#1a1024;color:#e9d5ff;font-size:13px">'+
        '<button id="hbafxLvlGo" style="padding:9px 14px;border-radius:9px;border:none;background:linear-gradient(135deg,#38bdf8,#0284c7);color:#fff;font-size:12.5px;font-weight:800;cursor:pointer">设定</button>'+
        '</div><div id="hbafxLvlNote" style="font-size:11px;color:#c4b5fd;margin-top:6px"></div>'+
-       '</div>'
+       '</div>'+
        '</div>';
   }
   h+='</div><div class="hbafx-ft"><button class="hbafx-btn sec" id="hbafxRstAll">全部恢复默认</button><button class="hbafx-btn pri" id="hbafxDone">完 成</button></div></div>';
@@ -15495,9 +15537,11 @@ function openPanel(userMode){
   (function(){var ce=o.querySelector('#hbafxCardEntry');if(ce)ce.onclick=function(){openCardGate();};})(); /* 🔴 v539: 必须 o.querySelector——此刻 o 尚未 appendChild 进文档, document.getElementById 找不到会静默漏绑(开发期真机抓获的时序bug) */
   /* 🔴v766/v768 难度图标调节器接线(管理员模式才有这些元素·用户模式querySelector=null自动跳过): 图标大小/图标上下/框大小3档·框大小=独立固定高度·与图标大小彻底解耦·写localStorage(size/dy/h)·拼写对战开机读取生效 */
   (function(){var KS='hansen_sb_diffic_size',KD='hansen_sb_diffic_dy',KH='hansen_sb_diffic_h';
-    var sz=parseInt(localStorage.getItem(KS),10); if(isNaN(sz))sz=69;
-    var dy=parseInt(localStorage.getItem(KD),10); if(isNaN(dy))dy=0;
-    var fh=parseInt(localStorage.getItem(KH),10); if(isNaN(fh))fh=60;
+    var sz=NaN,dy=NaN,fh=NaN;
+    try{ sz=parseInt(localStorage.getItem(KS),10); dy=parseInt(localStorage.getItem(KD),10); fh=parseInt(localStorage.getItem(KH),10); }catch(e){}
+    if(isNaN(sz))sz=69;
+    if(isNaN(dy))dy=0;
+    if(isNaN(fh))fh=60;
     var rS=o.querySelector('#diffIcSizeRange'),rD=o.querySelector('#diffIcDyRange'),rH=o.querySelector('#diffIcHRange');
     var pv=[o.querySelector('#diffIcPv0'),o.querySelector('#diffIcPv1'),o.querySelector('#diffIcPv2')];
     var pvb=[o.querySelector('#diffIcPvB0'),o.querySelector('#diffIcPvB1'),o.querySelector('#diffIcPvB2')];
@@ -15513,8 +15557,10 @@ function openPanel(userMode){
     paint();})();
   /* 🔴v775 左上角头像大小调节器接线(管理员才有这些元素·用户模式querySelector=null自动跳过): 框大小--hsnAvSize+形象大小--hsnAvImg各自独立·写localStorage(hansen_av_frame/img)·各岛hansen_avatar.js开机读取·顶栏头像+预览当场变 */
   (function(){var KF='hansen_av_frame',KI='hansen_av_img';
-    var fr=parseInt(localStorage.getItem(KF),10); if(isNaN(fr))fr=60; if(fr>60)fr=60; if(fr<32)fr=32;
-    var ig=parseInt(localStorage.getItem(KI),10); if(isNaN(ig))ig=95;
+    var fr=NaN,ig=NaN;
+    try{ fr=parseInt(localStorage.getItem(KF),10); ig=parseInt(localStorage.getItem(KI),10); }catch(e){}
+    if(isNaN(fr))fr=60; if(fr>60)fr=60; if(fr<32)fr=32;
+    if(isNaN(ig))ig=95;
     var de=document.documentElement;
     de.style.setProperty('--hsnAvSize',fr+'px'); de.style.setProperty('--hsnAvImg',ig+'%');
     /* 预览显示当前头像角色立绘(只换src·尺寸靠CSS变量自动随动) */
@@ -15683,8 +15729,19 @@ function boot(){
   var sc=document.getElementById('settingsContent');
   if(sc){
     ensureEntry();
-    try{ new MutationObserver(function(){ensureEntry();}).observe(sc,{childList:true}); }catch(e){ setInterval(ensureEntry,1500); }
-  }else{ setInterval(ensureEntry,1500); }
+    try{ new MutationObserver(function(){ensureEntry();}).observe(sc,{childList:true}); }catch(e){ var _t1=0, _iv1=setInterval(function(){ ensureEntry(); if(++_t1>=40) clearInterval(_iv1); },1500); }
+  }else{
+    var _t2=0, _iv2=setInterval(function(){
+      var sc2=document.getElementById('settingsContent');
+      if(sc2){
+        clearInterval(_iv2);
+        ensureEntry();
+        try{ new MutationObserver(function(){ensureEntry();}).observe(sc2,{childList:true}); }catch(e){}
+        return;
+      }
+      if(++_t2>=40) clearInterval(_iv2);
+    },1500);
+  }
 }
 if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',boot);}else{boot();}
 })();

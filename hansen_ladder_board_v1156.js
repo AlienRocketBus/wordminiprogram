@@ -289,17 +289,26 @@
         });
       return first.then(function (res) { return { c: c, res: res }; });
     }).then(function (o) {
+      var filterRows = function (arr) {
+        return (arr || []).filter(function (x) {
+          if (!x || !Number(x.ladderRating)) return false;
+          if ((Number(x.ladderGames) || 0) < MIN_GAMES) return false;
+          if ((Number(x.ladderAt) || 0) < alive) return false;
+          var rt = Number(x.ladderRating) || 0, gm = Number(x.ladderGames) || 0;
+          if (rt < 0 || rt > RATING_CAP || rt - 1000 > 60 * gm + 100) return false;
+          return true;
+        });
+      };
       var rows = (o.res && o.res.data) || [];
-      var list = rows.filter(function (x) {
-        if (!x || !Number(x.ladderRating)) return false;
-        if ((Number(x.ladderGames) || 0) < MIN_GAMES) return false;
-        if ((Number(x.ladderAt) || 0) < alive) return false;
-        /* 🔴v1164（审查 SEC-4）：分数是各人手机自己算、自己写的 —— 明显不可能的不上榜：
-           超过天梯上限 4000，或者涨得比「每局最多涨四十来分」快得多（打 3 局就 9999 分）。留足余量，正常打的绝不会被滤掉 */
-        var rt = Number(x.ladderRating) || 0, gm = Number(x.ladderGames) || 0;
-        if (rt < 0 || rt > RATING_CAP || rt - 1000 > 60 * gm + 100) return false;
-        return true;
-      }).sort(function (a, b) {
+      var filtered = filterRows(rows);
+      /* 🔴v1166：若按分排序取回满 60 条却大多超过 30 天未打或被异常高分占满，退回全量扫一次避免空榜 */
+      var ensureEnough = (!_noOrder && rows.length >= TOP_N * 3 && filtered.length < TOP_N)
+        ? call(o.c.db.collection(COL).where({ ladderRating: o.c.db.command.gt(0) }).limit(1000).get(), '读取排行榜')
+            .then(function (res2) { return filterRows((res2 && res2.data) || []); }, function () { return filtered; })
+        : Promise.resolve(filtered);
+      return ensureEnough.then(function (validRows) { return { c: o.c, validRows: validRows }; });
+    }).then(function (o) {
+      var list = o.validRows.sort(function (a, b) {
         return (Number(b.ladderRating) || 0) - (Number(a.ladderRating) || 0);
       }).slice(0, TOP_N).map(function (x, i) {
         return {
@@ -338,6 +347,12 @@
       return { ok: true, rank: r.total + 1 };
     })['catch'](function (e) { return fail(e); });
   }
+
+  try {
+    var _resetBoard = function () { _cache = null; _needPush = true; _lastPushErr = null; _pushedAt = 0; };
+    document.addEventListener('hsn-account-uid-changed', _resetBoard);
+    document.addEventListener('hsn-auth-changed', _resetBoard);
+  } catch (e) {}
 
   window.HansenLadderBoard = {
     push: push,

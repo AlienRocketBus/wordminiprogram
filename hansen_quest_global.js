@@ -124,8 +124,15 @@
       var pool=(byType['review']||[]).concat(byType['reviewClear']||[]); if(!pool.length) return false;
       var it=clone(pool[Math.floor(random()*pool.length)]); used[it.type]=1;
       it.progress=0; it.claimed=false; list.push(it); return true; };
-    /* ★ 基石: 学新词 / 复习单词 / 打Boss / 拼写蜂对决打赢 —— 用户明确要求每天必有 */
-    var _noNew=false; try{ _noNew=(typeof S!=='undefined'&&S.learned&&typeof allW!=='undefined'&&allW&&S.learned.length>=allW.length);}catch(e){}
+    /* ★ 基石: 学新词 / 复习单词 / 打Boss / 拼写蜂对决打赢 —— 用户明确要求每天必有（按全游戏总词汇判定是否无新词） */
+    var _noNew=false;
+    try{
+      if(window.HansenCanonical && typeof HansenCanonical.totalLearned==='function' && HansenCanonical.TOTAL_WORDS>0){
+        _noNew = HansenCanonical.totalLearned() >= HansenCanonical.TOTAL_WORDS;
+      } else {
+        _noNew = (typeof S!=='undefined'&&S.learned&&typeof allW!=='undefined'&&allW&&allW.length>0&&S.learned.length>=allW.length);
+      }
+    }catch(e){}
     if(!_noNew) addByType('learn');
     addReview();
     addByType('boss');

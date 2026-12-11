@@ -327,6 +327,14 @@ REGISTRY = [
      'test_ladder_hardening_v1166.mjs'),
     ('v1166', '🔴天梯换房外部关屏幽灵房/死房反复重切、自由房 hostRating=0 漏入低分段排位、bgSettle 绕过 R10、对决成就只读旧键与成就墙点击毛刺',
      'test_ladder_hardening_v1166.mjs'),
+    ('v1166', '🔴全应用深检①：建房 3 路并发死锁/claimAbandonWin 失败污缓存、PkRecord 时间戳截断与第 3 局定级赛 K 值偏低、好友 presence 报错吞错致全员降级/陌生人伪造与 $gt 边界重复',
+     'test_full_audit_v1166.mjs'),
+    ('v1166', '🔴全应用深检②：CredGuard fetch 丢 POST/headers/body、BackupBootstrap 缺 CJK 密匙与 DENY、Restore 取消弹报错与冻结未封顶层、Auth 切号残留外人数据、SW opaqueredirect 异常与漏缓存 spelling_pk',
+     'test_full_audit_v1166.mjs'),
+    ('v1166', '🔴全应用深检③：钻石商店试用期白嫖永久主题漏洞、战力统计遇到对象成绩变 NaN、字母拼拼乐连点双倍记分、连字符词 T-shirt 在拼写练习与 Boss 打字中卡死、成就钱包去重与备份键误扫',
+     'test_full_audit_v1166.mjs'),
+    ('v1166', '🔴全应用深检④：装备商店 HP Lv11~16 锁死与 HansenToast 崩溃、Boss 特效离场滞留/管理面板 NaN、樱花禁红与 Boss 主题开机写死不跟全局亮暗、TTS 0%→85% 音量不恢复、展示页 undefined 图与地图返回不刷状态',
+     'test_full_audit_v1166.mjs'),
 ]
 
 # CHANGELOG 里从这一版起开始要求登记（更早的版本不追溯）

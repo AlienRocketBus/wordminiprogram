@@ -181,9 +181,10 @@
   }
   function paint(inner) {
     var el = host();
+    var wasOn = el.classList.contains('on');
     el.innerHTML = '<div class="ld_wrap">' + inner + '</div>';
     el.classList.add('on');
-    a11yOn(el, close);
+    if (!wasOn || !_a11y) a11yOn(el, close);
   }
   function close() {
     try { setTimeout(refreshEntry, 60); } catch (e) {}
@@ -385,20 +386,21 @@
   function hiRow(h) {
     var w = h.result === 'win', d = h.result === 'draw';
     var ago = timeAgo(Date.now() - (h.at || 0));
+    var myS = Number(h.my) || 0, ocS = Number(h.oc) || 0, dl = Number(h.delta) || 0;
     return '<div class="ld_hi">'
       + '<span class="' + (w ? 'ld_w' : (d ? '' : 'ld_l')) + '">'
       +   (w ? '胜' : (d ? '平' : '负')) + '</span>'
       + '<span style="flex:1;margin:0 10px;color:var(--hpk-btn2-txt);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'
       +   esc(h.opp || '对手') + '</span>'
-      + '<span style="color:var(--hpk-faint);font-size:12px;margin-right:8px">' + h.my + ':' + h.oc + '</span>'
+      + '<span style="color:var(--hpk-faint);font-size:12px;margin-right:8px;white-space:nowrap">' + myS + ':' + ocS + '</span>'
       + (h.ranked
-          ? (h.delta
-              ? '<span style="color:' + (h.delta > 0 ? 'var(--hpk-ok)' : 'var(--hpk-bad)') + ';font-size:12.5px;width:42px;text-align:right">'
-                + (h.delta > 0 ? '+' : '') + h.delta + '</span>'
-              : '<span style="color:var(--hpk-dim);font-size:11.5px;width:42px;text-align:right">'
+          ? (dl
+              ? '<span style="color:' + (dl > 0 ? 'var(--hpk-ok)' : 'var(--hpk-bad)') + ';font-size:12.5px;min-width:44px;flex:none;white-space:nowrap;text-align:right">'
+                + (dl > 0 ? '+' : '') + dl + '</span>'
+              : '<span style="color:var(--hpk-dim);font-size:11.5px;min-width:44px;flex:none;white-space:nowrap;text-align:right">'
                 + (h.result === 'lose' ? '🛡保底' : '±0') + '</span>')
-          : '<span style="color:var(--hpk-faint);font-size:11.5px;width:42px;text-align:right">不计分</span>')
-      + '<span style="color:var(--hpk-faint);font-size:11px;width:52px;text-align:right">' + ago + '</span>'
+          : '<span style="color:var(--hpk-faint);font-size:11.5px;min-width:44px;flex:none;white-space:nowrap;text-align:right">不计分</span>')
+      + '<span style="color:var(--hpk-faint);font-size:11px;width:52px;flex:none;white-space:nowrap;text-align:right">' + ago + '</span>'
       + '</div>';
   }
 
@@ -680,6 +682,7 @@
     run.stop = true;
     if (run.timer) { clearTimeout(run.timer); run.timer = null; }
     if (run.clock) { clearInterval(run.clock); run.clock = null; }
+    if (run.onVis) { try { document.removeEventListener('visibilitychange', run.onVis); } catch (e) {} run.onVis = null; }
   }
   function later(run, ms) {
     if (run.stop) return;
@@ -777,7 +780,20 @@
        上一次断网攒下的 3 次失败会让这一次第一下就跳「连不上网络」。 */
     _netFail = 0; _lastReason = '';
     var run = _run = { stop: false, t0: Number(o.keepT0) || Date.now(), netFail: 0, sessT0: 0, busy: false,
-                       sm: sm, note: '', noteAt: 0, timer: null, clock: null, tried: {}, kinds: [] };
+                       sm: sm, note: '', noteAt: 0, timer: null, clock: null, onVis: null, tried: {}, kinds: [] };
+    /* 🔴v1166：iOS 微信切后台立刻冻结定时器，必须用 visibilitychange 及时记下 hidAt 并在切回时扣除或停排 */
+    run.onVis = function () {
+      if (run.stop) return;
+      if (document.visibilityState === 'hidden') {
+        if (!run.hidAt) run.hidAt = Date.now();
+      } else if (run.hidAt) {
+        var away = Date.now() - run.hidAt;
+        run.hidAt = 0;
+        if (away > 30000) { stopRun(); open({ note: '你切出去太久，先停下了。回来点「开始排位」再找对手。' }); return; }
+        if (away > 0) run.t0 += away;
+      }
+    };
+    try { document.addEventListener('visibilitychange', run.onVis); } catch (e) {}
     _cancel = function () { stopRun(); };
     /* v1155: 上哨 —— 接下来这一串如果哪一步废了，看门狗会把人救出来 */
     try { if (window.HansenPkWatchdog) HansenPkWatchdog.arm('排位'); } catch (e) {}
@@ -1144,15 +1160,18 @@
   function fromRoom(how, text, r) {
     try {
       if (how === 'home' || (r && r.cancelled)) { stopRun(); open({ note: text || '' }); return; }
-      open();
-      startMatching();
-      var run = _run;
-      if (!run) return;
       if (r && r.ok === false && !roomProblem(r)) {
-        /* 断网 / 登录过期 / 云端设置：按原因分流（不先去列房，免得先闪一下「正在找」） */
-        onFail(run, r);
+        /* 🔴v1166：断网 / 登录过期 / 云端设置直接分流错误页，不再先 startMatching() 闪屏并发起多余 listRooms */
+        stopRun();
+        open({ autoStart: false });
+        var dummyRun = { stop: false, t0: Date.now(), netFail: 0, sessT0: 0, busy: false, sm: R().summary(), tried: {}, kinds: [] };
+        _run = dummyRun;
+        onFail(dummyRun, r);
         return;
       }
+      open({ autoStart: true });
+      var run = _run;
+      if (!run) return;
       var t = text || ((r && r.ok === false) ? failNote(r) : '');
       if (t) note(run, t);
     } catch (e) {}
@@ -1190,6 +1209,13 @@
       var line = (t.emoji || '🐝') + ' ' + (t.name || '工蜂') + ' · ' + sm.rating + ' 分';
       if (sm.streak >= 2) line += ' · 🔥 ' + sm.streak + ' 连胜';
       d.textContent = line + '　已打 ' + sm.total + ' 局 · 胜率 ' + sm.winRate + '%';
+    } catch (e) {}
+    /* 🔴v1166：岛屿页上的拼写大PK屏（#hsn_pk_screen）关掉天梯后同步刷新段位与胜率 */
+    try {
+      var pkSc = document.getElementById('hsn_pk_screen');
+      if (pkSc && pkSc.classList.contains('on') && window.HansenSbPK && typeof HansenSbPK._render === 'function') {
+        HansenSbPK._render();
+      }
     } catch (e) {}
   }
 

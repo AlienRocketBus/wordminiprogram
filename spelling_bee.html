@@ -2113,7 +2113,12 @@ function startMatch(replayList){
     _sbFocus.wins=0;_sbFocus.attempts=0;_sbFocus.pending=false;_sbFocus.acked=false;pool=[_sbFocus.word];isReplay=false;totalQ=_sbFocus.required;
   }else if(replayList&&replayList.length){pool=shuffle(replayList.slice());isReplay=true;}
   else{pool=shuffle(WORDS.filter(LEVELS[S.diff].test).slice());if(!pool.length)pool=shuffle(WORDS.slice());isReplay=false;}
-  if(!_sbFocus)totalQ=isReplay?pool.length:Math.min(S.qCount||100,pool.length);
+  if(!_sbFocus){
+    var _qc=Math.max(10,Math.min(100,parseInt(S.qCount,10)||100));
+    if(!isReplay){ S.qCount=_qc; _numTyping=String(_qc); if($('qCountVal'))$('qCountVal').textContent=_qc; }
+    totalQ=isReplay?pool.length:Math.min(_qc,pool.length);
+  }
+  _sbSpeakSeq++; _sbTtsOnEnd=null; try{ if(_sbAudioEl)_sbAudioEl.pause(); if('speechSynthesis'in window)speechSynthesis.cancel(); }catch(e){}
   qIdx=0;scoreYou=0;scoreBot=0;youIntervals=0;youSpan=0;youCorrectTotal=0;youRaceTime=0;missedWords=[];youStreak=0;
   _sessionCoins=0;_sessionXp=0;_bestStreak=0;if(_advTimer){clearTimeout(_advTimer);_advTimer=null;}
   $('scYou').textContent='0';$('scBot').textContent='0';
@@ -2256,7 +2261,7 @@ function endMatch(){
   var win=scoreYou>scoreBot,tie=scoreYou===scoreBot;
   /* 🔴v751 赢下整局额外奖励 = round(10×对手系数) = 容易+5/中等+10/困难+15(受每日上限约束·并入金币+静默经验) */
   var _matchBonus=0;
-  if(win){ var _matchReceipt=sbQueueCappedReward(Math.round(10*sbOppCoef()),0,'match');_matchBonus=_matchReceipt&&_matchReceipt.coins>0?_matchReceipt.coins:0;if(_matchBonus>0)_sessionCoins+=_matchBonus; }
+  if(win&&!isReplay){ var _matchReceipt=sbQueueCappedReward(Math.round(10*sbOppCoef()),0,'match');_matchBonus=_matchReceipt&&_matchReceipt.coins>0?_matchReceipt.coins:0;if(_matchBonus>0)_sessionCoins+=_matchBonus; }
   $('ovTrophy').textContent=win?'🏆':(tie?'🤝':'💪');
   var tt=$('ovTitle');tt.textContent=win?'你赢了!':(tie?'平局!':(S.botName||'机器人')+'赢了');
   tt.className='rtitle '+(win?'win':(tie?'tie':'lose'));
@@ -2274,8 +2279,8 @@ function endMatch(){
     +'<div class="ovrw-col"><div class="ovrw-v st">'+(_bestStreak||0)+'</div><div class="ovrw-l">🔥 最高连胜</div></div></div>';
   if(missedWords.length){var rev='<div class="ovrev-t">📝 这些词要记牢 ('+missedWords.length+')</div>';missedWords.forEach(function(w){rev+='<div class="ovrev-w"><div class="ovrev-top"><b>'+w.en+'</b><span class="pn">'+w.pn+'</span><span class="cn">'+w.cn+'</span></div>'+(w.ex?'<div class="ovrev-ex">'+w.ex+'<br><span class="exc">'+(w.exCn||'')+'</span></div>':'')+'</div>';});$('ovReview').innerHTML=rev;$('redrillBtn').style.display='block';$('redrillBtn').textContent='🔁 只练这些错词 ('+missedWords.length+')';}else{$('ovReview').innerHTML='<div class="ovrev-t" style="color:#86efac">🎉 全部拼对,太棒了!</div>';$('redrillBtn').style.display='none';}
   $('over').classList.add('on');
-  /* 🔴v1001(Hansen): 拼写蜂对决——只有【打赢】才计入每日任务, 平局/落败不计 */
-  try{ if(win && typeof window.progressQuest==='function') window.progressQuest('sbwin',1); }catch(e){}
+  /* 🔴v1001(Hansen): 拼写蜂对决——只有【打赢】且非错词重练才计入每日任务, 平局/落败不计 */
+  try{ if(win && !isReplay && typeof window.progressQuest==='function') window.progressQuest('sbwin',1); }catch(e){}
   sndEnd(win);
 }
 
@@ -2361,7 +2366,7 @@ $('exitNo').onclick=function(){$('exitConfirm').classList.remove('on');if(paused
   if(_pendingAdvance){var g=_pendingAdvance;_pendingAdvance=null;g();}   /* 🔴v1165 复查第 2 轮：停下前正要跳下一题 → 现在跳 */
   else if(_pendingStart){var f=_pendingStart;_pendingStart=null;f();}
   else if(raceStarted&&!raceOver){started+=Date.now()-pausedAt;startTimer();clearTimeout(botTimer);botTimer=setTimeout(function(){botStep(curMs);},curMs);}}};
-$('exitYes').onclick=function(){$('exitConfirm').classList.remove('on');paused=false;_pendingStart=null;_pendingAdvance=null;_advFn=null;raceOver=true;clearTimeout(botTimer);stopTimer();$('laneRes').classList.remove('on');show('setup');};
+$('exitYes').onclick=function(){$('exitConfirm').classList.remove('on');paused=false;_pendingStart=null;_pendingAdvance=null;_advFn=null;raceOver=true;_sbSpeakSeq++;_sbTtsOnEnd=null;try{if(_sbAudioEl)_sbAudioEl.pause();if('speechSynthesis'in window)speechSynthesis.cancel();}catch(e){}clearTimeout(botTimer);stopTimer();$('laneRes').classList.remove('on');show('setup');};
 $('againBtn').onclick=function(){_unlockSbAudio();$('over').classList.remove('on');startMatch();};
 $('redrillBtn').onclick=function(){_unlockSbAudio();var snap=missedWords.slice();if(!snap.length)return;$('over').classList.remove('on');startMatch(snap);};
 $('backBtn').onclick=function(){$('over').classList.remove('on');show('setup');};

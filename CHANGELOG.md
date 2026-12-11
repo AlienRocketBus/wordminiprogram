@@ -1,15 +1,15 @@
 # 版本记录
 
-## v1166 — 天梯与联机全链路彻查加固（2026-12-11）
+## v1166 — 天梯联机加固 + 全应用从头到尾深度彻查（2026-12-11）
 
-详细说明（给老师看的改动、实测结果、已知问题、真机要点）：[版本说明/v1166.md](版本说明/v1166.md)。
+详细说明（给老师看的改动、实测结果、已知问题、真机要点）：[`版本说明/v1166.md`](版本说明/v1166.md)。
 
-- 🔴 看门狗误判白屏修复：currentScreen() 仅认可见界面，逛过公开房间再打天梯第 6 秒不再被 #pkRescue 覆盖。
-- 🔴 段位图标、ELO 收敛与排位体验：	ier() 改为读 icon || emoji、ELO 
-extRating() 兼容 gamesPlayed/games 使 K 值 40→32→24 生效、保底/平局战绩显示 🛡保底 / ±0、再来一局直传 utoStart: true、榜单防重入、短切后台补时、过滤自由房（hostRating<=0）、兜底页补 estStreak。
-- 🔴 联机核心时序与断网结算：createRoom() 全链串行防云端双房、loadView() 持续跟踪对手心跳、settleRound() 不再吞网络错（压力测试 sweep seed 663 修复）、escan 跳过死房、换房关屏清理幽灵房、gSettle 严格守 R10、markReady 自动重试。
-- 🔴 开机云恢复与成就墙：hansen_cloud_restore 短等待 HansenCloudSave 就绪（彻底消除 	est_island_r2_cloud_v1164 偶发跳过）；对决成就读取真实胜场、成就墙与钱包缓存消除切换卡顿毛刺。
-- 全量验证：GitHub 自动体检 318/318 全绿（🆕 新坏 0）、联机压力测试 6,904 局通过（sweep 3→2）、24 个真 SDK 联机测试 10 轮 240/240 全过、三项专项 10 轮反复测试全过。
+- 🔴 看门狗误判白屏与天梯全链路：`currentScreen()` 仅认可见界面；`tier()` 读 `icon || emoji`、`nextRating()` 兼容 `gamesPlayed`/`games` 且修定级赛第 3 局 K 值偏移、`updatedAt`/`totalMs` 免 1e7 截断、保底/平局显示 `🛡保底` / `±0`、再来一局直传 `autoStart: true`、过滤 `hostRating<=0` 自由房、兜底页补 `bestStreak`。
+- 🔴 联机协议与好友安全：`createRoom()` 线性串行队列消除 3 路并发死锁与云端双房、`claimAbandonWin` 失败不污染缓存、`loadView()` 持续跟踪心跳、`settleRound()` 不再吞网络错（压测 seed 663 修复）、`rescan` 跳过死房、`bgSettle` 严守 R10；好友 `presence` 异常不误降级互关好友、拦截陌生人伪造并保留互关 `suspicious`、`conv()` 严格 `$gt`、切号清缓存。
+- 🔴 账号、云存、备份与 SW：`CredGuard` 完整保留 `fetch` 的 POST/headers/body；`BackupBootstrap` 对齐 CJK 密匙与 DENY；`CloudRestore` 短等待脚本就绪并消除取消误报；`Auth` 切号原子清旧号数据与退出防连点；`sw_v944.js` 透传 `opaqueredirect` 并缓存 `spelling_pk.html`；`VersionWatch` 委托顶层强刷并查子框忙碌态。
+- 🔴 27 座岛屿学习、经济与防漏洞：`template.html`/`land_template.html` 重印全部 27 岛（切屏清音/清 Boss 特效/清计时器、Boss 与极速代际令牌、拼拼乐防双倍记分）；封堵钻石商店试用期白嫖永久主题漏洞；战力统计兼容对象成绩消除 `NaN`；连字符词 `T-shirt` 在拼写练习和 Boss 打字畅通；成就钱包自动去重且跳 `_bak`、对决成就打通真实胜场与 30s 缓存。
+- 🔴 装备、Boss 特效、音频与主题展示：装备商店解除 HP Lv11~16 锁死与 `HansenToast` 崩溃；新增 `HansenBossAttack.cancel()` 离场清场、修管理面板 `NaN` 与双开覆写备份；樱花去禁红 `#9f1239`；Boss 主题开机不写死 `localStorage` 自动跟随全局亮暗；TTS 0%→85% 恢复复用 `<audio>` 音量；展示页去 `undefined` 图、殿堂偏好键隔离、大陆地图返回自动刷新通关态。
+- 回归覆盖：新增 `test_ladder_hardening_v1166.mjs`（12 组）与 `test_full_audit_v1166.mjs`（12 组），事故登记册新增 9 条 `v1166` 看守记录，全量验证于 GitHub Actions。
 ## v1165 — 学习效果 + 速度 + 全站修复（2026-11-05）
 
 详细说明（给老师看的改动、实测结果、已知问题、真机要点）：[`版本说明/v1165.md`](版本说明/v1165.md)。

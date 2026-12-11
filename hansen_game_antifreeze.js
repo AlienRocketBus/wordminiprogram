@@ -145,12 +145,19 @@
 
   var _pending = null;
 
+  function lessonOpen() {
+    try { return !!(window.HansenMistakeLesson && typeof HansenMistakeLesson.busy === 'function' && HansenMistakeLesson.busy()); }
+    catch (e) { return false; }
+  }
+
   function onForeground() {
+    if (lessonOpen()) return;
     var m = activeMode();
     if (!m || !m.stuck()) return;
     if (_pending) { clearTimeout(_pending); _pending = null; }
     _pending = setTimeout(function () {
       _pending = null;
+      if (lessonOpen()) return;
       var mm = activeMode();
       if (!mm || mm.name !== m.name || !mm.stuck()) return;   // 切走了 / 宽限期内已自愈 → 不动
       try { console.warn('[Antifreeze] 🔴 BUG#63 小游戏看门狗: 【' + mm.name + '】回前台后卡死, 强制恢复'); } catch (e) {}

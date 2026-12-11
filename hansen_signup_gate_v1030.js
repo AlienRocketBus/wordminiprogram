@@ -10,6 +10,7 @@
  *   同时也正是"进度值得保护"的时点。
  */
 (function () {
+  'use strict';
 
   /* 🔴v1156：**「XX 模块未加载，请刷新页面」这句话对孩子毫无意义。**
      他不知道什么是"模块"，不知道为什么刷新能解决，也不一定知道怎么刷新。
@@ -23,7 +24,6 @@
     } catch (e) {}
     try { alert(what + '还在准备中，等一两秒再点一次'); } catch (e) {}
   }
-  'use strict';
   if (window.HansenSignupGate) return;
 
   var GATE_LV = 3;
@@ -159,8 +159,9 @@
   }
   function hide() {
     var el = document.getElementById(ID);
+    var wasOn = !!(el && el.classList.contains('on'));
     if (el) el.classList.remove('on');
-    try { document.documentElement.style.overflow = ''; } catch (e) {}
+    if (wasOn) { try { document.documentElement.style.overflow = ''; } catch (e) {} }
   }
 
   /* 持续巡检：升级、登录、登出都会即时反映 */

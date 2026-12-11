@@ -172,6 +172,7 @@
     p.nameChangedAt = Date.now();
     writeProfile(p);
     var cid = ensureCid();   /* v1130: 只读现有号；没有就是 0，等登录时云端发 */
+    try { document.dispatchEvent(new CustomEvent('hsn-profile-changed', { detail: { name: p.name, cid: cid } })); } catch (e) {}
     return { ok: true, name: p.name, cid: cid };
   }
   function fullName(p) {
@@ -245,20 +246,23 @@
       out.listenRight += (+st.listenRight || 0);
       out.clozeRight += (+st.clozeRight || 0);
     });
-    /* 拼写蜂最佳 CPM */
+    /* 拼写蜂最佳 CPM（v1166：隐私模式下兜底读取也包 try，防止未捕获 SecurityError 崩掉页面） */
     try {
-      var b = JSON.parse(localStorage.getItem('sb_best_cpm'));
-      if (typeof b === 'number' && isFinite(b)) out.bestCpm = Math.max(0, Math.round(b));
-      else if (b && typeof b === 'object') {
-        ['easy', 'mid', 'hard'].forEach(function (k) {
-          var v = +b[k] || 0; out.cpm[k] = Math.round(v);
-          out.bestCpm = Math.max(out.bestCpm, Math.round(v));
-        });
+      var rawCpm = localStorage.getItem('sb_best_cpm');
+      try {
+        var b = JSON.parse(rawCpm);
+        if (typeof b === 'number' && isFinite(b)) out.bestCpm = Math.max(0, Math.round(b));
+        else if (b && typeof b === 'object') {
+          ['easy', 'mid', 'hard'].forEach(function (k) {
+            var v = +b[k] || 0; out.cpm[k] = Math.round(v);
+            out.bestCpm = Math.max(out.bestCpm, Math.round(v));
+          });
+        }
+      } catch (e) {
+        var n = +rawCpm;
+        if (isFinite(n) && n > 0) out.bestCpm = Math.round(n);
       }
-    } catch (e) {
-      var n = +localStorage.getItem('sb_best_cpm');
-      if (isFinite(n) && n > 0) out.bestCpm = Math.round(n);
-    }
+    } catch (e2) {}
     return out;
   }
 
@@ -345,6 +349,17 @@
     var p = readProfile();
     var s = collectStats();
     var L = readLadder();
+    /* 🔴v1166：与 status()/大PK页同步，优先读 HansenPkRecord 新战绩，否则我的资料页永远显示「还没打过天梯」 */
+    try {
+      var _R = window.HansenPkRecord;
+      if (_R && typeof _R.summary === 'function') {
+        var _sm = _R.summary();
+        if (_sm && _sm.total) {
+          L = { rating: _sm.rating, placed: !!_sm.placed, games: _sm.total, wins: _sm.wins,
+                losses: _sm.losses, streak: _sm.streak, bestStreak: _sm.bestStreak || 0, bestRating: _sm.peakRating || _sm.rating };
+        }
+      }
+    } catch (e) {}
     var tier = (window.HansenSbLadder && HansenSbLadder.tierOf) ? HansenSbLadder.tierOf(L.rating || 1000) : null;
     var named = !!p.name;
     var winRate = L.games > 0 ? Math.round(L.wins / L.games * 100) : 0;
@@ -356,7 +371,7 @@
 
     /* 身份卡 */
     h += '<div class="pf_card"><div class="pf_id">'
-      + '<span class="pf_ava">' + (p.avatar || '🐝') + '</span><div style="min-width:0;flex:1">'
+      + '<span class="pf_ava">' + esc(p.avatar || '🐝') + '</span><div style="min-width:0;flex:1">'
       + (named
         ? '<div class="pf_name">' + esc(p.name) + '</div><div class="pf_cid">🎫 竞赛 ID <b>No.' + fmtCid(p.cid) + '</b>'
           + '</div>'
@@ -497,7 +512,7 @@
     } catch (e) {}
     var t = document.createElement('div');
     t.textContent = msg;
-    t.style.cssText = 'position:fixed;left:50%;bottom:78px;transform:translateX(-50%);z-index:99;'
+    t.style.cssText = 'position:fixed;left:50%;bottom:78px;transform:translateX(-50%);z-index:2147483640;'
       + 'background:rgba(15,23,42,.94);color:#fff;padding:10px 16px;border-radius:12px;font-weight:800;font-size:13px;max-width:82vw;text-align:center';
     document.body.appendChild(t);
     setTimeout(function () { try { t.remove(); } catch (e) {} }, 2000);

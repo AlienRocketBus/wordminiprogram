@@ -484,15 +484,15 @@
         if(lw>0&&wrongTotal(HC)===0&&localStorage.getItem('hansen_wrong_seen_v942')==='1')unlockAch('wrongClear');
         if(mc>=10)unlockAch('combo10'); if(mc>=30)unlockAch('combo30'); if(mc>=50)unlockAch('combo50'); if(mc>=100)unlockAch('combo100');
         if(lvl>=5)unlockAch('lv5'); if(lvl>=10)unlockAch('lv10');
-        var bw=Array.isArray(S.bossWon)?S.bossWon:[];
-        if(bw.length>=1)unlockAch('boss1');
+        var bwRaw=Array.isArray(S.bossWon)?S.bossWon:[], bw=_bossWonNums(bwRaw);
+        if(bwRaw.length>=1)unlockAch('boss1');
         if(bw.indexOf(1)>=0&&bw.indexOf(2)>=0&&bw.indexOf(3)>=0&&bw.indexOf(4)>=0)unlockAch('bossCh1');
         var ch3=true;for(var i=1;i<=12;i++){if(bw.indexOf(i)<0){ch3=false;break;}}if(ch3)unlockAch('bossCh3');
         var a20=true;for(var j=1;j<=20;j++){if(bw.indexOf(j)<0){a20=false;break;}}if(a20)unlockAch('boss20');
         if(S.streak>=3)unlockAch('s3'); if(S.streak>=7)unlockAch('s7'); if(S.streak>=14)unlockAch('s14'); if(S.streak>=100)unlockAch('s100');
         var coinEarned=(window.HansenCoins&&HansenCoins.getEarned)?HansenCoins.getEarned():((window.HansenCoins&&HansenCoins.get())||S.coins||0); if(coinEarned>=1000)unlockAch('coin1000');
         var gemNow=(window.HansenGems&&HansenGems.get())||0; if(gemNow>=1)unlockAch('gem1');
-        if(S.pet&&S.pet.picked)unlockAch('petHatch');
+        if((S.pet&&S.pet.picked)||(typeof getPetStage==='function'&&getPetStage()>=1))unlockAch('petHatch');
         var gm=globalModes(),mp=gm.played;if(mp.length>=1)unlockAch('mode1'); if(mp.length>=11)unlockAch('allModes');
         if(_judgeShare){ _judgeShare.HC=HC; _judgeShare.lw=lw; _judgeShare.mc=mc; _judgeShare.lvl=lvl; _judgeShare.gm=gm; }   // 🔴v1165 复查：成就墙重画时接着用（见 renderAch）
         if(gm.max>=10)unlockAch('modeHigh');   // v1165 同一次判定不再把所有岛存档再解析一遍
@@ -525,7 +525,18 @@
        （翻遍 localStorage、解析各岛存档、读账本），进度多的孩子在 4 倍慢 CPU 上每点开一栏卡 0.2~0.46 秒。
        现在一次重画只算一遍（renderAch 开头算好、画完就丢；别的地方单独问一个成就照旧现算） */
     var _progCtx=null, _judgeShare=null, _wallSnap=null;
+    function _bossWonNums(arr){
+      var out=[], seen={};
+      (Array.isArray(arr)?arr:[]).forEach(function(v){
+        var m=String(v).match(/b(\d+)$/i), n=m?Number(m[1]):Number(v);
+        if(isFinite(n)&&n>0){ n=Math.floor(n); if(!seen[n]){ seen[n]=1; out.push(n); } }
+      });
+      return out;
+    }
     try{ window.addEventListener('storage',function(){ _wallSnap=null; }); }catch(e){}
+    try{ document.addEventListener('hsn-pk-record-changed',function(){ _wallSnap=null; try{ checkAch(); }catch(e){} }); }catch(e){}
+    try{ window.addEventListener('hansen-progress-changed',function(){ _wallSnap=null; }); }catch(e){}
+    try{ document.addEventListener('visibilitychange',function(){ if(!document.hidden) _wallSnap=null; }); }catch(e){}
     function progressCtx(seed){
       if(_progCtx)return _progCtx;
       /* 刚判完成就（同一次重画里）：直接用判的时候算好的数，不再翻一遍 */
@@ -547,14 +558,14 @@
       try{
         var C=progressCtx(), HC=C.HC;
         var lw=C.lw, mc=C.mc, lvl=C.lvl;
-        var bw=Array.isArray(S.bossWon)?S.bossWon:[];
+        var bwRaw=Array.isArray(S.bossWon)?S.bossWon:[], bw=_bossWonNums(bwRaw);
         var bwc=function(m){var n=0;for(var i=1;i<=m;i++)if(bw.indexOf(i)>=0)n++;return n;};
         var aw=(typeof allW!=='undefined'&&allW.length)?allW.length:712;
         var coinNow=C.coinNow;
         var gm=C.gm,mp=gm.played;
         var m={w1:{cur:lw,need:1},w10:{cur:lw,need:10},w50:{cur:lw,need:50},w100:{cur:lw,need:100},w300:{cur:lw,need:300},wAll:{cur:(S.learned||[]).length,need:aw},
           combo10:{cur:mc,need:10},combo30:{cur:mc,need:30},combo50:{cur:mc,need:50},combo100:{cur:mc,need:100},
-          boss1:{cur:bw.length,need:1},bossCh1:{cur:bwc(4),need:4},bossCh3:{cur:bwc(12),need:12},boss20:{cur:bwc(20),need:20},
+          boss1:{cur:bwRaw.length,need:1},bossCh1:{cur:bwc(4),need:4},bossCh3:{cur:bwc(12),need:12},boss20:{cur:bwc(20),need:20},
           s3:{cur:S.streak||0,need:3},s7:{cur:S.streak||0,need:7},s14:{cur:S.streak||0,need:14},s100:{cur:S.streak||0,need:100},
           lv5:{cur:lvl,need:5},lv10:{cur:lvl,need:10},coin1000:{cur:coinNow,need:1000},allModes:{cur:mp.length,need:11},modeHigh:{cur:gm.max,need:10},
           vocabS600:{cur:lw,need:600},vocabS1500:{cur:lw,need:allWordsTotal(HC)}}[id];
@@ -585,6 +596,7 @@
       if(!HansenAch.claim(id)){try{showToast('⚠️ 奖励已安全记账，领取状态保存失败；再次点击不会重复发奖')}catch(e){}return;}
       try{playLevelUp()}catch(e){}
       try{floatText(window.innerWidth/2,250,(id==='gem1'?'💎 ':'🪙 ')+'+'+amount,id==='gem1'?'#60a5fa':'#fbbf24')}catch(e){}
+      try{if(typeof updateTopBar==='function')updateTopBar();}catch(e){}
       if(typeof save==='function')save();
       if(typeof renderAch==='function')renderAch();
     };

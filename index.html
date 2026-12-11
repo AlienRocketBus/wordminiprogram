@@ -4053,9 +4053,12 @@ document.querySelectorAll('.island').forEach(el=>{
     const el = document.getElementById('recentLearnStat');
     const target = el && el._target;
     if(target){
-      // 记录最近一次跳转的岛
-      localStorage.setItem('lastIslandKey', findRecentIsland().key);
-      localStorage.setItem('lastIslandTime', String(Date.now()));
+      // 记录最近一次跳转的岛（防 findRecentIsland() 为空或存储受限抛错）
+      try{
+        var rec = findRecentIsland();
+        if(rec && rec.key) localStorage.setItem('lastIslandKey', rec.key);
+        localStorage.setItem('lastIslandTime', String(Date.now()));
+      }catch(e){}
       openIsland(target);
     } else {
       // 没有进度, 滚动到岛列表
@@ -4070,9 +4073,11 @@ document.querySelectorAll('.island').forEach(el=>{
        历史栈, 使 history.back() 误把【顶层页面】导到某个岛的 URL(顶层就离开首页了)。返回键只受
        openIsland 里这唯一一条 pushState 控制; 关闭统一由 popstate 处理(goHome 与返回键同一路径)。 */
   var _islandPending = null;  /* 🔴 换岛遮罩: 正在切换加载的目标岛(DOM就绪才把 iframe 由透明转可见, 盖住"浏览器保持的旧岛画面") */
+  var _islandLoadingHideT = null;
   /* 🔴BUG#87/#89 进岛加载提示: 揭开iframe前显示岛名+平滑进度条, DOM就绪即淡出(无旋转/闪烁/震屏·仅平滑淡入淡出) */
   function _showIslandLoading(file){
     try{
+      if(_islandLoadingHideT){ clearTimeout(_islandLoadingHideT); _islandLoadingHideT = null; }
       var el = document.getElementById('islandLoading'); if(!el) return;
       var emoji = '🚀', name = '';   /* 🔴v748(Hansen): 进岛加载图标【全岛统一=🚀火箭】·原各岛各显各emoji(动物🐯/美食🍔…)·Hansen要求统一一个图标·emoji是系统字体字形零网速瞬间出现。注: 仅统一"加载遮罩"图标·首页"最近探险"卡片(meta.emoji)仍按岛显示·世界地图各岛图标不变。 */
       for(var k in ISLAND_META){ if(ISLAND_META[k].file === file){ name = ISLAND_META[k].short || ''; break; } }   /* 只取岛名(正在进入X岛)·不再取各岛emoji(已统一🚀) */
@@ -4104,6 +4109,7 @@ document.querySelectorAll('.island').forEach(el=>{
   }
   function _hideIslandLoading(immediate){
     try{
+      if(_islandLoadingHideT){ clearTimeout(_islandLoadingHideT); _islandLoadingHideT = null; }
       var _bk = document.getElementById('islandLoadingBack'); if(_bk) _bk.style.display = 'none';
       var el = document.getElementById('islandLoading'); if(!el) return;
       var bar = document.getElementById('islandLoadingBar'); if(bar){ bar.style.transition = 'width .2s ease'; bar.style.width = '100%'; }
@@ -4114,7 +4120,7 @@ document.querySelectorAll('.island').forEach(el=>{
       } else {
         /* 🔴BUG#89 换岛揭开: 加载提示平滑淡出(与岛淡入同步crossfade·不再突然消失闪一下) */
         el.style.transition = 'opacity 0.3s ease'; el.style.opacity = '0';
-        setTimeout(function(){ try{ el.style.display = 'none'; el.setAttribute('aria-hidden','true'); }catch(e){} }, 320);
+        _islandLoadingHideT = setTimeout(function(){ _islandLoadingHideT = null; try{ el.style.display = 'none'; el.setAttribute('aria-hidden','true'); }catch(e){} }, 320);
       }
     }catch(e){}
   }

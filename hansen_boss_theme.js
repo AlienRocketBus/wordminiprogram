@@ -325,9 +325,9 @@
     return true;
   }
 
-  function apply(id) {
+  function apply(id, persist) {
     if (id !== 'light' && id !== 'cinema') id = 'dark';
-    try { localStorage.setItem(KEY, id); } catch (e) { }
+    if (persist !== false) { try { localStorage.setItem(KEY, id); } catch (e) { } }
     var h = document.documentElement;
     h.classList.remove('hsn-bt-dark', 'hsn-bt-light', 'hsn-bt-cinema');
     h.classList.add('hsn-bt-' + id);
@@ -402,14 +402,37 @@
     }
   }
 
-  // 首帧前就把类挂上(防止打Boss时闪一下旧配色)
-  apply(cur());
+  // 首帧前就把类挂上(防止打Boss时闪一下旧配色)；未手动挑过时不写 localStorage，以便继续跟随全局明暗切换
+  apply(cur(), false);
   guardCinema();
+
+  function syncFollowPalette() {
+    try {
+      var saved = localStorage.getItem(KEY);
+      if (saved === 'light' || saved === 'cinema' || saved === 'dark') return;
+      var want = cur();
+      var h = document.documentElement;
+      if (!h.classList.contains('hsn-bt-' + want)) apply(want, false);
+    } catch (e) { }
+  }
 
   function boot() {
     ensureCSS();
     guardCinema();
+    syncFollowPalette();
     syncCinema();
+    try {
+      var h = document.documentElement;
+      if (h && window.MutationObserver && !h.__hsnBtPalObserver) {
+        var palObserver = new MutationObserver(function (records) {
+          for (var i = 0; i < records.length; i++) {
+            if (records[i].attributeName === 'class') { syncFollowPalette(); break; }
+          }
+        });
+        palObserver.observe(h, { attributes: true, attributeFilter: ['class'] });
+        h.__hsnBtPalObserver = palObserver;
+      }
+    } catch (e) { }
     /* island_season.html 的 Boss 选关与战斗共用同一屏：只有真正开战时才添加
        hsn-boss-battle，且不会添加 hsn-boss-noheader。监听这个类的切换，确保开战
        当帧暂停动态场景、胜负/离开后恢复；不依赖各岛脚本的加载顺序。 */
@@ -431,8 +454,9 @@
   window.addEventListener('load', function () { setTimeout(boot, 300); });
 
   // 进设置页时补渲一次(设置页可能是后建的)
+  var _btHookTries = 0;
   (function hookShow() {
-    if (typeof window.showScreen !== 'function') { return setTimeout(hookShow, 60); }
+    if (typeof window.showScreen !== 'function') { if (++_btHookTries > 100) return; return setTimeout(hookShow, 60); }
     if (window.__hsnBtHooked) return;
     window.__hsnBtHooked = true;
     var orig = window.showScreen;

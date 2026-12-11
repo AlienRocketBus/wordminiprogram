@@ -557,7 +557,10 @@
       var rec=raw?strictCanonicalRecord(raw):{lv:0,p:0,d:'',done:0};
       if(!rec)return {ok:false,reason:'invalid-record',ref:String(requested||''),id:a.id,canonicalIndex:ci,rules:rules(),items:[]};
       var source=wordSource(a.id,ci);
-      if(rec.done)requests.push({id:source,amount:GEM_PER_WORD});
+      if(rec.done){
+        requests.push({id:source,amount:GEM_PER_WORD});
+        requests.push({id:starSource(a.id,ci,MAX_LV),amount:1});
+      }
       items.push({
         localIndex:local,canonicalIndex:ci,slotId:a.id+':'+ci,
         lv:rec.lv,p:rec.p,d:rec.d,done:!!rec.done,
@@ -572,6 +575,12 @@
     items.forEach(function(item){
       if(!item.done)return;
       var status=rewardMap[item.rewardSource];
+      if(status&&status.state==='legacy'){
+        var starSt=rewardMap[starSource(a.id,item.canonicalIndex,MAX_LV)];
+        if(starSt&&starSt.state==='paid'){
+          status={state:'paid',amount:MAX_LV,at:starSt.at||status.at||null};
+        }
+      }
       item.reward=(status&&typeof status==='object')?status:{state:'blocked',amount:null,at:null};
     });
     return {ok:true,ref:String(requested||''),id:a.id,offset:a.offset,length:a.length,words:a.words,rules:rules(),boosted:boosted,boostMinutes:boostMinutes,items:items};

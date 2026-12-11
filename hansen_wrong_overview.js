@@ -182,7 +182,7 @@
     const result = [];
     Object.keys(ISLAND_INFO).forEach(storageKey => {
       const data = safeJSON(storageKey);
-      if(!data || !data.wrongs || typeof data.wrongs !== 'object' || Array.isArray(data.wrongs)) return;
+      if(!data || typeof data !== 'object' || Array.isArray(data)) return;
       const vocab = getSafeStoredVocab(storageKey);
       const entries = normalizedWrongEntries(data, vocab);
       const wrongCount = entries.length;
@@ -247,7 +247,7 @@
       }
     }
     updateBadge();
-    setInterval(updateBadge, 3000);
+    setInterval(function(){ if(!document.hidden) updateBadge(); }, 3000);
 
     return true;
   }

@@ -251,7 +251,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei
     var hasCid=!!(P&&p.cid);
     var cidHtml=hasCid?('No.'+P.fmtCid(p.cid))
       :'<span style="font-weight:400;font-size:12.5px;opacity:.85">登录后自动分配</span>';
-    el.innerHTML='<span class="pk_ava">'+(p.avatar||'🐝')+'</span><div style="min-width:0;flex:1">'
+    el.innerHTML='<span class="pk_ava">'+escapeHtml(p.avatar||'🐝')+'</span><div style="min-width:0;flex:1">'
       +(p.name?'<div class="pk_nm">'+escapeHtml(p.name)+'</div>':'<div class="pk_nm" style="opacity:.7">点这里设置名字</div>')
       +'<div class="pk_cid">🎫 竞赛 ID <b>'+cidHtml+'</b>'
 +'</div>'
@@ -412,7 +412,10 @@ body{font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei
     });
     host.style.display='block';
     var back=document.getElementById('pkNameBack');
-    if(back) back.onclick=function(){ location.reload(); };
+    if(back) back.onclick=function(){
+      host.style.display='none';
+      document.querySelectorAll('.pk_screen').forEach(function(e){ if(e!==host) e.style.display=''; });
+    };
     var inp=document.getElementById('pkNameIn');
     if(inp) setTimeout(function(){ try{ inp.focus(); }catch(e){} }, 120);
     var ok=document.getElementById('pkNameOk');
@@ -587,8 +590,28 @@ body{font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei
     if (!requireIdentity(go)) return;
     go();
   };
+    var _refreshAll = function(){ renderMe(); renderGlance(); renderAcct(); };
     document.addEventListener('hsn-auth-changed', function(){ renderMe(); renderAcct(); });
-    setInterval(function(){ renderMe(); renderGlance(); renderAcct(); }, 1500);
+    document.addEventListener('hsn-pk-record-changed', _refreshAll);
+    document.addEventListener('hsn-profile-changed', _refreshAll);
+    /* 🔴v1166：只在首页可见且没有联机弹窗盖住时低频刷新，并做签名去重 ——
+       以前无条件每 1.5 秒重画 DOM 并扫描 27 座岛存档，既会吞掉手机点击又在对战中掉帧。 */
+    var _lastSig = '';
+    setInterval(function(){
+      if(document.hidden) return;
+      var home = $('pkHome');
+      if(!home || !home.classList.contains('on')) return;
+      if(document.querySelector('#hsn_pkroom_screen.on,#hsn_ladder_screen.on,#hsn_friends_screen.on,#hsb_prof.on,#hsn_auth_mask.on')) return;
+      try {
+        var lc = (window.HansenAuth && HansenAuth.readLocal) ? HansenAuth.readLocal() : {};
+        var pr = (window.HansenSbProfile && HansenSbProfile.readProfile) ? HansenSbProfile.readProfile() : {};
+        var sm = (window.HansenPkRecord && HansenPkRecord.summary) ? HansenPkRecord.summary() : {};
+        var sig = [lc.uid||'', lc.phone||'', lc.username||'', pr.name||'', pr.cid||0, sm.total||0, sm.rating||0].join('|');
+        if(sig === _lastSig) return;
+        _lastSig = sig;
+      } catch(e){}
+      renderMe(); renderGlance(); renderAcct();
+    }, 3000);
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();

@@ -142,7 +142,7 @@ async function putIfReasonable(cacheName, request, response, maxEntries) {
       const _u = new URL(request.url, self.location.origin);
       const _isPage = /\.html?$/i.test(_u.pathname) || _u.pathname === '/' ||
                       _u.pathname.endsWith('/');
-      if (_isPage) _toStore = fixHtmlType(response.clone());
+      if (_isPage) _toStore = fixHtmlType(response.clone(), request.url);
     } catch (error) { _toStore = null; }
     /* ⚠️ 修不成就存原样 —— **存一份 Content-Type 不对的，
        也好过因为修的过程出错而整个存不进去**：
@@ -177,6 +177,7 @@ const NAVIGATION_TIMEOUT_MS = 8000;
 const COLD_NAVIGATION_TIMEOUT_MS = 12000;
 
 async function bufferedNavigationResponse(response) {
+  if (!response || response.type === 'opaqueredirect') return response;
   // fetch() 在响应头到达时就会 resolve；必须把正文也读完，超时才真正覆盖“头到了但页面一直白屏”。
   const bytes = await response.arrayBuffer();
   const noBody = response.status === 204 || response.status === 205 || response.status === 304;
@@ -382,6 +383,7 @@ const MIME_BY_EXT = {
   jpg: 'image/jpeg', jpeg: 'image/jpeg', svg: 'image/svg+xml', gif: 'image/gif'
 };
 function typeForUrl(url) {
+  if (!url) return 'text/html; charset=utf-8';
   let p = '';
   try { p = new URL(String(url), self.location.href).pathname; } catch (error) { return 'text/html; charset=utf-8'; }
   if (!p || p === '/' || p.endsWith('/')) return 'text/html; charset=utf-8';
@@ -462,7 +464,7 @@ self.addEventListener('fetch', event => {
       if (!fallback && isHomeNavigation(url)) {
         try { fallback = await caches.match(homeShellRequest(), { ignoreSearch: true, ignoreVary: true }); } catch (error) {}
       }
-      const cacheable = isHomeNavigation(url) || /\/(?:index|_frame|land_map|spelling_bee|boss_hall|season_showcase|island_[a-z0-9]+)\.html$/i.test(url.pathname);
+      const cacheable = isHomeNavigation(url) || /\/(?:index|_frame|land_map|spelling_bee|spelling_pk|boss_hall|season_showcase|island_[a-z0-9]+)\.html$/i.test(url.pathname);
       try {
         if (fallback) {
           // 有本机缓存：照旧限时（连正文一起读完），慢了就先用缓存，绝不让孩子干等

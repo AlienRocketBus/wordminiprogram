@@ -227,6 +227,7 @@
       var v = where[k];
       if (v && typeof v === 'object' && Array.isArray(v.$in)) out[k] = d.command['in'](v.$in);
       else if (v && typeof v === 'object' && typeof v.$lt === 'number') out[k] = d.command.lt(v.$lt);
+      else if (v && typeof v === 'object' && typeof v.$gt === 'number') out[k] = d.command.gt(v.$gt);
       else out[k] = v;
     });
     return out;
@@ -240,7 +241,12 @@
         var lim = (opts && opts.limit) || 100;
         var base = d.collection(coll).where(conv(d, where));
         var plain = function () {
-          return call(d.collection(coll).where(conv(d, where)).limit(Math.max(lim, 100)).get(), what, coll);
+          var pw = where;
+          /* 🔴v1166：无索引退回不排序时，收件箱只拉 7 天内的招呼并提高上限，防止累计超 100 条后新招呼永久消失 */
+          if (coll === MSG_COLL && opts && opts.newestFirst && where && !where.at) {
+            pw = Object.assign({}, where, { at: { $gt: Date.now() - MSG_KEEP_MS } });
+          }
+          return call(d.collection(coll).where(conv(d, pw)).limit(Math.max(lim, coll === MSG_COLL ? 500 : 100)).get(), what, coll);
         };
         if (!(opts && opts.newestFirst)) {
           return call(base.limit(lim).get(), what, coll).then(function (r) { return (r && r.data) || []; });
@@ -699,8 +705,9 @@
       toMe.forEach(function (r) { cids[r.owner] = 1; });
       var list = Object.keys(cids).map(Number).filter(function (c) { return c > 0; });
       if (!list.length) return [];
-      /* 🔴v1121：**一次查回所有在线状态，不要逐个查**（50 个好友 = 51 次读，会真的产生费用） */
-      return T().list({ kind: 'presence', cid: { $in: list } }, { limit: 300 })['catch'](function () { return []; });
+      /* 🔴v1121/v1166：一次查回所有在线状态；绝不吞掉查询报错返回空数组 —— 否则 strict 模式下
+         ownerTrusted 全判 false，会把全部正式好友误标成「待确认」并把收件箱全标成「来源不明」。 */
+      return T().list({ kind: 'presence', cid: { $in: list } }, { limit: 300 });
     }).then(function (pres) {
       var byCid = groupPresence(pres);
       var now = Date.now();
@@ -862,7 +869,7 @@
           if (!fo || fo !== r._openid) trusted = false;
         }
         if (!trusted) {
-          return { id: r._id, from: 0, fromName: '(来源不明)', at: r.at || 0,
+          return { id: r._id, from: 0, _claimedFrom: cidOf(r.from), fromName: '(来源不明)', at: r.at || 0,
                    read: !!r.read, emoji: '⚠️', text: '(来源不明的消息)', suspicious: true };
         }
         var item = QUICK.filter(function (x) { return x.id === r.qid; })[0];
@@ -874,7 +881,11 @@
           text: item ? item.text : '(未知消息)'    /* 查不到就显示未知，绝不渲染原始内容 */
         };
       }).filter(function (x) {
-        if (!only || x.suspicious) return true;
+        if (!only) return true;
+        if (x.suspicious) {
+          if (x._claimedFrom && only.indexOf(x._claimedFrom) >= 0) return true;
+          strangers++; return false;
+        }
         if (only.indexOf(x.from) >= 0) return true;
         strangers++; return false;
       });
@@ -895,6 +906,9 @@
     document.addEventListener('visibilitychange', function () {
       if (document.visibilityState === 'visible') beat();
     });
+    var _onAcctReset = function () { _sessOkAt = 0; _friendOids = null; setTimeout(beat, 800); };
+    document.addEventListener('hsn-auth-changed', _onAcctReset);
+    document.addEventListener('hsn-account-uid-changed', _onAcctReset);
   } catch (e) {}
 
   window.HansenFriends = {

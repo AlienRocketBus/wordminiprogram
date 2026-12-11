@@ -122,11 +122,11 @@ function progOf(i){ try{ return parseInt(localStorage.getItem('land'+i+'_prog')|
 const POS={1:[26,20],2:[50,16],3:[74,20],8:[18,50],4:[82,50],7:[25,80],6:[50,84],5:[74,80]};
 
 const stage=document.getElementById('stage');
+stage.style.backgroundImage='url('+window.MAP_BG+')';
 function layoutStage(){
   const vw=window.innerWidth, vh=window.innerHeight;
   let w,h; if(vh/vw>AR){h=vh;w=vh/AR;}else{w=vw;h=vw*AR;}
   stage.style.width=w+'px';stage.style.height=h+'px';
-  stage.style.backgroundImage='url('+window.MAP_BG+')';
 }
 layoutStage();
 var _layoutTimer=null;
@@ -150,13 +150,22 @@ window.addEventListener('load',fitSpots);
 try{ if(document.fonts&&document.fonts.ready) document.fonts.ready.then(fitSpots); }catch(e){}
 
 /*🔴v875(Hansen·彻底打通): 壳内(index的iframe)走 parent.openIsland 换装=零白屏零历史污染; 无壳才整页跳。*/
-function goIsland(n){
-  var file='island_land'+n+'.html';
-  try{ if(window.parent&&window.parent!==window&&typeof window.parent.openIsland==='function'){ window.parent.openIsland(file); return; } }catch(e){}
+function openInShell(file){
+  try{
+    var w=window.parent;
+    while(w&&w!==window){
+      try{ if(typeof w.openIsland==='function'){ w.openIsland(file); return; } }catch(_e){}
+      if(w===w.parent) break;
+      w=w.parent;
+    }
+  }catch(e){}
   window.location.assign(file);
 }
+function goIsland(n){ openInShell('island_land'+n+'.html'); }
+function goEmpress(){ openInShell('island_season.html'); }
 function goBack(){
   try{ if(window.parent&&window.parent!==window&&typeof window.parent.closeIsland==='function'){ window.parent.closeIsland(); return; } }catch(e){}
+  try{ if(window.parent&&window.parent!==window&&window.parent.HansenRoom&&typeof window.parent.HansenRoom.close==='function'){ window.parent.HansenRoom.close('land'); return; } }catch(e){}
   try{
     var ref=document.referrer?new URL(document.referrer):null;
     if(ref&&ref.origin===location.origin&&/\/(?:index|_frame)\.html$/.test(ref.pathname)&&history.length>1){history.back();return;}
@@ -164,38 +173,45 @@ function goBack(){
   window.location.replace('index.html');
 }
 
-G.forEach(function(g){
-  const n=g.id, p=POS[n], isDone=clearedN(n);
-  const s=document.createElement('button');
-  s.type='button';
-  s.className='spot'+(isDone?' done':'');
-  s.setAttribute('aria-label',g.name+'，30个单词，'+g.bosses.length+'位Boss'+(isDone?'，已通关':'，查看详情'));
-  s.style.left=p[0]+'%'; s.style.top=p[1]+'%'; s.dataset.x=p[0];
-  s.style.setProperty('--sz','54px');
-  s.innerHTML=(isDone?'':'<div class="pulse" style="--sz:54px"></div>')+
-    '<div class="ring"><span class="num">'+NUM[n-1]+'</span>'+(isDone?'<span class="flag">🚩</span>':'')+'</div>'+
-    '<div class="name">'+g.name+'</div>'+
-    '<div class="sub">30词 · '+g.bosses.length+'boss</div>';
-  s.onclick=function(){openIsland(n)};
-  stage.appendChild(s);
-});
+function renderMapSpots(){
+  stage.innerHTML='';
+  G.forEach(function(g){
+    const n=g.id, p=POS[n], isDone=clearedN(n);
+    const s=document.createElement('button');
+    s.type='button';
+    s.className='spot'+(isDone?' done':'');
+    s.setAttribute('aria-label',g.name+'，30个单词，'+g.bosses.length+'位Boss'+(isDone?'，已通关':'，查看详情'));
+    s.style.left=p[0]+'%'; s.style.top=p[1]+'%'; s.dataset.x=p[0];
+    s.style.setProperty('--sz','54px');
+    s.innerHTML=(isDone?'':'<div class="pulse" style="--sz:54px"></div>')+
+      '<div class="ring"><span class="num">'+NUM[n-1]+'</span>'+(isDone?'<span class="flag">🚩</span>':'')+'</div>'+
+      '<div class="name">'+g.name+'</div>'+
+      '<div class="sub">30词 · '+g.bosses.length+'boss</div>';
+    s.onclick=function(){openIsland(n)};
+    stage.appendChild(s);
+  });
 
-const allDone=G.every(function(g){return clearedN(g.id)});
-const em=document.createElement('button');
-em.type='button';
-em.className='spot'+(allDone?'':' locked'); em.id='empress';
-em.setAttribute('aria-label',allDone?'星海女帝赛尔娅，已解锁，查看详情':'星海女帝赛尔娅，需通关八座岛屿后解锁');
-em.style.left='50%'; em.style.top='49%'; em.dataset.x='50';
-em.innerHTML=(allDone?'<div class="pulse" style="--sz:78px;border-color:rgba(255,210,120,.7)"></div>':'')+
-  '<div class="ring"><span class="crown">'+(allDone?'👑':'🔒')+'</span></div>'+
-  '<div class="name" style="'+(allDone?'background:rgba(150,50,90,.9);border-color:#f0a0c0':'background:rgba(70,60,66,.9)')+'">★ 星海女帝 ★</div>'+
-  '<div class="sub">'+(allDone?'赛尔娅 · 点击挑战':'8岛全通后解锁')+'</div>';
-em.onclick=openEmpress;
-stage.appendChild(em);
-fitSpots();
+  const allDone=G.every(function(g){return clearedN(g.id)});
+  const em=document.createElement('button');
+  em.type='button';
+  em.className='spot'+(allDone?'':' locked'); em.id='empress';
+  em.setAttribute('aria-label',allDone?'星海女帝赛尔娅，已解锁，查看详情':'星海女帝赛尔娅，需通关八座岛屿后解锁');
+  em.style.left='50%'; em.style.top='49%'; em.dataset.x='50';
+  em.innerHTML=(allDone?'<div class="pulse" style="--sz:78px;border-color:rgba(255,210,120,.7)"></div>':'')+
+    '<div class="ring"><span class="crown">'+(allDone?'👑':'🔒')+'</span></div>'+
+    '<div class="name" style="'+(allDone?'background:rgba(150,50,90,.9);border-color:#f0a0c0':'background:rgba(70,60,66,.9)')+'">★ 星海女帝 ★</div>'+
+    '<div class="sub">'+(allDone?'赛尔娅 · 点击挑战':'8岛全通后解锁')+'</div>';
+  em.onclick=openEmpress;
+  stage.appendChild(em);
+  fitSpots();
 
-(function updP(){ var c=0; G.forEach(function(g){if(clearedN(g.id))c++;});
-  document.getElementById('ptext').textContent='进度 '+c+' / 8'+(c===8?' · 女帝已解锁!':''); })();
+  var c=0; G.forEach(function(g){if(clearedN(g.id))c++;});
+  document.getElementById('ptext').textContent='进度 '+c+' / 8'+(c===8?' · 女帝已解锁!':'');
+}
+renderMapSpots();
+window.addEventListener('pageshow',renderMapSpots);
+window.addEventListener('storage',function(e){ if(!e||!e.key||/^hsn_landmap_cleared_|^land\d+_prog$/.test(e.key)) renderMapSpots(); });
+document.addEventListener('visibilitychange',function(){ if(!document.hidden) renderMapSpots(); });
 
 const overlay=document.getElementById('overlay');
 let _lastMapFocus=null;
@@ -240,7 +256,7 @@ function openEmpress(){
     document.getElementById('psubtitle').textContent='最终决战 · 已解锁';
     document.getElementById('pboss').innerHTML='<div class="bt">👑 8 座岛屿全部征服 · 终战开启!</div>';
     document.getElementById('pwords').innerHTML='<div style="padding:24px;text-align:center;color:#6a5838;font-size:14px;line-height:1.9">你已征服全部 240 个单词、'+G.reduce(function(a,g){return a+g.bosses.length;},0)+' 位 Boss。<br>星海女帝赛尔娅在星海深处等你。<br><br>⚔️ 终战将考验全部 240 词!</div>';
-    document.getElementById('pfoot').innerHTML='<button class="pbtn enter" onclick="((window.parent&&window.parent!==window&&window.parent.openIsland)||function(f){window.location.href=f})(\'island_season.html\')">▶ 前往星海 · 决战女帝</button>';
+    document.getElementById('pfoot').innerHTML='<button class="pbtn enter" onclick="goEmpress()">▶ 前往星海 · 决战女帝</button>';
   }
   showPanel();
 }

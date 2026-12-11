@@ -351,7 +351,7 @@
     t.style.cssText = 'position:fixed;inset:0;background:radial-gradient(circle at center,rgba(251,191,36,0.4),rgba(0,0,0,0.85));z-index:99999;display:flex;align-items:center;justify-content:center;padding:20px;font-family:"Microsoft YaHei",sans-serif';
     t.innerHTML = '<div style="text-align:center;color:#fff;animation:hansenMasterIn 0.8s ease-out forwards">' +
       '<div style="font-size:120px;line-height:1">✨</div>' +
-      '<div style="font-size:36px;font-weight:900;background:linear-gradient(90deg,#fbbf24,#f59e0b,#ef4444);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin:8px 0">卡牌大师!</div>' +
+      '<div style="font-size:36px;font-weight:900;background:linear-gradient(90deg,#fde68a,#fbbf24,#f87171);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin:8px 0">卡牌大师!</div>' +
       '<div style="font-size:18px;font-weight:700;color:#fef3c7">收集全部 20 张 boss 卡牌</div>' +
       '<div style="font-size:14px;color:#fde68a;margin-top:8px">20 关通关记录已全部点亮</div>' +
       '<button id="hanMasterUnlockOk" style="margin-top:20px;background:#fbbf24;color:#1e293b;border:none;padding:12px 32px;font-size:16px;font-weight:900;border-radius:12px;cursor:pointer">太棒了!</button>' +
@@ -419,6 +419,7 @@
   }
   function hansenFxSwSound(on){
     try{
+      if(localStorage.getItem('hansen_muted')==='1') return;
       var AC = window.AudioContext || window.webkitAudioContext; if(!AC) return;
       if(!window.__hsnFxAC) window.__hsnFxAC = new AC();
       var c = window.__hsnFxAC;
@@ -506,7 +507,8 @@
         '</div>';
       document.body.appendChild(ov);
       requestAnimationFrame(function(){ ov.style.opacity='1'; });
-      var close=function(){ var _cb=opts.onClose; try{ ov.style.opacity='0'; setTimeout(function(){ if(ov.parentNode) ov.parentNode.removeChild(ov); if(typeof _cb==='function'){ try{_cb();}catch(e){} } },300); }catch(e){ if(ov.parentNode) ov.parentNode.removeChild(ov); if(typeof _cb==='function'){ try{_cb();}catch(e){} } } };
+      var closed=false;
+      var close=function(){ if(closed) return; closed=true; var _cb=opts.onClose; try{ ov.style.opacity='0'; setTimeout(function(){ if(ov.parentNode) ov.parentNode.removeChild(ov); if(typeof _cb==='function'){ try{_cb();}catch(e){} } },300); }catch(e){ if(ov.parentNode) ov.parentNode.removeChild(ov); if(typeof _cb==='function'){ try{_cb();}catch(e){} } } };
       var btn=document.getElementById('hsnStoryClose'); if(btn) btn.onclick=close;
     }catch(e){ try{ var m=document.getElementById('hsnStoryModal'); if(m&&m.parentNode) m.parentNode.removeChild(m); }catch(_e){} }
   };
@@ -957,7 +959,7 @@
         '<div style="flex:none;width:54px;height:54px;border-radius:15px;display:flex;align-items:center;justify-content:center;font-size:30px;background:radial-gradient(circle at 35% 28%,rgba(251,191,36,.34),rgba(124,58,237,.20));border:1px solid rgba(251,191,36,.5);box-shadow:0 0 18px rgba(251,191,36,.30),inset 0 1px 2px rgba(255,255,255,.20)">🏛️</div>'+
         '<div style="flex:1;min-width:0">'+
           '<div style="display:flex;align-items:center;gap:7px">'+
-            '<div style="font-size:18px;font-weight:900;letter-spacing:.5px;background:linear-gradient(90deg,#fde68a,#fbbf24,#f59e0b);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent">神秘殿堂</div>'+
+            '<div style="font-size:18px;font-weight:900;letter-spacing:.5px;background:linear-gradient(90deg,#fef3c7,#fde68a,#fbbf24);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent">神秘殿堂</div>'+
             '<div style="font-size:9px;font-weight:800;color:#2a1f05;background:linear-gradient(90deg,#fde68a,#f59e0b);padding:2px 7px;border-radius:8px;letter-spacing:.5px">限定</div>'+
           '</div>'+
           '<div style="font-size:12px;color:#cbd5e1;margin-top:3px">历代赛季限定卡 · 已收藏 <b style="color:#fbbf24">'+hallOwned+'</b>/'+hallTotal+'</div>'+

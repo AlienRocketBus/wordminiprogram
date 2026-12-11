@@ -116,17 +116,27 @@
     if(metaKey) window.STORAGE_KEY = metaKey;
   }
   
-  if(islandKey){
+  var _isBgWarm = false;
+  try {
+    _isBgWarm = /(?:^|[?&])warm=1(?:&|$)/.test(location.search || '')
+      || (typeof window.__hsnBgFrame === 'function' && window.__hsnBgFrame())
+      || window.__hsnStorageReadOnly === true;
+  } catch(e){}
+  if(islandKey && !_isBgWarm){
     const metaKey = ISLAND_FILE_MAP[islandKey];
     if(metaKey){
       safeSet('hansen_lastIslandMeta', metaKey);
       safeSet('hansen_lastIslandTime', String(Date.now()));
-      // 同时主动给该岛标记 lastSaveTime - 保证 findRecentIsland 能找到
+      // 同时主动给该岛标记 lastSaveTime - 保证 findRecentIsland 能找到（绝不覆盖已损坏的旧存档 JSON）
       try {
-        let data = safeJSON(metaKey);
-        if(!data) data = {};
-        data.lastSaveTime = Date.now();
-        localStorage.setItem(metaKey, JSON.stringify(data));
+        const raw = safeGet(metaKey);
+        let data = null;
+        if(raw === null) data = {};
+        else { try { data = JSON.parse(raw); } catch(_pe){ data = null; } }
+        if(data && typeof data === 'object' && !Array.isArray(data)){
+          data.lastSaveTime = Date.now();
+          localStorage.setItem(metaKey, JSON.stringify(data));
+        }
       } catch(e){}
       
       // v142l: 缓存当前岛的 allW 到 localStorage, 供跨岛复习使用
@@ -231,7 +241,7 @@
   }
   if(document.body) updateWrongBadge();
   else document.addEventListener('DOMContentLoaded', updateWrongBadge);
-  setInterval(updateWrongBadge, 3000);
+  setInterval(function(){ if(!document.hidden) updateWrongBadge(); }, 3000);
 
   // ─────────────────────────────────────────────
   // 改进 4: XP 升级近临界闪烁

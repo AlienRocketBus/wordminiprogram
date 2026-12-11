@@ -59,8 +59,8 @@
   function loop(t){
     if(!running||!ctx||!scene){ raf=0; return; }
     if(reduceMotion()){ raf=0; drawStatic(); return; }
+    if(document.hidden){ raf=0; return; }
     raf=requestAnimationFrame(loop);
-    if(document.hidden) return;
     var dt=Math.min(50,(t-lastT)||16.7); lastT=t;
     try{ scene.draw(dt,t); }catch(e){}
   }
@@ -71,7 +71,7 @@
     scene=maker(); if(scene.rebuild)scene.rebuild();
     curTheme=themeId; running=true; lastT=performance.now();
     if(reduceMotion()) drawStatic();
-    else if(!raf) raf=requestAnimationFrame(loop);
+    else if(!document.hidden && !raf) raf=requestAnimationFrame(loop);
     return true;
   }
   function stop(){
@@ -94,11 +94,20 @@
     if(reduceMotion()){
       if(raf){ cancelAnimationFrame(raf); raf=0; }
       drawStatic();
-    }else if(!raf){
+    }else if(!document.hidden && !raf){
       lastT=performance.now();
       raf=requestAnimationFrame(loop);
     }
   }
+  document.addEventListener('visibilitychange',function(){
+    if(!running) return;
+    if(document.hidden){
+      if(raf){ cancelAnimationFrame(raf); raf=0; }
+    }else if(!reduceMotion() && !raf){
+      lastT=performance.now();
+      raf=requestAnimationFrame(loop);
+    }
+  });
   try{
     if(motionQuery&&motionQuery.addEventListener) motionQuery.addEventListener('change',motionChanged);
     else if(motionQuery&&motionQuery.addListener) motionQuery.addListener(motionChanged);
@@ -265,7 +274,7 @@
       ctx.fillStyle='#fff3c4';
       ctx.beginPath();ctx.arc(x,y,s*.22,0,6.2832);ctx.fill();
       for(var sp2=0;sp2<6;sp2++){
-        ctx.fillStyle='rgba('+pick(RB)+',.95)';
+        ctx.fillStyle='rgba('+RB[(sp2+((cd.ph*10)|0))%RB.length]+',.95)';
         var a=sp2*1.05+cd.ph;
         ctx.beginPath();ctx.arc(x+Math.cos(a)*s*.38,y-s*.05+Math.sin(a)*s*.3,s*.05,0,6.2832);ctx.fill();
       }
@@ -335,9 +344,9 @@
       }
       for(var r2=0;r2<8;r2++){var a=r2*(6.2832/8)+.39;rays.push({c:Math.cos(a),s:Math.sin(a),ph:rnd(0,6.28)});}
     }
-    function drawBalloon(B,t){
+    function drawBalloon(B,dt,t){
       var bx=(B.x+Math.sin(t*.0004*B.sw+B.ph)*.015)*W, by=B.y*H, s=B.s*Math.min(W,H);
-      B.y+=B.vy*16; if(B.y<.1||B.y>.88)B.vy*=-1;
+      B.y+=B.vy*dt; if(B.y<.1||B.y>.88)B.vy*=-1;
       // 球体(竖条纹: 主体+两条侧带)
       ctx.fillStyle=B.col[0];
       ctx.beginPath();ctx.ellipse(bx,by,s,s*1.18,0,0,6.2832);ctx.fill();
@@ -411,7 +420,7 @@
         }
       }
       // 热气球
-      for(var b4=0;b4<balloons.length;b4++)drawBalloon(balloons[b4],t);
+      for(var b4=0;b4<balloons.length;b4++)drawBalloon(balloons[b4],dt,t);
       // 小鸟群(双弧扇翅)
       if(now>=nextBirds){
         var dirB=Math.random()<.5?1:-1, by0=rnd(.18,.5), n2=3+(Math.random()*3|0);
@@ -451,8 +460,8 @@
       for(var w2=0;w2<6;w2++)weeds.push({x:rnd(.03,.97),h:rnd(.1,.2),ph:rnd(0,6.28),sw:rnd(.6,1.2),col:pick(['#2e9e63','#3bb273','#57c785'])});
       corals=[{x:.12,c:'#ff7eb0'},{x:.3,c:'#ff9e45'},{x:.72,c:'#ba68c8'},{x:.9,c:'#ff7eb0'}];
     }
-    function drawFish(f,t){
-      f.p+=f.dir*f.v*16;
+    function drawFish(f,dt,t){
+      f.p+=f.dir*f.v*dt;
       if(f.dir>0&&f.p>1.15)f.p=-.15; if(f.dir<0&&f.p<-.15)f.p=1.15;
       var fx=f.p*W, fy=(f.y0+Math.sin(f.p*f.fr+f.ph)*f.amp)*H, s=f.s*Math.min(W,H), d=f.dir;
       var tk=Math.sin(t*.012+f.ph)*.3;
@@ -470,7 +479,7 @@
       ctx.fillStyle='rgba(255,255,255,.85)';
       ctx.beginPath();ctx.arc(fx+d*s*.58,fy-s*.15,Math.max(.6,s*.04),0,6.2832);ctx.fill();
     }
-    function drawWhale2(t){
+    function drawWhale2(dt,t){
       var w2=whale, s=w2.s, d=w2.dir;
       var cx=w2.p*W, cy=(w2.y0+Math.sin(t*.0004+w2.ph)*.02)*H;
       var tail=Math.sin(t*.004+w2.ph)*s*.22;
@@ -495,7 +504,7 @@
       ctx.beginPath();ctx.arc(cx+d*s*.62,cy-s*.1,Math.max(1.6,s*.05),0,6.2832);ctx.fill();
       ctx.strokeStyle='#243042';ctx.lineWidth=Math.max(1.2,s*.035);
       ctx.beginPath();ctx.arc(cx+d*s*.55,cy+s*.06,s*.13,d>0?.3:2.4,d>0?1.2:3.0);ctx.stroke();
-      w2.spout-=16;
+      w2.spout-=dt;
       if(w2.spout<=0){ w2.spout=rnd(2400,4200);
         for(var q=0;q<4;q++)bubbles.push({x:(cx+d*s*.5)/W,y:(cy-s*.55)/H,r:rnd(1.6,3.2),v:rnd(.00012,.0002),ph:rnd(0,6.28)});
         if(bubbles.length>34)bubbles.splice(0,bubbles.length-34);
@@ -524,10 +533,10 @@
       if(whale){
         whale.p+=whale.dir*whale.v*dt;
         if((whale.dir>0&&whale.p>1.45)||(whale.dir<0&&whale.p<-.45)){whale=null;nextWhale=now+rnd(10000,16000);}
-        else drawWhale2(t);
+        else drawWhale2(dt,t);
       }
       // 鱼群
-      for(var f2=0;f2<fishes.length;f2++)drawFish(fishes[f2],t);
+      for(var f2=0;f2<fishes.length;f2++)drawFish(fishes[f2],dt,t);
       // 气泡
       for(var b2=0;b2<bubbles.length;b2++){
         var bb=bubbles[b2];bb.y-=bb.v*dt;var wob=Math.sin(t*.0012+bb.ph)*.004;
@@ -732,7 +741,7 @@
   // ============================================================
   function makeBgImage(src, fallbackStops){
     var img=new Image(), ready=false, fb=null;
-    img.onload=function(){ ready=true; };
+    img.onload=function(){ ready=true; if(running && reduceMotion()) drawStatic(); };
     img.onerror=function(){ ready=false; };
     img.src=src;
     return {
