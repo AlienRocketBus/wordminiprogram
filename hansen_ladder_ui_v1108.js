@@ -366,12 +366,13 @@
       + '</div>'
     );
 
-    /* v1156: 异步把榜填上 —— 拿不到就安静降级，天梯照常能用 */
-    renderBoard();
-
     if (q('ldX')) q('ldX').onclick = close;
     if (q('ldGo')) q('ldGo').onclick = function () { if (tapOk()) startMatching(); };
-    if (opts.autoStart) startMatching();
+    /* 🔴v1166：autoStart（结算页「再来一局」/ 救援屏「重新找对手」）直接进匹配，不白发一次会被立刻盖掉的排行榜请求 */
+    if (opts.autoStart) { startMatching(); return; }
+
+    /* v1156: 异步把榜填上 —— 拿不到就安静降级，天梯照常能用 */
+    renderBoard();
   }
 
   function kv(k, v, sub) {
@@ -390,9 +391,12 @@
       + '<span style="flex:1;margin:0 10px;color:var(--hpk-btn2-txt);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'
       +   esc(h.opp || '对手') + '</span>'
       + '<span style="color:var(--hpk-faint);font-size:12px;margin-right:8px">' + h.my + ':' + h.oc + '</span>'
-      + (h.ranked && h.delta
-          ? '<span style="color:' + (h.delta > 0 ? 'var(--hpk-ok)' : 'var(--hpk-bad)') + ';font-size:12.5px;width:42px;text-align:right">'
-            + (h.delta > 0 ? '+' : '') + h.delta + '</span>'
+      + (h.ranked
+          ? (h.delta
+              ? '<span style="color:' + (h.delta > 0 ? 'var(--hpk-ok)' : 'var(--hpk-bad)') + ';font-size:12.5px;width:42px;text-align:right">'
+                + (h.delta > 0 ? '+' : '') + h.delta + '</span>'
+              : '<span style="color:var(--hpk-dim);font-size:11.5px;width:42px;text-align:right">'
+                + (h.result === 'lose' ? '🛡保底' : '±0') + '</span>')
           : '<span style="color:var(--hpk-faint);font-size:11.5px;width:42px;text-align:right">不计分</span>')
       + '<span style="color:var(--hpk-faint);font-size:11px;width:52px;text-align:right">' + ago + '</span>'
       + '</div>';
@@ -475,13 +479,16 @@
     } catch (e) { return ''; }
   }
 
+  var _boardSeq = 0;
   function renderBoard() {
     var box = q('ldBoard');
     if (!box) return;
     var B = window.HansenLadderBoard;
     if (!B) { box.textContent = '排行榜还没就绪'; return; }
+    var seq = ++_boardSeq;
 
     B.fetchTop().then(function (r) {
+      if (seq !== _boardSeq) return;
       var box2 = q('ldBoard');
       if (!box2) return;                     /* 用户已经关掉了 */
       /* 🔴v1156：**"没人上榜"和"拿不到榜"是两回事。**
@@ -599,6 +606,7 @@
          否则第 21 名看到的是一个和自己无关的榜 */
       if (!r.myRank && B.myRoughRank) {
         B.myRoughRank().then(function (m) {
+          if (seq !== _boardSeq) return;
           var box3 = q('ldBoard');
           if (!box3 || !m || !m.ok) return;
           /* 🔴v1156：**和上面的榜之间要有分隔。**
@@ -622,6 +630,7 @@
         })['catch'](function () {});
       }
     })['catch'](function () {
+      if (seq !== _boardSeq) return;
       var box4 = q('ldBoard');
       if (box4) box4.textContent = '暂时看不到排行榜';
     });
@@ -790,6 +799,8 @@
       var away = Date.now() - run.hidAt;
       run.hidAt = 0;
       if (away > 30000) { stopRun(); open({ note: '你切出去太久，先停下了。回来点「开始排位」再找对手。' }); return; }
+      /* 🔴v1166：短暂切出去几秒~29 秒不算「已找对手的时间」—— 以前不扣除，一回来就跳过找房直接自己开房 */
+      if (away > 0) run.t0 += away;
     }
     var waited = Math.round((Date.now() - run.t0) / 1000);
     S().listRooms().then(function (lr) {
@@ -813,8 +824,9 @@
       var fit = rooms.filter(function (r) {
         if (r.mode !== 'A') return false;
         if (run.tried[r._id]) return false;               /* 这一次匹配里已经试过、没进去的 */
+        /* 🔴v1166：自由房开抢答赛时 hostRating 故意写 0，不能被天梯排位配进来（幼蜂段位分低时以前会被配进去） */
         var raw = Number(r.hostRating);
-        if (!isFinite(raw)) raw = 1000;
+        if (!isFinite(raw) || raw <= 0) return false;
         var rr = Math.max(0, Math.min(4000, raw));      /* 夹到合理区间 */
         var gap = Math.abs(rr - sm.rating);
         if (gap > band * 2) return false;               /* 差太远：谎报也没用 */

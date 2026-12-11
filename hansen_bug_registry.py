@@ -317,6 +317,16 @@ REGISTRY = [
      'test_pk_name_back_cloud_v1165.mjs'),
     ('v1165', '🔴天梯换房「进房中」点取消（或按返回）：自己先前开的那间还开着、别人列得到（v1164 起就有）',
      'test_pk_back_cloud_v1165.mjs'),
+    ('v1166', '🔴进过公开房间再进天梯排位，看门狗仍命中隐藏的 .pr_wrap → 6 秒后误弹「这一步没能打开」盖住正常匹配',
+     'test_ladder_hardening_v1166.mjs'),
+    ('v1166', '🔴天梯全部段位图标读错字段（t.emoji 永远 undefined → 全显示 🐝）；ELO K 值参数名不一致（games vs gamesPlayed → 永远卡在 40 不递减）',
+     'test_ladder_hardening_v1166.mjs'),
+    ('v1166', '🔴开机云存档恢复抢跑在 hansen_cloud_save 之前导致永久 skip:unavailable；取消建房后立刻重开导致云端残留 2 间房',
+     'test_ladder_hardening_v1166.mjs'),
+    ('v1166', '🔴交卷前 settleRound 吞掉断网错误导致少算 60/80 分；交卷等待期不更新对手心跳导致 45 秒后重置静默计时超时',
+     'test_ladder_hardening_v1166.mjs'),
+    ('v1166', '🔴天梯换房外部关屏幽灵房/死房反复重切、自由房 hostRating=0 漏入低分段排位、bgSettle 绕过 R10、对决成就只读旧键与成就墙点击毛刺',
+     'test_ladder_hardening_v1166.mjs'),
 ]
 
 # CHANGELOG 里从这一版起开始要求登记（更早的版本不追溯）

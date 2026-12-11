@@ -128,7 +128,9 @@
                placed: false };
     }
     var t = (L() && L().tierOf) ? L().tierOf(d.rating) : null;
-    return { name: (t && t.name) || '工蜂', emoji: (t && t.emoji) || '🐝',
+    /* 🔴v1166：HansenSbLadder.tierOf() 返回的是 icon 字段（🥚/🐝/🔍/🛡️/👑/🌟），不是 emoji ——
+       以前读 t.emoji 永远 undefined，连传奇蜂王和蜂王都永远显示工蜂 🐝。 */
+    return { name: (t && t.name) || '工蜂', emoji: (t && (t.icon || t.emoji)) || '🐝',
              sub: d.rating + ' 分', placed: true };
   }
 

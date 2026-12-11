@@ -93,6 +93,9 @@ try {
     const F = await open(ctx, 'island_food.html');
     const w0 = await F.page.evaluate(() => +localStorage.getItem('hansen_wallet_charxp') || 0);
     await F.page.evaluate(() => { for (let i = 0; i < 4; i++) addXP(5); });
+    /* 🔴v1166：两页在不同渲染进程里，Chromium 的 localStorage 跨进程广播是异步 IPC（高负载下偶发慢几毫秒），
+       先等 A 的 localStorage 收到 +20（仍远早于 120ms 防抖同步），再立刻在 A 加经验。 */
+    await A.page.waitForFunction(exp => (+localStorage.getItem('hansen_wallet_charxp') || 0) === exp, w0 + 20, { timeout: 2000, polling: 'raf' });
     await A.page.evaluate(() => addXP(5));   // 紧接着在动物岛加（不等同步）
     await A.page.waitForTimeout(600);
     const w = await A.page.evaluate(() => +localStorage.getItem('hansen_wallet_charxp') || 0);

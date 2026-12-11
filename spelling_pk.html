@@ -485,7 +485,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei
         if (_s3 && _s3.total) {
           L = { rating: _s3.rating, placed: !!_s3.placed,
                 games: _s3.total, wins: _s3.wins, losses: _s3.losses,
-                streak: _s3.streak };
+                streak: _s3.streak, bestStreak: _s3.bestStreak || 0 };
         }
       }
     } catch (e) {}

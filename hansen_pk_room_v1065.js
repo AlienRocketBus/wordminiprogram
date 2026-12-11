@@ -847,7 +847,19 @@
         var seat = (!sErr && S && S.kind === 'seat' && S.roomId === rid) ? S : null;
         view(rid, R, seat);
         if (o && o.wins) absorbWins(rid, got.map);
-        var L = { R: RR, S: seat, sErr: sErr, fresh: !!R, v: view(rid, null, null), at: t, ep0: ep0 };
+        var vv = view(rid, null, null);
+        /* 🔴v1166：每次读房都同步记录两边心跳变化（以前只有 opponentGone 才记，
+           交卷后停掉轮询 45 秒期间，对手断网前的最后一跳一直没入账，到第 45 秒才当成「刚刚还在」
+           再白等 30 秒，导致等交卷超 60 秒无结论）。claimAbandonWin 在 loadView 前会先快照旧值。 */
+        if (vv.hostBeat > 0) {
+          var oh = c.opp.h;
+          if (!oh || oh.val !== vv.hostBeat) c.opp.h = { val: vv.hostBeat, at: t };
+        }
+        if (vv.guestBeat > 0) {
+          var og = c.opp.g;
+          if (!og || og.val !== vv.guestBeat) c.opp.g = { val: vv.guestBeat, at: t };
+        }
+        var L = { R: RR, S: seat, sErr: sErr, fresh: !!R, v: vv, at: t, ep0: ep0 };
         c.lastL = L;
         return L;
       });
@@ -1027,25 +1039,43 @@
     return [modeOf(o.mode).key, o.askMode === 'tts' ? 'tts' : 'cn', !!o.private,
             Math.floor(Number(o.hostRating) || 0), Number(o.wordCount) || 0].join('|');
   }
-  function cancelCreate() { if (_creating) _creating.cancelled = true; }
+  function cancelCreate() {
+    var cur = _creating;
+    while (cur) { cur.cancelled = true; cur = cur.prev; }
+  }
   /* 开房的 add：_id 是我随机生成的，撞不上别人。写失败 → 读一眼（回包丢了的话那条其实在）→
      没有就再写一次（审查 F-R2-3：一次写超时不等于开不了房）→ 还不行如实说 */
-  function claimFresh(doc) {
-    return claim(doc, { fresh: true }).then(function (r) {
+  function claimFresh(doc, isStopped) {
+    var stopFn = (typeof isStopped === 'function') ? isStopped : null;
+    if (stopFn && stopFn()) return Promise.resolve({ cancelled: true });
+    return claim(doc, { fresh: true, stop: stopFn }).then(function (r) {
+      if (stopFn && stopFn()) return r;
       if (r.mine || !r.unknown) return r;
       var k = kindOf(r.err);
       if (k !== 'other' && k !== 'network' && k !== 'slow') return r;   /* 权限 / 没登录：再写也一样 */
-      return sleep(TM.lagMs).then(function () { return claim(doc, { fresh: true }); });
+      return sleep(TM.lagMs).then(function () {
+        if (stopFn && stopFn()) return r;
+        return claim(doc, { fresh: true, stop: stopFn });
+      });
     });
   }
 
   function createRoom(opts) {
     opts = opts || {};
     var key = createKey(opts);
-    if (_creating && !_creating.cancelled) {
-      if (_creating.key === key) return _creating.p;
-      var prevP = _creating.p;
-      return prevP.then(function () { return createRoom(opts); }, function () { return createRoom(opts); });
+    if (_creating) {
+      if (!_creating.cancelled && _creating.key === key) return _creating.p;
+      /* 🔴v1166（反复测试实锤「云端开着 2 间：B,A」）：就算上一间已被取消，也要等它把云端刚建出来的旧房
+         彻底删完再开新房；否则两间房并发存在，界面切去新房时旧房还挂在列表里。 */
+      var prev = _creating;
+      var waitJob = { key: key, cancelled: false, prev: prev, p: null };
+      _creating = waitJob;
+      waitJob.p = prev.p.then(noop, noop).then(function () {
+        if (_creating === waitJob) _creating = null;
+        if (waitJob.cancelled) return failK('other', '已经不开这间房了', '', { cancelled: true });
+        return createRoom(opts);
+      });
+      return waitJob.p;
     }
     /* 🔴v1163：词库没加载就别让人建房 —— 否则等来对手，两人一进对战就双双跳结算屏 */
     try {
@@ -1056,12 +1086,14 @@
     } catch (e) {
       return Promise.resolve(failK('other', '词库还没加载好，刷新一下页面再开房'));
     }
-    var job = { key: key, cancelled: false, p: null };
+    var job = { key: key, cancelled: false, prev: null, p: null };
     var cancelledRes = function () { return failK('other', '已经不开这间房了', '', { cancelled: true }); };
     job.p = ident().then(function (u) {
       if (job.cancelled) return cancelledRes();
-      /* 🔴v1135：开新房前先收掉自己手上那间（按身份：房主关房 / 客人退座） */
-      if (_myRoomId) leaveMine();
+      /* 🔴v1135/v1166：开新房前先收掉自己手上那间，并等删除落盘（按身份：房主关房 / 客人退座） */
+      var leaveOld = _myRoomId ? leaveMine()['catch'](noop) : Promise.resolve();
+      return leaveOld.then(function () {
+      if (job.cancelled) return cancelledRes();
       var now = Date.now();
       var seed = (now ^ Math.floor(Math.random() * 0x7fffffff)) >>> 0;
       /* 🔴v1163：客户端定好 _id —— add 重试写的一定是同一条，不会一次点击开出两间房 */
@@ -1099,11 +1131,15 @@
             })['catch'](function () { code = c; doc.codeH = codeHash(c); return doc; });
           })(0)
         : Promise.resolve(doc);
-      return _prep.then(function () { return job.cancelled ? { cancelled: true } : claimFresh(doc); }).then(function (r) {
+      return _prep.then(function () {
+        return job.cancelled ? { cancelled: true } : claimFresh(doc, function () { return job.cancelled; });
+      }).then(function (r) {
         if (r.cancelled) return cancelledRes();
         if (job.cancelled) {
-          /* 界面已经离开了（返回键 / 关掉 / 回列表）：开出来的房马上收掉，不发心跳 —— 不留「看得见、进去没人」的房 */
-          if (r.mine || r.unknown) T().remove(doc._id)['catch'](noop);
+          /* 界面已经离开了（返回键 / 关掉 / 回列表）：开出来的房必须删完再放行下一间，不留「看得见、进去没人」的房 */
+          if (r.mine || r.unknown) {
+            return retry3(function () { return T().remove(doc._id); })['catch'](noop).then(cancelledRes);
+          }
           return cancelledRes();
         }
         if (!r.mine) {
@@ -1132,6 +1168,7 @@
         startHeartbeat(_rid);
         return { ok: true, roomId: _rid, room: view(_rid, doc, null), mySide: 'host',
                  words: wordsFromSeed(seed, doc.wordCount) };
+      });
       });
     })['catch'](function (e) { return fail(e); });
     _creating = job;
@@ -1527,6 +1564,11 @@
       var id = guest ? _mySeatId : roomId;
       var patch = guest ? { guestBeat: t } : { heartbeatAt: t, hostBeat: t };
       if (guest && _myStarted) patch.acked = true;   /* 回话没写上的话，心跳顺手再说一次 */
+      /* 🔴v1166：markReady 偶发丢包时，心跳顺手补写报到标记，避免对手误判「对手没进来」(R10) */
+      if (rc(roomId).myReady) {
+        if (guest) patch.guestReady = true;
+        else patch.hostReady = true;
+      }
       T().patch(id, patch).then(function (r) {
         if (r && r.updated === 0) { hbMiss++; if (hbMiss >= 3) stopHeartbeat(); return; }
         hbMiss = 0;
@@ -1816,7 +1858,10 @@
         (rows || []).forEach(function (x) {
           if (!joinable(x, t) || x.isPrivate || x.mode !== 'A') return;
           if (x._id === roomId || (u.id && x.hostId === u.id)) return;
-          if (Math.abs(sNum(x.hostRating, 0, 4000, 0) - rating) > band) return;
+          /* 🔴v1166：跳过刚换房失败过的房（防死循环反复切去同一间无响应的房），以及 hostRating=0 的自由房 */
+          if (lad.tried && lad.tried[x._id]) return;
+          var hr = sNum(x.hostRating, 0, 4000, 0);
+          if (hr <= 0 || Math.abs(hr - rating) > band) return;
           if (!older(x, R)) return;
           if (!best || older(x, best)) best = x;
         });
@@ -1997,6 +2042,10 @@
   }
   function claimAbandonWin(roomId, opt) {
     return ident().then(function (u) {
+      /* 🔴v1166：loadView 现在会更新 c.opp 心跳记录 —— 在读之前先快照旧值，保证 isBack 仍能认出「对手刚回来」 */
+      var cPre = rc(roomId);
+      var preOppH = (cPre.opp && cPre.opp.h) ? cPre.opp.h.val : undefined;
+      var preOppG = (cPre.opp && cPre.opp.g) ? cPre.opp.g.val : undefined;
       return loadView(roomId).then(function (L) {
         var t = Date.now(), c = rc(roomId), host = (L.v.hostId === u.id), my = host ? 'host' : 'guest';
         if (L.v.abandonWin && L.v.abandonWin !== my) return { pre: L.v.abandonWin };
@@ -2014,7 +2063,7 @@
            他正要交卷：先不判，告诉界面接着等（opt.allowBack：界面会接着等的才这么问；不问的照旧）。
            以前照判：他回来马上交了卷、按真分数是「你赢了」，我这边读得晚（主从延迟）、判他离场也是「你赢了」—— 两边都赢。
            「变了」= 和 opponentGone 上次看到的心跳不一样（不比两台手机的钟） */
-        var oSide = host ? 'g' : 'h', o0 = (c.opp && c.opp[oSide]) ? c.opp[oSide].val : undefined;
+        var o0 = host ? preOppG : preOppH;
         var canBack = !!(mineIn && opt && opt.allowBack && o0 !== undefined);
         var isBack = function (Lx) {
           var b = (Lx && Lx.v) ? (host ? Lx.v.guestBeat : Lx.v.hostBeat) : undefined;
@@ -2237,6 +2286,10 @@
     return ident().then(function (u) {
       var c = rc(roomId), R = c.meta || {}, M = modeOf(R.mode), side = (R.hostId === u.id) ? 'host' : 'guest';
       var t0 = Date.now(), limit = (waitMs == null) ? TM.settleMs : waitMs;
+      /* 🔴v1166（联机压力测试 faults/sweep 残留 I4）：以前把 loadView 的网络异常吞掉、照常返回 {ok:true, settled:false} ——
+         导致交卷前的 resolvePending 永远不知道正在断网（_settleOffline 一直 false），不等网通就直接把这一词按 0 分交卷（少 60/80 分）。
+         现在：全程一次都没读通就返回 fail(lastErr)，界面就能接着等网通把分补齐。 */
+      var anyOk = false, lastErr = null;
       function look() {
         if (c.wins[i]) {
           var won = c.wins[i].winner === side && c.wins[i].by === u.id;
@@ -2245,12 +2298,15 @@
           return { ok: true, settled: true, won: won, first: won, score: sc, winner: c.wins[i].winner,
                    round: decided(roomId), winners: winnersOf(roomId), mode: M.key };
         }
-        if (Date.now() - t0 >= limit) return { ok: true, settled: false };
+        if (Date.now() - t0 >= limit) {
+          if (!anyOk && lastErr) return fail(lastErr);
+          return { ok: true, settled: false };
+        }
         return sleep(Math.max(10, TM.lagMs)).then(function () {
-          return loadView(roomId, { wins: true })['catch'](function () {});
+          return loadView(roomId, { wins: true }).then(function () { anyOk = true; }, function (e) { lastErr = e; });
         }).then(look);
       }
-      return loadView(roomId, { wins: true })['catch'](function () {}).then(look);
+      return loadView(roomId, { wins: true }).then(function () { anyOk = true; }, function (e) { lastErr = e; }).then(look);
     })['catch'](function (e) { return fail(e); });
   }
 
@@ -2303,11 +2359,13 @@
         if ((_leftGen[roomId] || 0) !== lg) return { cancelled: true };
         var t = Date.now(), host = (L.v.hostId === u.id), c = rc(roomId);
         if (c.ep == null) c.ep = num(L.R.seat);
+        c.myReady = true;
         if (host) setMine(roomId, 'host', '', true);
         else setMine(roomId, 'guest', mySeatId(roomId, L.R), true);
         startHeartbeat(roomId);
-        if (host) return patchOwn(roomId, { hostReady: true, hostReadyAt: t, hostBeat: t, heartbeatAt: t });
-        return patchOwn(_mySeatId, { guestReady: true, guestReadyAt: t, guestBeat: t, acked: true });
+        /* 🔴v1166：进对战屏报到加 3 次重试，网抖一下也不丢 ready 标记 */
+        if (host) return retry3(function () { return patchOwn(roomId, { hostReady: true, hostReadyAt: t, hostBeat: t, heartbeatAt: t }); });
+        return retry3(function () { return patchOwn(_mySeatId, { guestReady: true, guestReadyAt: t, guestBeat: t, acked: true }); });
       }).then(function () { return { ok: true }; });
     })['catch'](function (e) { return fail(e); });
   }

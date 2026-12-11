@@ -55,26 +55,28 @@
   /* 当前屏幕上的对战/天梯内容（空字符串 = 什么都没有） */
   function currentScreen() {
     try {
-      var w = document.querySelector('.pr_wrap') || document.querySelector('.ld_wrap');
-      if (!w) return '';
-      /* 🔴v1156：**别只认父元素的 `.on` 类。**
-
-         原来写成"父元素没有 on 就当没画" —— 判据太依赖具体的 DOM 结构：
-         对战屏挂在哪一层、外面包了几层，改版时随时会变，
-         而看门狗一旦看不见屏幕，**它就什么都不救了** ——
-         比没有看门狗更糟，因为你以为有防线。
-
-         改为看"它到底显示出来没有"：
-         优先用 offsetParent（最直接的"在页面上可见"判据），
-         拿不到再退回看 .on 类。 */
-      var visible = true;
-      try {
-        if (w.offsetParent === null) {
-          var host = w.parentElement;
-          visible = !!(host && host.classList && host.classList.contains('on'));
+      /* 🔴v1166：同时查 .pr_wrap 和 .ld_wrap，挑**真正在屏幕上可见的那一个**（对战屏优先）。
+         以前写 `querySelector('.pr_wrap') || querySelector('.ld_wrap')`：
+         只要孩子先进过一次公开房间再关掉（.pr_wrap 留在 DOM 里、display:none），
+         之后进天梯排位点「开始排位」，这里仍命中隐藏的 .pr_wrap → 判成「什么都没画」，
+         6 秒后看门狗就把「这一步没能打开」盖在正在正常找对手的天梯屏上。 */
+      var sels = ['.pr_wrap', '.ld_wrap'], w = null;
+      for (var s = 0; s < sels.length && !w; s++) {
+        var list = document.querySelectorAll(sels[s]);
+        for (var i = 0; i < list.length; i++) {
+          var cand = list[i];
+          if (!cand) continue;
+          var vis = true;
+          try {
+            if (cand.offsetParent === null) {
+              var host = cand.parentElement;
+              vis = !!(host && host.classList && host.classList.contains('on'));
+            }
+          } catch (e) { vis = true; }
+          if (vis) { w = cand; break; }
         }
-      } catch (e) { visible = true; }
-      if (!visible) return '';
+      }
+      if (!w) return '';
       return ((w.innerText || w.textContent || '')).replace(/\s+/g, ' ').trim();
     } catch (e) { return ''; }
   }

@@ -173,14 +173,23 @@
   function boot() {
     /* 🔴v1165 复查第 4 轮：开机检查跳过时记下原因（只记在内存里，不发请求、不改行为）——
        反复测试里「开机查云存档 0 次」10 轮出了 1 次，看不出是没登录好、模块没到还是机器慢；下次再出就有原因可查 */
-    var run = function () {
+    /* 🔴v1166（反复测试实锤 r:{skip:'unavailable'}）：岛屿页里本脚本排在 hansen_cloud_save 之前（同为 defer），
+       requestIdleCallback 有时在云存档脚本执行完之前就抢先跑了，拿到 unavailable 后永不重试。
+       云存档模块还没就位就短等重查（每 300ms、最多约 10 秒），就位后再正式检查。 */
+    var run = function (tries) {
+      var n = Number(tries) || 0;
       var top = topRestoreFrame();
       window.__hsnRestoreBoot = { t: Date.now(), top: top };
       if (!top) return;
+      var cs = CS();
+      if ((!cs || typeof cs.accountCloudInfo !== 'function') && n < 34) {
+        setTimeout(function () { run(n + 1); }, 300);
+        return;
+      }
       check().then(function (r) { try { window.__hsnRestoreBoot.r = r; } catch (e) {} });
     };
-    if (typeof window.requestIdleCallback === 'function') requestIdleCallback(run, { timeout: 6000 });
-    else setTimeout(run, 3500);
+    if (typeof window.requestIdleCallback === 'function') requestIdleCallback(function () { run(0); }, { timeout: 6000 });
+    else setTimeout(function () { run(0); }, 3500);
     /* 登录状态变化后再查一次（刚登录的设备也能立刻收到提示） */
     /* 🔴v1086：登录后**不要急着打云端**。
 

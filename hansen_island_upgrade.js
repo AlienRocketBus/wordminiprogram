@@ -380,7 +380,7 @@
     var SUM_STATS=['clozeRight','listenRight','typeCount','scrPerfectTotal','matchPerfect','chestClaimed','bossBeaten'];
     var BEST_STATS=['speedBest','bubbleBest','eagleBest','molesBest','fishBest'];
     var REGULAR_ROUND=/^(action|adjective|animal|body|city|clothes|color|family|food|home|job|nature|question|school|sports|time|traffic|treasure)$/;
-    function achFacts(HC){
+    function achFacts(HC, gmReuse){
       var f={},current=detectIslandKey(),keys=[];
       SUM_STATS.concat(BEST_STATS).forEach(function(k){f[k]=0;});f.daysPlayed=0;
       try{for(var q=0;q<localStorage.length;q++){var kq=localStorage.key(q);if(kq)keys.push(kq);}}catch(e){}
@@ -413,12 +413,15 @@
         f['_r_'+m[1]]=Math.max(f['_r_'+m[1]]||0,v);
       });
       Object.keys(f).forEach(function(k){if(k.indexOf('_r_')!==0)return;var id=k.slice(3);f.slamRounds+=f[k];if(REGULAR_ROUND.test(id))f.slamRegular+=f[k];delete f[k];});
-      var ladder=readJSONKey('hansen_sb_ladder_v1002');f.sbWins=nOr0(ladder&&ladder.wins);
+      /* 🔴v1166：天梯 / 对战战绩已迁至 HansenPkRecord（hansen_pk_record_v1），旧键 hansen_sb_ladder_v1002 停更；
+         以前这里只读旧键，导致「对决」分类 5 个成就永远卡在 0。取两者较大值兼顾老存档。 */
+      var ladder=readJSONKey('hansen_sb_ladder_v1002'),pkRec=readJSONKey('hansen_pk_record_v1');
+      f.sbWins=Math.max(nOr0(ladder&&ladder.wins),nOr0(pkRec&&pkRec.wins));
       var cpm=0;try{var b=JSON.parse(localStorage.getItem('sb_best_cpm'));if(typeof b==='number')cpm=b;else if(b&&typeof b==='object')['easy','mid','medium','hard'].forEach(function(k){cpm=Math.max(cpm,nOr0(b[k]));});}catch(e){cpm=nOr0(localStorage.getItem('sb_best_cpm'));}
       f.cpm=nOr0(cpm);
       f.islands=0;try{if(HC&&HC.counts){var c=HC.counts();Object.keys(c).forEach(function(k){if(c[k]&&c[k].learned>0)f.islands++;});}}catch(e){}
       f.islandsAll=(HC&&HC.islands&&HC.islands.length)||19;
-      f.modes=globalModes().played.length;
+      f.modes=(gmReuse||globalModes()).played.length;
       f.mc=(function(){var HT=window.HansenTotals;return HT?Math.max(HT.maxCombo(),(S.stats&&S.stats.maxCombo)||0):((S.stats&&S.stats.maxCombo)||0);})();
       return f;
     }
@@ -453,6 +456,7 @@
 
     // --- 成就判定(累计型) ---
     window.checkAch = function(){
+      _wallSnap=null;
       /* v1165: 一次判定里解锁的先攒着；超过 2 个只弹一次总提示、只存一次盘（老玩家第一次进新版会一下子解锁一大串） */
       var batch=window.__hsnAchBatch=[];
       try{ achJudge(); }catch(e){}
@@ -506,7 +510,7 @@
         var checked=false;try{checked=!!(window.HansenCheckin&&HansenCheckin.claimedToday&&HansenCheckin.claimedToday());}catch(e){}
         if(daily.learned&&daily.boss&&checked)unlockAch('hidPerfectDay');
         // v1165 阶梯系列（见 SERIES）：已经拿到的跳过，不重复算
-        var HA=window.HansenAch,facts=achFacts(HC),have={};
+        var HA=window.HansenAch,facts=achFacts(HC,gm),have={};
         if(_judgeShare) _judgeShare.facts=facts;
         try{ if(HA){ (HA.getClaimed()||[]).concat(HA.getPending()||[]).forEach(function(x){have[x]=1;}); } }catch(e){}   // 钱包只读一次
         SERIES.forEach(function(r){
@@ -520,7 +524,8 @@
     /* 🔴v1165 复查：成就墙一画就是一百多张没解锁的卡，每张画进度条都要这几个数。以前每张都整份重算一遍
        （翻遍 localStorage、解析各岛存档、读账本），进度多的孩子在 4 倍慢 CPU 上每点开一栏卡 0.2~0.46 秒。
        现在一次重画只算一遍（renderAch 开头算好、画完就丢；别的地方单独问一个成就照旧现算） */
-    var _progCtx=null, _judgeShare=null;
+    var _progCtx=null, _judgeShare=null, _wallSnap=null;
+    try{ window.addEventListener('storage',function(){ _wallSnap=null; }); }catch(e){}
     function progressCtx(seed){
       if(_progCtx)return _progCtx;
       /* 刚判完成就（同一次重画里）：直接用判的时候算好的数，不再翻一遍 */
@@ -553,13 +558,14 @@
           s3:{cur:S.streak||0,need:3},s7:{cur:S.streak||0,need:7},s14:{cur:S.streak||0,need:14},s100:{cur:S.streak||0,need:100},
           lv5:{cur:lvl,need:5},lv10:{cur:lvl,need:10},coin1000:{cur:coinNow,need:1000},allModes:{cur:mp.length,need:11},modeHigh:{cur:gm.max,need:10},
           vocabS600:{cur:lw,need:600},vocabS1500:{cur:lw,need:allWordsTotal(HC)}}[id];
-        if(!m&&SERIES_BY_ID[id]){var r=SERIES_BY_ID[id],f=C.facts||(C.facts=achFacts(HC));m={cur:nOr0(f[r[1]]),need:seriesNeed(r,f)};}   // v1165 阶梯系列也有进度条（一次重画只算一遍）
+        if(!m&&SERIES_BY_ID[id]){var r=SERIES_BY_ID[id],f=C.facts||(C.facts=achFacts(HC,C.gm));m={cur:nOr0(f[r[1]]),need:seriesNeed(r,f)};}   // v1165 阶梯系列也有进度条（一次重画只算一遍）
         if(!m)return null; return {cur:Math.min(m.cur,m.need),need:m.need};
       }catch(e){return null;}
     };
 
     // --- 包装 unlockAch: 走全局成就钱包 ---
     window.unlockAch = function(id){
+      _wallSnap=null;
       var ach=(window.ACHIEVEMENTS||[]).find(function(a){return a.id===id;}); if(!ach)return;
       if(window.HansenAch){
         if(HansenAch.unlock(id)){
@@ -570,6 +576,7 @@
     };
     // --- claimAch: 领取 ---
     window.claimAch = function(id){
+      _wallSnap=null;
       var ach=(window.ACHIEVEMENTS||[]).find(function(a){return a.id===id;}); if(!ach)return;
       if(!window.HansenAch||!HansenAch.isPending(id))return;
       var amount=Math.max(0,Math.floor(Number(ach.reward&&ach.reward.gems)||0));
@@ -621,7 +628,12 @@
         if(next&&next.classList&&next.classList.contains('ach-panel')) next.parentNode.removeChild(next);
         if(!window._achOpen[cat]){ if(arrow) arrow.textContent='▶'; return true; }
         var list=(window.ACHIEVEMENTS||[]).filter(function(a){return a.cat===cat;});
-        _progCtx=null; _progCtx=progressCtx();
+        /* 🔴v1166：点开一栏时复用本次成就墙刚算好的快照（30 秒内且未发生答题/领奖/跨页改动）——
+           以前点开第一栏（如「复习」）会重新吸收账本 + 翻 3 遍 27 个岛的 localStorage，
+           4 倍慢 CPU 下单次毛刺飙到 327ms。 */
+        var snap=(_wallSnap&&Date.now()-_wallSnap.at<30000)?_wallSnap.ctx:null;
+        _progCtx=snap||progressCtx();
+        if(!snap)_wallSnap={at:Date.now(),ctx:_progCtx};
         try{ bar.insertAdjacentHTML('afterend', achPanelHtml(list)); } finally { _progCtx=null; }
         if(arrow) arrow.textContent='▼';
         return true;
@@ -672,6 +684,7 @@
       Object.keys(_have).forEach(function(x){ if(cats.indexOf(x)<0) cats.push(x); });
       var _unusedCats=[];
       _progCtx=null; _progCtx=progressCtx(_share);   // 🔴v1165 复查：这一次重画共用一份（就是 checkAch 刚判时的数）
+      _wallSnap={at:Date.now(),ctx:_progCtx};
       try{
       var ci={'背单词':'📖','复习':'🔄','精通':'🎯','速度':'⚡','打Boss':'⚔️','对决':'🐝','卡牌收藏':'🎴','连胜':'🔥','签到':'📅','宠物':'🐾','游戏模式':'🎮','里程碑':'💰','隐藏':'🎭'};   // v1165 补上复习/精通/速度/对决（以前显示 undefined）
       var ACHL=window.ACHIEVEMENTS||[], T=window.__hsnTIERS;

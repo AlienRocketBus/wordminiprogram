@@ -173,7 +173,9 @@
     /* v1164：正在等房主确认的那次进房也要撤掉（数据层会收回座位） */
     cancelJoin();
     try { if (S()) S().stopHeartbeat(); } catch (e) {}
-    if (_state && _state.roomId) { try { S().leaveRoom(_state.roomId); } catch (e) {} }
+    if (_state && _state.roomId) { try { S().leaveRoom(_state.roomId); } catch (e) {} delete _switchTried[_state.roomId]; }
+    /* 🔴v1166：天梯换房期间 _state 已置空，若此时被外部关掉（好友页 / 返回键 / 划掉），也要把先前自己开的那间收掉 */
+    if (_switchingMyRid) { var _sw = _switchingMyRid; _switchingMyRid = ''; delete _switchTried[_sw]; try { S().leaveRoom(_sw); } catch (e) {} }
     _state = null;
     /* v1164：天梯带进来的那些「这一次」的设定，关掉就清，别带到下一次 */
     _fromLadder = false; _ladderCfg = null; _pickedMode = 'C'; _wantPrivate = false;
@@ -203,7 +205,7 @@
   function stopTicker() { if (_ticker) { clearInterval(_ticker); _ticker = null; } }
 
   /* 进房要等房主确认（最多 15 秒）—— 这段时间里随时能取消 */
-  var _joinSeq = 0, _joiningRid = '';
+  var _joinSeq = 0, _joiningRid = '', _switchingMyRid = '', _switchTried = {};
   function cancelJoin() {
     _joinSeq++;
     var rid = _joiningRid;
@@ -983,6 +985,7 @@
     if (_cancelWait) { try { _cancelWait(); } catch (e) {} _cancelWait = null; }
     var wopts = lad ? { ladder: {
       rating: Number(cfg.rating) || 0,
+      tried: _switchTried[roomId] || null,
       /* 匹配范围按「这一次排位一共等了多久」放宽，接得上前面 20 秒 */
       band: function () { return (typeof cfg.band === 'function') ? cfg.band() : 400; }
     } } : undefined;
@@ -1034,6 +1037,7 @@
   function endWait(st, leave) {
     clearWait(st);
     try { S().stopHeartbeat(); } catch (e) {}
+    if (st && st.roomId) delete _switchTried[st.roomId];
     if (leave && st && st.roomId) { try { S().leaveRoom(st.roomId); } catch (e) {} }
     if (_state === st) _state = null;
   }
@@ -1043,18 +1047,23 @@
        自己这间已经收了（抢到座位、但房主没确认）→ 回天梯接着找 */
   function switchRoom(myRid, myCode, cfg, target) {
     var mine = _state;
+    _switchingMyRid = myRid;
     paint('<div class="pr_top"><div class="pr_h">⚡ 排位</div></div>'
       + '<div class="pr_empty" style="padding:30px 12px">找到一间先开好的房，正在进去…</div>');
     var join = {};
     for (var k in cfg) if (Object.prototype.hasOwnProperty.call(cfg, k)) join[k] = cfg[k];
-    join.onOk = null;
+    join.onOk = function () { _switchingMyRid = ''; delete _switchTried[myRid]; };
     join.onFail = function (r) {
+      _switchingMyRid = '';
       var stillMine = false;
       try { stillMine = (S()._currentRoomId() === myRid && S()._currentRole() === 'host'); } catch (e) {}
       /* 🔴v1165 合并 v1164（复查）：换房「进房中」时孩子点了「← 返回 / 取消」（手机返回键也是点它）—— 自己先前开的那间
          也要收掉。以前只退了对方房里的座位就回天梯：自己那间留在列表上（这一页已经不等人了），别的孩子会被配进来干等。
          （_state 在换房时已经清空，ladderBack 里的 close() 看不到这间房，所以在这里退。）test_pk_back_cloud_v1165 ② 守。 */
-      if (r && r.cancelled) { if (stillMine) { try { S().leaveRoom(myRid); } catch (e) {} } ladderBack('home', ''); return; }
+      if (r && r.cancelled) { delete _switchTried[myRid]; if (stillMine) { try { S().leaveRoom(myRid); } catch (e) {} } ladderBack('home', ''); return; }
+      /* 🔴v1166：记住这间进不去的目标房，回自己房接着等时 rescan 不再反复跳去同一间死房 */
+      _switchTried[myRid] = _switchTried[myRid] || {};
+      _switchTried[myRid][target] = Date.now();
       if (stillMine && mine) {
         _state = mine;
         _fromLadder = true;
@@ -1062,6 +1071,7 @@
         waiting(myRid, myCode, cfg);
         return;
       }
+      delete _switchTried[myRid];
       ladderBack('rematch', '那间房没进去，接着帮你找…', r);
     };
     _state = null;
@@ -2068,7 +2078,7 @@
       var h = q('prHint');
       if (h) {
         h.style.color = gain ? (first ? 'var(--pk-warn)' : 'var(--pk-ok)') : 'var(--pk-dim)';
-        var word = ((_state.words || [])[idx] || {});
+        var word = ((st.words || [])[idx] || {});
         /* 🔴v1102：本回合结束一定把答案亮出来 ——
            听发音模式下如果不显示，孩子拼错了都不知道正确答案是什么，
            那就失去了学习意义（这个 App 首先是用来学英语的）。 */
@@ -2129,7 +2139,11 @@
       /* 回合号被人占满的那一词（审查 F-R2-7）：不分先后，拼对就算分；抢答赛要等对手也答完这一词再一起翻篇 */
       if (r.squatted) { after(sc, false, 'squat'); return; }
       after(sc, !!r.first, r.first ? 'won' : (sc ? 'second-scored' : 'second'));
-    })['catch'](function () { clearTimeout(slowT); after(0, false, 'failed'); });
+    })['catch'](function () {
+      clearTimeout(slowT);
+      if (!stillLive(st)) return;
+      after(0, false, 'failed');
+    });
   }
 
   /* 🔴v1164 B/C「两人都答完才翻篇」：我答完了、对手还在拼这一词 → 等他。
@@ -2229,8 +2243,9 @@
     var tFin = Date.now();
     var settle = function () { return resolvePending(st, 8000).then(function () {
       if (!stillLive(st)) return 'gone';
-      /* 断网时等网通；网通了也要等补写的结果回来（不然交上去的分里还是没有它）—— 都以 60 秒为限 */
-      if (Object.keys(st.pendingR || {}).length && (st._settleOffline || st._retrying > 0) && Date.now() - tFin < 60000) {
+      /* 断网时等网通；网通了也要等补写的结果回来（或等最终一致同步，最多 20 秒 / 断网 60 秒） */
+      var elapsed = Date.now() - tFin;
+      if (Object.keys(st.pendingR || {}).length && (((st._settleOffline || st._retrying > 0) && elapsed < 60000) || elapsed < 20000)) {
         return new Promise(function (z) { setTimeout(z, 2000); }).then(settle);
       }
     }); };
@@ -2304,11 +2319,23 @@
       var capped = Date.now() - (st._resWaitT0 || Date.now()) >= 300000;
       claimAbandonSure(st, function (w) {
         var res = (w.result === 'void' || w.result === 'lose') ? w.result : 'win';
-        showResult({ ok: true, result: res, byAbandon: true, mine: score, theirs: 0 });
+        showResult({ ok: true, result: res, byAbandon: true, mine: score, theirs: (res === 'win') ? 0 : (Number(st.oppScore) || 0) });
       }, capped ? null : function () { setTimeout(function () { pollResult(st, score); }, 2000); });
     };
     S().opponentGone(st.roomId).then(function (g) {
       if (!stillLive(st)) return;
+      /* 🔴v1166：等交卷时也要认出 kicked / ended / roomGone，不能把它们当成「对手还活着」干等 5 分钟 */
+      if (g && g.ok && g.kicked) { neverCame(st); return; }
+      if (g && g.ok && g.ended) {
+        var isV = !!(g.void || g.abandonWin === 'both');
+        showResult({ ok: true, result: isV ? 'void' : 'lose', byAbandon: true, mine: score, theirs: Number(st.oppScore) || 0 });
+        return;
+      }
+      if (g && g.ok && g.roomGone) {
+        if (!st._oppSeen && !g.oppSeen) { neverCame(st); return; }
+        showResult({ ok: true, result: 'void', byAbandon: true, roomGone: true, mine: score, theirs: Number(st.oppScore) || 0 });
+        return;
+      }
       var alive = g && g.ok && !g.gone && (g.idleSecs || 0) < 30;
       /* B/C 模式两人各拼各的，慢的那位最多可能晚 10 词 × 15 秒 —— 心跳还在跳就等够它（5 分钟封顶）。
          🔴联机压力测试 D2：按交卷以后过了多久封顶（以前数的是轮询次数：网慢时一次要 6 秒多，150 次 = 16 分钟） */
@@ -2524,10 +2551,20 @@
       n++;
       score = scoreNow();
       S().reportResult(st.roomId, score).then(function (r) {
-        if (r && r.ok && !r.waiting) { done(r); return; }
+        if (r && r.ok && !r.waiting) {
+          /* 🔴v1166（R10）：交卷先离开后，对手如果一次都没进过对战屏就走了，不算白赢一局 */
+          if (r.byAbandon && r.oppLeft && !st._oppSeen) { fin = true; return; }
+          done(r); return;
+        }
         if (!(r && r.ok && r.waiting) || n % 8 !== 0) { next(4000); return; }
         S().opponentGone(st.roomId).then(function (g) {
+          if (g && g.ok && (g.kicked || g.roomGone)) { fin = true; return; }
+          if (g && g.ok && g.ended) {
+            if (g.void || g.abandonWin === 'both') { fin = true; return; }
+            done({ result: 'lose', byAbandon: true }); return;
+          }
           if (!(g && g.ok && g.gone && !g.oppFinished)) { next(4000); return; }
+          if (!st._oppSeen && !g.oppSeen) { fin = true; return; }
           /* 🔴联机压力测试 R3：写上了才算赢；写不上接着等（以前直接记一场「赢」） */
           S().claimAbandonWin(st.roomId, { allowBack: true }).then(function (w) {
             /* 写不上，或者对手又回来了（正要交卷）：接着等（整个后台结算 6 分钟封顶） */
@@ -2637,14 +2674,8 @@
           try {
             close();
             if (window.HansenLadderUI && HansenLadderUI.open) {
-              HansenLadderUI.open();
-              /* 直接开始找下一个对手 —— 他点「再来一局」就是这个意思 */
-              setTimeout(function () {
-                try {
-                  var go = document.getElementById('ldGo');
-                  if (go) go.click();
-                } catch (e) {}
-              }, 260);
+              /* 🔴v1166：直接走 autoStart，不靠 260ms 延时点 #ldGo（避免被 600ms 防连点吞掉或白查一次排行榜） */
+              HansenLadderUI.open({ autoStart: true });
             }
             return;
           } catch (e) {}
@@ -2745,6 +2776,7 @@
       try {
         var rid = _state && _state.roomId;
         if (rid && rid !== 'test' && S() && S().leaveRoom) S().leaveRoom(rid);
+        if (_switchingMyRid && S() && S().leaveRoom) { var sw = _switchingMyRid; _switchingMyRid = ''; S().leaveRoom(sw); }
       } catch (e) {}
     };
     try {
