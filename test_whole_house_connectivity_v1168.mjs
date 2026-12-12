@@ -191,7 +191,7 @@ try {
   if (appFrame) {
     const livingRoom = await appFrame.evaluate(() => ({
       backup: !!(window.HansenBackup && typeof HansenBackup.build === 'function'),
-      notify: !!window.HansenChangeNotify,
+      notify: !!window.__hsnChangeNotify,
       profile: !!window.HansenSbProfile,
       cloud: !!window.HansenCloudSave,
       auth: !!window.HansenAuth,
@@ -350,6 +350,7 @@ try {
   deepPage.on('dialog', d => d.dismiss().catch(() => {}));
 
   await deepPage.addInitScript(() => {
+    if (window.top !== window) return;
     localStorage.clear();
     localStorage.setItem('hansen_onboarded', '1');
     // 种子 1：模拟昨天 12 项任务全清后次日跨天残留旧 allDay='2026-01-01'（以前会炸 HansenBackup.build）+ stats 对象型小游戏最高分
@@ -363,10 +364,10 @@ try {
         ]
       },
       stats: {
-        speedBest: { easy: 42, normal: 19 },
+        speedBest: { easy: 42, medium: 19 },
         molesBest: { hard: 18 },
         bubbleBest: { easy: 15 },
-        eagleBest: { normal: 27 }
+        eagleBest: { medium: 27 }
       }
     }));
     // 种子 2：成就钱包 + 跨岛 Boss 战绩（写在食物岛，验证动物岛也认全局）

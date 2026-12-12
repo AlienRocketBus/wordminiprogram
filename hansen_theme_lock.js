@@ -179,9 +179,11 @@
     if(typeof window.applyTheme!=='function') return false;
     if(window.applyTheme.__hansenLockHooked) return true;
     window.__orig_applyTheme = window.applyTheme;
-    window.applyTheme = function(name){
+    window.applyTheme = function(name, fromSync){
       // 锁定的付费主题: 拦截, 弹购买框, 不切换
       if(name && !isUnlocked(name)){ showBuyDialog(name); return; }
+      /* 🔴v1168：选已解锁基础主题时自动卸下钻石/电影主题（即使后续因音效包装重入走 rawApply 也不漏清） */
+      if(name && !fromSync){ try{ if(window.HansenDiamondShop && HansenDiamondShop.clearEquipped) HansenDiamondShop.clearEquipped(); }catch(e){} }
       // 放行(免费/已购/无参): 走原链(岛内 applyTheme 已被"音效包装器" wrapDepth/play 包过)。
       // ⚠️ 那个音效包装器会回调回全局 applyTheme(=本包装器), 直接再调会【无限递归】(已实测栈溢出)。
       //    用重入标志兜底: 二次进入时直接裸切换, 打破环、同时保留首层音效。
