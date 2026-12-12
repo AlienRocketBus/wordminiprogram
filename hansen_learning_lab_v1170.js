@@ -602,11 +602,29 @@
     wordIslandSeason: 'season'
   };
 
+  var ID_TO_SAVE_KEY = {
+    action: 'wordIslandVerbs', adjective: 'wordIslandAdj', animal: 'wordIslandAnimal',
+    body: 'wordIslandBody', city: 'wordIslandCity', clothes: 'wordIslandClothes',
+    color: 'wordIslandColorNum', family: 'wordIslandFamily', food: 'wordIslandFood',
+    home: 'wordIslandHouse', job: 'wordIslandPeople', nature: 'wordIslandNature',
+    question: 'wordIslandPronouns', school: 'wordIslandSchool', sports: 'wordIslandSports',
+    time: 'wordIslandTime', traffic: 'wordIslandTransport', treasure: 'wordIslandMisc',
+    season: 'wordIslandSeason'
+  };
+
   function bootstrapFromIslands() {
     var map = loadSrs();
     var now = Date.now();
     var imported = 0;
     var vocabAll = (window.HANSEN_VOCAB_ALL && typeof window.HANSEN_VOCAB_ALL === 'object') ? window.HANSEN_VOCAB_ALL : {};
+
+    function vocabListOf(idOrKey) {
+      var sk = ID_TO_SAVE_KEY[idOrKey] || idOrKey;
+      if (window.__hsnSaveKey === sk && Array.isArray(window.allW) && window.allW.length) return window.allW;
+      if (Array.isArray(vocabAll[sk])) return vocabAll[sk];
+      if (Array.isArray(vocabAll[idOrKey])) return vocabAll[idOrKey];
+      return null;
+    }
 
     function seedWord(w, islandKey, isWrong, wrongCnt) {
       if (!w || !w.en) return;
@@ -633,7 +651,7 @@
       if (cp && cp.islands && typeof cp.islands === 'object') {
         Object.keys(cp.islands).forEach(function (id) {
           var rec = cp.islands[id];
-          var list = Array.isArray(vocabAll[id]) ? vocabAll[id] : null;
+          var list = vocabListOf(id);
           if (!rec || !list) return;
           if (rec.wrongs && typeof rec.wrongs === 'object') {
             Object.keys(rec.wrongs).forEach(function (ix) {
@@ -651,7 +669,7 @@
       }
     } catch (e) {}
 
-    /* 2. 扫描传统 wordIsland* 与当前岛的 window.allW */
+    /* 2. 扫描传统 wordIsland* 与当前岛的 window.allW（HANSEN_VOCAB_ALL 以 wordIsland* 为主键） */
     try {
       Object.keys(ISLAND_SAVE_TO_VOCAB).forEach(function (sk) {
         var raw = localStorage.getItem(sk);
@@ -659,9 +677,7 @@
         var o = JSON.parse(raw);
         if (!o || typeof o !== 'object') return;
         var vid = ISLAND_SAVE_TO_VOCAB[sk];
-        var list = (window.__hsnSaveKey === sk && Array.isArray(window.allW) && window.allW.length)
-          ? window.allW
-          : (Array.isArray(vocabAll[vid]) ? vocabAll[vid] : null);
+        var list = vocabListOf(sk);
         if (!list) return;
         if (o.wrongs && typeof o.wrongs === 'object') {
           Object.keys(o.wrongs).forEach(function (ix) {

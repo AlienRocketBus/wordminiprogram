@@ -178,11 +178,20 @@
     var bossesBeaten = 0;
     var vocabAll = (window.HANSEN_VOCAB_ALL && typeof window.HANSEN_VOCAB_ALL === 'object') ? window.HANSEN_VOCAB_ALL : {};
 
+    var idToKey = {};
+    ISLAND_MAP.forEach(function (pair) { idToKey[pair[0]] = pair[1]; });
+    function vocabListOf(id) {
+      var sk = idToKey[id] || id;
+      if (Array.isArray(vocabAll[sk])) return vocabAll[sk];
+      if (Array.isArray(vocabAll[id])) return vocabAll[id];
+      return null;
+    }
+
     function ensureSet(id) { return learnedSets[id] || (learnedSets[id] = {}); }
     function addWrong(id, idx, cnt) {
       var n = Math.max(0, Math.floor(Number(cnt) || 0));
       if (!n) return;
-      var list = Array.isArray(vocabAll[id]) ? vocabAll[id] : null;
+      var list = vocabListOf(id);
       var w = list && list[Number(idx)];
       if (!w || !w.en) return;
       var k = String(w.en).trim().toLowerCase();
@@ -256,7 +265,8 @@
       var n = Object.keys(learnedSets[id]).length;
       mastered += n;
       if (n > 0) islandsActive++;
-      var cap = Array.isArray(vocabAll[id]) ? vocabAll[id].length : 30;
+      var vlist = vocabListOf(id);
+      var cap = Array.isArray(vlist) ? vlist.length : 30;
       if (cap > 0 && n >= cap) islandsCleared++;
     });
 

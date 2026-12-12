@@ -178,6 +178,7 @@ try {
       mastered: m.mastered,
       rating: m.rating,
       bossesBeaten: m.bossesBeaten,
+      weakWordsLen: Array.isArray(m.weakWords) ? m.weakWords.length : 0,
       daily7Len: Array.isArray(m.daily7) ? m.daily7.length : 0,
       imgSrcOk: !!(img && img.src && img.src.startsWith('data:image/png;base64,') && img.src.length > 5000),
       imgW: img ? img.naturalWidth : 0,
@@ -186,8 +187,8 @@ try {
   });
   await t.ok(
     rep.player === '星海小冠军' && rep.mastered >= 10 && rep.rating === 1380 && rep.bossesBeaten >= 1 &&
-    rep.daily7Len === 7 && rep.imgSrcOk && rep.imgW === 750 && rep.imgH === 1120,
-    `⑥ 家长周报真实聚合 27 岛词量/Boss/真实 ELO(1380)/昵称，并生成 750×1120 微信可长按保存 <img>（${JSON.stringify(rep)}）`
+    rep.weakWordsLen >= 1 && rep.daily7Len === 7 && rep.imgSrcOk && rep.imgW === 750 && rep.imgH === 1120,
+    `⑥ 家长周报真实聚合 27 岛词量/错题攻坚词/Boss/真实 ELO(1380)/昵称，并生成 750×1120 微信可长按保存 <img>（${JSON.stringify(rep)}）`
   );
 
   /* 家园岛自动差量同步 27 岛星币 + 直接点 Canvas 建筑升级 */
