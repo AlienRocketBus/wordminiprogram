@@ -74,8 +74,8 @@ export class UiR1 {
     this.cancelCreating();   /* 56b8146 :160 */
     if (this._cancelWait) { try { this._cancelWait(); } catch (e) {} this._cancelWait = null; }
     this.cancelJoin();
-    try { this.api.stopHeartbeat(); } catch (e) {}
-    if (this._state && this._state.roomId) { this.call('leaveRoom', this._state.roomId); }
+    if (!(this._state && this._state._bgOwnsLeave)) { try { this.api.stopHeartbeat(); } catch (e) {} }
+    if (this._state && this._state.roomId && !this._state._bgOwnsLeave) { this.call('leaveRoom', this._state.roomId); }
     this._state = null;
     this._fromLadder = false; this._ladderCfg = null; this._pickedMode = 'C'; this._wantPrivate = false;
     this.go('home');
@@ -528,13 +528,17 @@ export class UiR1 {
     st.pendTry[i] = this.now();
     st._retrying = (st._retrying || 0) + 1;
     const doneTry = () => { st._retrying = Math.max(0, (st._retrying || 1) - 1); };
-    return this.call('claimRound', st.roomId, i).then((r) => { doneTry(); return r; }, () => { doneTry(); return null; }).then((r) => {
+    return this.call('claimRound', st.roomId, i).then((r) => { doneTry(); return r; }, () => { doneTry(); st._settleOffline = true; return null; }).then((r) => {
       if (!st.pendingR || !(i in st.pendingR)) return null;
-      if (!r || !r.ok || r.pending) return null;
+      if (!r || !r.ok || r.pending) {
+        const rk2 = r && !r.ok ? this.kindOf(r) : '';
+        if ((r && r.pending) || rk2 === 'network' || rk2 === 'slow' || rk2 === 'session') st._settleOffline = true;
+        return null;
+      }
       delete st.pendingR[i];
       this.pendGain(st, i, Number(r.score) || 0, r.winner);
       return r;
-    }, () => null);
+    }, () => { st._settleOffline = true; return null; });
   }
   /* :1908 settlePending — a pending claim: once a poll shows who won word i, add my points; 8 s → retryPending; 60 s → dropped
      (patched R12: not dropped — finish() settles it) */
@@ -668,11 +672,12 @@ export class UiR1 {
       this.ev('handed-in', { roomId: st.roomId, score });
       this.pollResult(st, score);
     };
-    /* patched R4: while offline at the end keep settling (every 2 s, ≤60 s) before handing in */
+    /* patched R4/v1166: while offline (≤60 s) or online lag (≤20 s) keep settling before handing in */
     const tFin = this.now();
     const settle = () => this.resolvePending(st, 8000).then(() => {
       if (!this.stillLive(st)) return;
-      if (this.fix.settleWhileOffline && Object.keys(st.pendingR || {}).length && (st._settleOffline || st._retrying > 0) && this.now() - tFin < 60000) {
+      const elapsed = this.now() - tFin;
+      if (this.fix.settleWhileOffline && Object.keys(st.pendingR || {}).length && (((st._settleOffline || st._retrying > 0) && elapsed < 60000) || (this.fix.finishMinWait && elapsed < 20000))) {
         return new Promise((z) => this.setTimeout(z, 2000)).then(settle);
       }
     });
@@ -681,31 +686,52 @@ export class UiR1 {
   /* :1983 pollResult */
   pollResult(st, score) {
     if (!this.stillLive(st)) return;
-    this.call('reportResult', st.roomId, score).then((r) => {
+    const pre = (this.fix.pollSettlesPending && Object.keys(st.pendingR || {}).length > 0 && (st._pendPollN || 0) < 12)
+      ? (st._pendPollN = (st._pendPollN || 0) + 1,
+         this.resolvePending(st, 4000).then(() => {
+           if (!this.stillLive(st)) return;
+           const liveSc = Number(st.myScore) || 0;
+           if (liveSc > (Number(st.finalScore) || 0)) {
+             st.finalScore = liveSc;
+             if (st._match) { st._match.reported = liveSc; st._match.pendingAtFinish = Object.keys(st.pendingR || {}).map(Number); }
+           }
+         }, () => {}))
+      : Promise.resolve();
+    pre.then(() => {
       if (!this.stillLive(st)) return;
-      if (!r || !r.ok) {
-        this._resultFail = (this._resultFail || 0) + 1;
-        const k = this.kindOf(r);
-        if (this._resultFail < 5 && k !== 'expired' && k !== 'config') { this.setTimeout(() => this.pollResult(st, score), 2000); return; }
-        this.resultFailed(st, r || { ok: false, reason: '交卷没成功' });
-        return;
+      const scNow = this.fix.pollSettlesPending
+        ? Math.max(Number(score) || 0, Number(st.finalScore) || 0, Number(st.myScore) || 0)
+        : score;
+      if (this.fix.pollSettlesPending) {
+        st.finalScore = scNow;
+        if (st._match) { st._match.reported = scNow; st._match.pendingAtFinish = Object.keys(st.pendingR || {}).map(Number); }
       }
-      this._resultFail = 0;
-      if (r.waiting) {
+      this.call('reportResult', st.roomId, scNow).then((r) => {
+        if (!this.stillLive(st)) return;
+        if (!r || !r.ok) {
+          this._resultFail = (this._resultFail || 0) + 1;
+          const k = this.kindOf(r);
+          if (this._resultFail < 5 && k !== 'expired' && k !== 'config') { this.setTimeout(() => this.pollResult(st, this.fix.pollSettlesPending ? st.finalScore : score), 2000); return; }
+          this.resultFailed(st, r || { ok: false, reason: '交卷没成功' });
+          return;
+        }
+        this._resultFail = 0;
+        if (r.waiting) {
+          this._waitResult = (this._waitResult || 0) + 1;
+          if (this._waitResult > 22) { this.checkStillThere(st, this.fix.pollSettlesPending ? st.finalScore : score); return; }
+          this.setTimeout(() => this.pollResult(st, this.fix.pollSettlesPending ? st.finalScore : score), 2000);
+          return;
+        }
+        this._waitResult = 0;
+        const raw = r;
+        if (this.fix.neverCameGuardPoll && r.byAbandon && r.oppLeft && !st._oppSeen) { this.neverCame(st, 'report-oppLeft'); return; }
+        if (r.byAbandon) r = { ok: true, result: r.result, byAbandon: true, mine: st.myScore, theirs: st.oppScore };
+        this.showResult(r, 'report', raw);
+      }, () => {
         this._waitResult = (this._waitResult || 0) + 1;
-        if (this._waitResult > 22) { this.checkStillThere(st, score); return; }
-        this.setTimeout(() => this.pollResult(st, score), 2000);
-        return;
-      }
-      this._waitResult = 0;
-      const raw = r;
-      if (this.fix.neverCameGuardPoll && r.byAbandon && r.oppLeft && !st._oppSeen) { this.neverCame(st, 'report-oppLeft'); return; }
-      if (r.byAbandon) r = { ok: true, result: r.result, byAbandon: true, mine: st.myScore, theirs: st.oppScore };
-      this.showResult(r, 'report', raw);
-    }, () => {
-      this._waitResult = (this._waitResult || 0) + 1;
-      if (this._waitResult > 22) { this.checkStillThere(st, score); return; }
-      this.setTimeout(() => this.pollResult(st, score), 2500);
+        if (this._waitResult > 22) { this.checkStillThere(st, this.fix.pollSettlesPending ? st.finalScore : score); return; }
+        this.setTimeout(() => this.pollResult(st, this.fix.pollSettlesPending ? st.finalScore : score), 2500);
+      });
     });
   }
   /* :2027 checkStillThere */
@@ -731,6 +757,17 @@ export class UiR1 {
     };
     this.call('opponentGone', st.roomId).then((g) => {
       if (!this.stillLive(st)) return;
+      if (g && g.ok && g.kicked) { this.neverCame(st, 'result-wait-kicked'); return; }
+      if (g && g.ok && g.ended) {
+        const isV = !!(g.void || g.abandonWin === 'both');
+        this.showResult({ ok: true, result: isV ? 'void' : 'lose', byAbandon: true, mine: score, theirs: Number(st.oppScore) || 0 }, isV ? 'result-wait-void' : 'result-wait-ended-lose');
+        return;
+      }
+      if (g && g.ok && g.roomGone) {
+        if (this.fix.neverCameGuard && !st._oppSeen && !g.oppSeen) { this.neverCame(st, 'result-wait-roomGone'); return; }
+        this.showResult({ ok: true, result: 'void', byAbandon: true, roomGone: true, mine: score, theirs: Number(st.oppScore) || 0 }, 'result-wait-roomGone');
+        return;
+      }
       const alive = g && g.ok && !g.gone && (g.idleSecs || 0) < 30;
       /* 56b8146: cap = 150 polls (≈5 min only on a fast network); patched D2: 300 s since handing in */
       const more = this.fix.timeCap ? (this.now() - (st._resWaitT0 || this.now()) < 300000) : (this._waitResult < 150);
@@ -744,12 +781,18 @@ export class UiR1 {
     if (!st || !st.roomId || st._bg) return;
     st._bg = true;
     const m = st._match, inst = this.inst;
-    const scoreNow = () => Number(st.finalScore != null ? st.finalScore : st.myScore) || 0;   /* 56b8146: hand in the score of this moment */
+    const scoreNow = () => Math.max(Number(st.finalScore != null ? st.finalScore : st.myScore) || 0, Number(st.myScore) || 0);
     let score = scoreNow();
     const t0 = this.now(); let n = 0, fin = false;
+    const releaseLeave = () => {
+      if (!st._bgOwnsLeave) return;
+      st._bgOwnsLeave = false;
+      try { this.api.leaveRoom(st.roomId); } catch (e) {}
+    };
     const done = (r) => {
-      if (fin || !r) return;
+      if (fin || !r) { releaseLeave(); return; }
       fin = true;
+      releaseLeave();
       const rr = r.byAbandon ? { result: r.result, mine: score, theirs: r.result === 'win' ? 0 : (Number(st.oppScore) || 0), byAbandon: true } : r;
       if (rr.result === 'void') return;
       if (m && !m.result) m.result = Object.assign({ t: this.w.now, why: 'bg-settle' + (r.byAbandon ? ':abandon' : ''), bg: true }, rr);
@@ -757,22 +800,46 @@ export class UiR1 {
     };
     const next = (ms) => { if (!fin && !inst.dead) inst.setTimeout(step, ms); };
     const step = () => {
-      if (fin || inst.dead || this.now() - t0 > 6 * 60000) return;
-      n++; score = scoreNow();
-      this.api.reportResult(st.roomId, score).then((r) => {
-        if (r && r.ok && !r.waiting) { done(r); return; }
-        if (!(r && r.ok && r.waiting) || n % 8 !== 0) { next(4000); return; }
-        this.api.opponentGone(st.roomId).then((g) => {
-          if (!(g && g.ok && g.gone && !g.oppFinished)) { next(4000); return; }
-          this.api.claimAbandonWin(st.roomId, this.fix.claimBack ? { allowBack: true } : undefined).then((w) => {
-            if (this.fix.abandonSure && (!(w && w.ok) || w.back)) { next(4000); return; }
-            if (w && w.ok && w.real) { done({ ok: true, result: w.result, mine: w.mine, theirs: w.theirs }); return; }
-            done({ result: (w && w.ok && (w.result === 'void' || w.result === 'lose')) ? w.result : 'win', byAbandon: true });
-          }, () => { if (this.fix.abandonSure) next(4000); else done({ result: 'win', byAbandon: true }); });
-        }, () => next(4000));
-      }, () => next(6000));
+      if (fin || inst.dead || this.now() - t0 > 6 * 60000) { releaseLeave(); return; }
+      n++;
+      const preBg = (this.fix.pollSettlesPending && Object.keys(st.pendingR || {}).length > 0 && (st._bgPendN || 0) < 12)
+        ? (st._bgPendN = (st._bgPendN || 0) + 1,
+           this.resolvePending(st, 3000).then(() => { st.finalScore = Math.max(Number(st.finalScore) || 0, Number(st.myScore) || 0); }, () => {}))
+        : Promise.resolve();
+      preBg.then(() => {
+        if (fin || inst.dead) { releaseLeave(); return; }
+        score = scoreNow();
+        st.finalScore = score;
+        if (m) m.reported = score;
+        this.api.reportResult(st.roomId, score).then((r) => {
+          if (r && r.ok && Object.keys(st.pendingR || {}).length === 0) releaseLeave();
+          if (r && r.ok && !r.waiting) {
+            if (this.fix.neverCameGuardPoll && r.byAbandon && r.oppLeft && !st._oppSeen) { fin = true; releaseLeave(); return; }
+            done(r); return;
+          }
+          if (!(r && r.ok && r.waiting) || n % 8 !== 0) { next(4000); return; }
+          this.api.opponentGone(st.roomId).then((g) => {
+            if (g && g.ok && (g.kicked || g.roomGone)) { fin = true; releaseLeave(); return; }
+            if (g && g.ok && g.ended) {
+              if (g.void || g.abandonWin === 'both') { fin = true; releaseLeave(); return; }
+              done({ result: 'lose', byAbandon: true }); return;
+            }
+            if (!(g && g.ok && g.gone && !g.oppFinished)) { next(4000); return; }
+            if (this.fix.neverCameGuard && !st._oppSeen && !g.oppSeen) { fin = true; releaseLeave(); return; }
+            this.api.claimAbandonWin(st.roomId, this.fix.claimBack ? { allowBack: true } : undefined).then((w) => {
+              if (this.fix.abandonSure && (!(w && w.ok) || w.back)) { next(4000); return; }
+              if (w && w.ok && w.real) { done({ ok: true, result: w.result, mine: w.mine, theirs: w.theirs }); return; }
+              done({ result: (w && w.ok && (w.result === 'void' || w.result === 'lose')) ? w.result : 'win', byAbandon: true });
+            }, () => { if (this.fix.abandonSure) next(4000); else done({ result: 'win', byAbandon: true }); });
+          }, () => next(4000));
+        }, () => next(6000));
+      });
     };
-    step();
+    if (this.fix.pollSettlesPending && Object.keys(st.pendingR || {}).length > 0) {
+      this.resolvePending(st, 8000).then(() => { st.finalScore = st.myScore; step(); }, () => { st.finalScore = st.myScore; step(); });
+    } else {
+      step();
+    }
   }
   /* patched UI (R10) neverCame: the opponent never reported ready → no result, back to the lobby / ladder */
   neverCame(st, why) {
@@ -1077,7 +1144,14 @@ export class UiR1 {
         if (this.screen === 'joining' && this._onCancelJoin) { this._onCancelJoin(); return; }
         if (this.screen === 'battle' || this.screen === 'result-wait') {
           const lad = !!(this._state && this._state.ladder);
-          if (this._state && this._state.startAt && this._state.finished) this.bgSettle(this._state);   /* 56b8146 :2760 */
+          if (this._state && this._state.startAt && this._state.finished) {
+            if (this.fix.bgOwnsLeave && Object.keys(this._state.pendingR || {}).length > 0) this._state._bgOwnsLeave = true;
+            else if (this.fix.bgOwnsLeave && this._state.finalScore == null) {
+              this._state.finalScore = Number(this._state.myScore) || 0;
+              this.call('reportResult', this._state.roomId, this._state.finalScore);
+            }
+            this.bgSettle(this._state);
+          }
           this.close();
           if (lad) this.ladderOpen(); else this.lobby();
           return;

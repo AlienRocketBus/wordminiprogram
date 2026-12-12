@@ -174,8 +174,12 @@
     if (_cancelWait) { try { _cancelWait(); } catch (e) {} _cancelWait = null; }
     /* v1164：正在等房主确认的那次进房也要撤掉（数据层会收回座位） */
     cancelJoin();
-    try { if (S()) S().stopHeartbeat(); } catch (e) {}
-    if (_state && _state.roomId) { try { S().leaveRoom(_state.roomId); } catch (e) {} delete _switchTried[_state.roomId]; }
+    /* 🔴v1168：已交卷且仍有待定回合由 bgSettle 接管收尾时，不抢先发 leaveRoom（防误写 endedBy:'leave' 判离场） */
+    if (!(_state && _state._bgOwnsLeave)) { try { if (S()) S().stopHeartbeat(); } catch (e) {} }
+    if (_state && _state.roomId) {
+      delete _switchTried[_state.roomId];
+      if (!_state._bgOwnsLeave) { try { S().leaveRoom(_state.roomId); } catch (e) {} }
+    }
     /* 🔴v1166：天梯换房期间 _state 已置空，若此时被外部关掉（好友页 / 返回键 / 划掉），也要把先前自己开的那间收掉 */
     if (_switchingMyRid) { var _sw = _switchingMyRid; _switchingMyRid = ''; delete _switchTried[_sw]; try { S().leaveRoom(_sw); } catch (e) {} }
     _state = null;
@@ -1499,8 +1503,9 @@
         else {
           input.value = '';
           var h = q('prHint');
-          if (h) { h.style.color = 'var(--pk-bad)'; h.textContent = '不对，再试试'; 
-                   setTimeout(function () { if (h) { h.style.color = 'var(--pk-dim)';
+          if (h) { h.style.color = 'var(--pk-bad)'; h.textContent = '不对，再试试';
+                   setTimeout(function () { if (!stillLive(st) || !_rt || _rt.idx !== idx || _rt.answered) return;
+                     if (h) { h.style.color = 'var(--pk-dim)';
                      h.innerHTML = '对手：<span id="prOppSt">正在拼…</span>'; } }, 900); }
         }
       };
@@ -1966,11 +1971,15 @@
     var doneTry = function (x) { st._retrying = Math.max(0, (st._retrying || 1) - 1); return x; };
     return Promise.resolve().then(function () { return S().claimRound(st.roomId, i); }).then(doneTry, function (e) { doneTry(); throw e; }).then(function (r) {
       if (!st.pendingR || !(i in st.pendingR)) return null;      /* 轮询那边已经补过了 */
-      if (!r || !r.ok || r.pending) return null;
+      if (!r || !r.ok || r.pending) {
+        var rk2 = r && !r.ok ? kindOf(r) : '';
+        if ((r && r.pending) || rk2 === 'network' || rk2 === 'slow' || rk2 === 'session') st._settleOffline = true;
+        return null;
+      }
       delete st.pendingR[i];
       pendGain(st, i, Number(r.score) || 0, !!r.first);
       return r;
-    }, function () { return null; });
+    }, function () { st._settleOffline = true; return null; });
   }
   function settlePending(st, r) {
     try {
@@ -2159,6 +2168,8 @@
     })['catch'](function () {
       clearTimeout(slowT);
       if (!stillLive(st)) return;
+      st.pendingR = st.pendingR || {}; st.pendingR[idx] = Date.now();
+      st._pendUnCounted = st._pendUnCounted || {}; st._pendUnCounted[idx] = 1;
       after(0, false, 'failed');
     });
   }
@@ -2268,7 +2279,8 @@
     }); };
     settle().then(function (gone) {
       if (gone === 'gone' || !stillLive(st)) return;
-      var el = q('prResLine'); if (el) el.textContent = line();
+      st._refreshResLine = function () { var el0 = q('prResLine'); if (el0) el0.textContent = line(); };
+      st._refreshResLine();
       var who = q('prResWho'); if (who) who.textContent = '正在等对手交卷…';
       st.finalScore = Number(st.myScore) || 0;
       st._resWaitT0 = Date.now();   /* 联机压力测试 D2：等交卷 5 分钟封顶从这里算 */
@@ -2278,49 +2290,67 @@
 
   /* 交卷 + 等对手交卷。st 是这一局的状态 ——
      🔴v1164：原来这里用了一个没定义的 `st`（只传了 roomId），一断网就 ReferenceError，
-     等交卷这条链当场断掉，人卡在「正在等对手交卷…」。 */
+     等交卷这条链当场断掉，人卡在「正在等对手交卷…」。
+     🔴v1168：若交卷前断网超过 60 秒仍有待定词未定，每次 reportResult 前先 resolvePending 补齐最新得分，
+     网络一旦恢复先补分再交卷，彻底消除漏算 60/80/100 分的尾部瑕疵。 */
   function pollResult(st, score) {
     if (!stillLive(st)) return;
-    S().reportResult(st.roomId, score).then(function (r) {
+    var pre = (Object.keys(st.pendingR || {}).length > 0 && (st._pendPollN || 0) < 12)
+      ? (st._pendPollN = (st._pendPollN || 0) + 1,
+         resolvePending(st, 4000).then(function () {
+           if (!stillLive(st)) return;
+           var liveSc = Number(st.myScore) || 0;
+           if (liveSc > (Number(st.finalScore) || 0)) {
+             st.finalScore = liveSc;
+             try { if (typeof st._refreshResLine === 'function') st._refreshResLine(); } catch (e) {}
+           }
+         }, function () {}))
+      : Promise.resolve();
+    pre.then(function () {
       if (!stillLive(st)) return;
-      if (!r || !r.ok) {
-        /* 🔴v1164：**交卷失败先重试，不立刻放弃。** 网抖一下就把人甩回列表，
-           这一局的战绩和天梯分就都没了。登录过期、云端设置不对这种重试也没用 —— 直接说。 */
-        _resultFail = (_resultFail || 0) + 1;
-        var k = kindOf(r);
-        if (_resultFail < 5 && k !== 'expired' && k !== 'config') {
-          setTimeout(function () { pollResult(st, score); }, 2000);
+      var scNow = Math.max(Number(score) || 0, Number(st.finalScore) || 0, Number(st.myScore) || 0);
+      st.finalScore = scNow;
+      S().reportResult(st.roomId, scNow).then(function (r) {
+        if (!stillLive(st)) return;
+        if (!r || !r.ok) {
+          /* 🔴v1164：**交卷失败先重试，不立刻放弃。** 网抖一下就把人甩回列表，
+             这一局的战绩和天梯分就都没了。登录过期、云端设置不对这种重试也没用 —— 直接说。 */
+          _resultFail = (_resultFail || 0) + 1;
+          var k = kindOf(r);
+          if (_resultFail < 5 && k !== 'expired' && k !== 'config') {
+            setTimeout(function () { pollResult(st, st.finalScore); }, 2000);
+            return;
+          }
+          resultFailed(st, r || { ok: false, reason: '交卷没成功' });
           return;
         }
-        resultFailed(st, r || { ok: false, reason: '交卷没成功' });
-        return;
-      }
-      _resultFail = 0;
-      if (r.waiting) {
-        /* 🔴v1154：**等对手交卷不能没有上限。**
-           给 45 秒：正常情况下对手交卷只要几秒。
-           v1164：到点先问一句对手还在不在 —— 还在（心跳在跳，只是慢）就再多等一会儿，
-           真不在了才判离场，并且把「离场」写进自己的文档，两边看到同一个结论。 */
+        _resultFail = 0;
+        if (r.waiting) {
+          /* 🔴v1154：**等对手交卷不能没有上限。**
+             给 45 秒：正常情况下对手交卷只要几秒。
+             v1164：到点先问一句对手还在不在 —— 还在（心跳在跳，只是慢）就再多等一会儿，
+             真不在了才判离场，并且把「离场」写进自己的文档，两边看到同一个结论。 */
+          _waitResult = (_waitResult || 0) + 1;
+          if (_waitResult > 22) {                 /* 22 次 × 2 秒 ≈ 45 秒 */
+            checkStillThere(st, st.finalScore);
+            return;
+          }
+          setTimeout(function () { pollResult(st, st.finalScore); }, 2000);
+          return;
+        }
+        _waitResult = 0;
+        /* 对手离场判的胜负：比分显示这一局实际拿到的分（数据层那边是 1:0 的记号）；两边都判了 = 这局不算 */
+        /* 🔴联机压力测试 R10：交卷时数据层说「对手走了，你赢」—— 可他一次都没进过对战屏：这局不算 */
+        if (r.byAbandon && r.oppLeft && !st._oppSeen) { neverCame(st); return; }
+        if (r.byAbandon) r = { ok: true, result: r.result, byAbandon: true,
+                               mine: st.myScore, theirs: st.oppScore };
+        showResult(r);
+      })['catch'](function () {
+        /* 网络抖动也算一次等待，别让异常把这条链断掉 */
         _waitResult = (_waitResult || 0) + 1;
-        if (_waitResult > 22) {                 /* 22 次 × 2 秒 ≈ 45 秒 */
-          checkStillThere(st, score);
-          return;
-        }
-        setTimeout(function () { pollResult(st, score); }, 2000);
-        return;
-      }
-      _waitResult = 0;
-      /* 对手离场判的胜负：比分显示这一局实际拿到的分（数据层那边是 1:0 的记号）；两边都判了 = 这局不算 */
-      /* 🔴联机压力测试 R10：交卷时数据层说「对手走了，你赢」—— 可他一次都没进过对战屏：这局不算 */
-      if (r.byAbandon && r.oppLeft && !st._oppSeen) { neverCame(st); return; }
-      if (r.byAbandon) r = { ok: true, result: r.result, byAbandon: true,
-                             mine: st.myScore, theirs: st.oppScore };
-      showResult(r);
-    })['catch'](function () {
-      /* 网络抖动也算一次等待，别让异常把这条链断掉 */
-      _waitResult = (_waitResult || 0) + 1;
-      if (_waitResult > 22) { checkStillThere(st, score); return; }
-      setTimeout(function () { pollResult(st, score); }, 2500);
+        if (_waitResult > 22) { checkStillThere(st, st.finalScore); return; }
+        setTimeout(function () { pollResult(st, st.finalScore); }, 2500);
+      });
     });
   }
 
@@ -2553,13 +2583,19 @@
     };
     var startUid = curUid();
     /* 每次都按这一刻的分交（最后一词「结果待定」后来补上了的话，交的就是补上以后的分） */
-    var scoreNow = function () { return Number(st.finalScore != null ? st.finalScore : st.myScore) || 0; };
+    var scoreNow = function () { return Math.max(Number(st.finalScore != null ? st.finalScore : st.myScore) || 0, Number(st.myScore) || 0); };
     var score = scoreNow();
     var t0 = Date.now(), n = 0, fin = false;
     var sameAcct = function () { return !startUid || curUid() === startUid; };
+    var releaseLeave = function () {
+      if (!st._bgOwnsLeave) return;
+      st._bgOwnsLeave = false;
+      try { S().leaveRoom(st.roomId); } catch (e) {}
+    };
     var done = function (r) {
-      if (fin || !r || !sameAcct()) return;
+      if (fin || !r || !sameAcct()) { releaseLeave(); return; }
       fin = true;
+      releaseLeave();
       var rr = r.byAbandon ? { result: r.result, mine: score, theirs: (r.result === 'win') ? 0 : (Number(st.oppScore) || 0) } : r;
       if (rr.result === 'void') return;
       try { recordGame(st, rr); } catch (e) {}
@@ -2570,35 +2606,44 @@
     };
     var next = function (ms) { if (!fin) setTimeout(step, ms); };
     var step = function () {
-      if (fin || Date.now() - t0 > 6 * 60000 || !sameAcct()) { fin = true; return; }
+      if (fin || Date.now() - t0 > 6 * 60000 || !sameAcct()) { fin = true; releaseLeave(); return; }
       n++;
-      score = scoreNow();
-      S().reportResult(st.roomId, score).then(function (r) {
-        if (!sameAcct()) { fin = true; return; }
-        if (r && r.ok && !r.waiting) {
-          /* 🔴v1166（R10）：交卷先离开后，对手如果一次都没进过对战屏就走了，不算白赢一局 */
-          if (r.byAbandon && r.oppLeft && !st._oppSeen) { fin = true; return; }
-          done(r); return;
-        }
-        if (!(r && r.ok && r.waiting) || n % 8 !== 0) { next(4000); return; }
-        S().opponentGone(st.roomId).then(function (g) {
-          if (!sameAcct()) { fin = true; return; }
-          if (g && g.ok && (g.kicked || g.roomGone)) { fin = true; return; }
-          if (g && g.ok && g.ended) {
-            if (g.void || g.abandonWin === 'both') { fin = true; return; }
-            done({ result: 'lose', byAbandon: true }); return;
+      var preBg = (Object.keys(st.pendingR || {}).length > 0 && (st._bgPendN || 0) < 12)
+        ? (st._bgPendN = (st._bgPendN || 0) + 1,
+           resolvePending(st, 3000).then(function () { st.finalScore = Math.max(Number(st.finalScore) || 0, Number(st.myScore) || 0); }, function () {}))
+        : Promise.resolve();
+      preBg.then(function () {
+        if (fin || !sameAcct()) { fin = true; releaseLeave(); return; }
+        score = scoreNow();
+        st.finalScore = score;
+        S().reportResult(st.roomId, score).then(function (r) {
+          if (!sameAcct()) { fin = true; releaseLeave(); return; }
+          if (r && r.ok && Object.keys(st.pendingR || {}).length === 0) releaseLeave();
+          if (r && r.ok && !r.waiting) {
+            /* 🔴v1166（R10）：交卷先离开后，对手如果一次都没进过对战屏就走了，不算白赢一局 */
+            if (r.byAbandon && r.oppLeft && !st._oppSeen) { fin = true; releaseLeave(); return; }
+            done(r); return;
           }
-          if (!(g && g.ok && g.gone && !g.oppFinished)) { next(4000); return; }
-          if (!st._oppSeen && !g.oppSeen) { fin = true; return; }
-          /* 🔴联机压力测试 R3：写上了才算赢；写不上接着等（以前直接记一场「赢」） */
-          S().claimAbandonWin(st.roomId, { allowBack: true }).then(function (w) {
-            /* 写不上，或者对手又回来了（正要交卷）：接着等（整个后台结算 6 分钟封顶） */
-            if (!(w && w.ok) || w.back) { next(4000); return; }
-            if (w.real) { done({ ok: true, result: w.result, mine: w.mine, theirs: w.theirs }); return; }
-            done({ result: (w.result === 'void' || w.result === 'lose') ? w.result : 'win', byAbandon: true });
+          if (!(r && r.ok && r.waiting) || n % 8 !== 0) { next(4000); return; }
+          S().opponentGone(st.roomId).then(function (g) {
+            if (!sameAcct()) { fin = true; releaseLeave(); return; }
+            if (g && g.ok && (g.kicked || g.roomGone)) { fin = true; releaseLeave(); return; }
+            if (g && g.ok && g.ended) {
+              if (g.void || g.abandonWin === 'both') { fin = true; releaseLeave(); return; }
+              done({ result: 'lose', byAbandon: true }); return;
+            }
+            if (!(g && g.ok && g.gone && !g.oppFinished)) { next(4000); return; }
+            if (!st._oppSeen && !g.oppSeen) { fin = true; releaseLeave(); return; }
+            /* 🔴联机压力测试 R3：写上了才算赢；写不上接着等（以前直接记一场「赢」） */
+            S().claimAbandonWin(st.roomId, { allowBack: true }).then(function (w) {
+              /* 写不上，或者对手又回来了（正要交卷）：接着等（整个后台结算 6 分钟封顶） */
+              if (!(w && w.ok) || w.back) { next(4000); return; }
+              if (w.real) { done({ ok: true, result: w.result, mine: w.mine, theirs: w.theirs }); return; }
+              done({ result: (w.result === 'void' || w.result === 'lose') ? w.result : 'win', byAbandon: true });
+            }, function () { next(4000); });
           }, function () { next(4000); });
-        }, function () { next(4000); });
-      }, function () { next(6000); });
+        }, function () { next(6000); });
+      });
     };
     /* 🔴v1166：若用户点「先离开」时还有待定回合未补算完，先补算最多 8 秒再把最终总分交上去 */
     var pendLeft = Object.keys(st.pendingR || {}).length;
@@ -2907,7 +2952,15 @@
       var st = _state;
       var lad = !!(st && st.ladder);
       if (st && st.startAt && st.roomId !== 'test') {
-        if (st.finished) bgSettle(st);
+        if (st.finished) {
+          /* 🔴v1168：有待定词还没补齐时，由 bgSettle 补完并交卷后再 leaveRoom；否则先确保 fin 落盘，防误判 leave */
+          if (Object.keys(st.pendingR || {}).length > 0) st._bgOwnsLeave = true;
+          else if (st.finalScore == null) {
+            st.finalScore = Number(st.myScore) || 0;
+            try { S().reportResult(st.roomId, st.finalScore); } catch (e) {}
+          }
+          bgSettle(st);
+        }
         else {
           try { recordGame(st, { result: 'lose', mine: Number(st.myScore) || 0, theirs: Number(st.oppScore) || 0 }); } catch (e) {}
           try { if (window.HansenToast && HansenToast.say) HansenToast.say('这一局记了一场输'); } catch (e) {}

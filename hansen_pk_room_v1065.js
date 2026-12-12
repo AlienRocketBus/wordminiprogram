@@ -773,8 +773,8 @@
     if (gs == null && c.awG) gs = 1;
     if (gs == null && c.awH && !c.awG) gs = 0;
     if (hs == null && c.awG && !c.awH) hs = 0;
-    if (hs != null) c.hs = hs;
-    if (gs != null) c.gs = gs;
+    if (hs != null) c.hs = (c.hs != null && !c.awH && !c.awG) ? Math.max(c.hs, hs) : hs;
+    if (gs != null) c.gs = (c.gs != null && !c.awH && !c.awG) ? Math.max(c.gs, gs) : gs;
     /* 「答完第几词 / 当前几分」只增不减（旧快照不许把进度拉回去） */
     c.ans = c.ans || { h: -1, g: -1, hp: 0, gp: 0 };
     if (R.hostAns != null) c.ans.h = Math.max(c.ans.h, num(R.hostAns));
@@ -1016,7 +1016,9 @@
             var t2 = Date.now(), busy = false, away = false;
             (all || []).forEach(function (x) {
               if (!(x && x.proto === PROTO && x.kind === 'room') || (u.id && x.hostId === u.id)) return;
-              var fresh = (t2 - (num(x.heartbeatAt) || num(x.createdAt))) < STALE_MS * 4;
+              /* 🔴v1168：同样按 ±30 分钟钟差窗口判鲜活，房主手机钟慢几分钟时私密房已开打也能准确提示「已经开打了」 */
+              var hb2 = num(x.heartbeatAt) || num(x.createdAt);
+              var fresh = Math.abs(t2 - hb2) < LIST_WINDOW_MS;
               if (fresh && x.status === 'playing') busy = true;
               if (fresh && (x.status === 'away' || x.away)) away = true;
             });
@@ -1461,8 +1463,9 @@
         if (R.proto !== PROTO || R.kind !== 'room') return failK('gone', '这间房是旧版本开的，换一间吧');
         if (u.id && R.hostId === u.id) return failK('self', HUMAN.self);
         if (R.status === 'done') return failK('gone', '这一局已经结束了，换一间吧');
+        if (R.guestId) return failK('taken', HUMAN.taken);
         if (R.status === 'away') return failK('gone', '房主暂时离开了，换一间吧');
-        if (R.guestId || R.status !== 'open') return failK('taken', HUMAN.taken);
+        if (R.status !== 'open') return failK('taken', HUMAN.taken);
         var code = String(opts.code || '').trim().toUpperCase();
         if (R.isPrivate && (!code || codeHash(code) !== R.codeH)) {
           return failK('gone', '这是私密房，要输对朋友给的房间码才能进');
@@ -1687,17 +1690,26 @@
     return ident().then(function (u) {
       return readRoom(id).then(function (R) {
         if (!R) return { ok: true };
-        var t = Date.now();
+        var t = Date.now(), c = rc(id);
         if (R.hostId === u.id) {
           if (!R.guestId && (R.status === 'open' || R.status === 'away')) return T().remove(id);
           if (R.status === 'done') return null;
-          return T().patch(id, { status: 'done', endedAt: t, heartbeatAt: t,
-                                 endedBy: (R.hostScore != null) ? 'finished' : 'leave' });
+          /* 🔴v1168：非当前房的后台收尾同样合并本地已知交卷分 c.hs/c.fin，防最终一致旧读误标 endedBy:'leave' */
+          var finH = (c.hs != null) ? c.hs : c.fin;
+          var hp = { status: 'done', endedAt: t, heartbeatAt: t,
+                     endedBy: (R.hostScore != null || finH != null) ? 'finished' : 'leave' };
+          if (finH != null && R.hostScore == null) hp.hostScore = finH;
+          return T().patch(id, hp);
         }
         var sid = seatIdOf(id, num(R.seat));
         return T().read(sid).then(function (S) {
           if (!S || S.kind !== 'seat' || S.guestId !== u.id) return null;
-          if (R.guestId === u.id) return T().patch(sid, { left: true, leftAt: t, guestBeat: t });
+          if (R.guestId === u.id) {
+            var finG = (c.gs != null) ? c.gs : c.fin;
+            var gp = { left: true, leftAt: t, guestBeat: t };
+            if (finG != null && S.guestScore == null) gp.guestScore = finG;
+            return T().patch(sid, gp);
+          }
           return removeSeat(id, sid, S.nonce);
         });
       });
@@ -1925,7 +1937,7 @@
             var d = judgeSeat(S);
             if (d === 'ack') return ack(R, S);
             if (d === 'stale') return bump();
-            again(); return;
+            again(TM.ackPollMs); return;
           }
           if (ok) return bump();   /* 同账号别的设备占的座：不能自己打自己 */
           /* 🔴审查 F-R2-4：这个座位号被一条「根本不是座位」的东西占了（陌生人塞的，只要一次写入）——

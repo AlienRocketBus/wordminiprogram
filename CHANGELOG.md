@@ -1,5 +1,14 @@
 # 版本记录
 
+## v1168 — 云端联机零故障极限加固 + 6,904 局压测残留清零（2026-12-11）
+
+详细说明（给老师看的改动、实测结果、已知问题、真机要点）：[`版本说明/v1168.md`](版本说明/v1168.md)。
+
+- 🔴 **清零 6,904 局联机压力测试最后 3 例断网超 60 秒故障（`faults#28` / `sweep#663` / `sweep#939`）：** `hansen_pk_room_ui_v1065.js` 的 `retryPending()` 在 `claimRound` 返回待定/网络/超时/会话失败时置 `st._settleOffline = true`，且 `pollResult()` 每次调用 `reportResult` 前若仍有 `pendingR` 先执行 `resolvePending` 补齐最新得分并刷新 `#prResLine`；`hansen_pk_room_v1065.js` 的 `view()` 对常规真分数做单调 `Math.max` 保护，彻底杜绝旧副本回读导致得分回退。
+- 🔴 **修复「交卷后仍有待定词时点先离开」误判逃跑：** `askQuit()` 将 `leaveRoom` 权移交给 `bgSettle`（`st._bgOwnsLeave = true`），后台先补齐待定回合、写满真分后再安全收房；同步加固 `hansen_pk_room_v1065.js` `leaveRoom()` 非当前房路径合并本地已知交卷分 `c.hs`/`c.fin`，避免最终一致旧读误写 `endedBy:'leave'`。
+- 🔴 **天梯 `_fromRoom` 错误分流、钟差私密房与并发健壮性：** `hansen_ladder_ui_v1108.js` 将终态错误（登录过期/配置/刷新）直导对应屏且不拉榜，可重试错误（断网/慢网/会话）进匹配屏走 `onFail` 保留重试状态与取消键；`findByCode()` 改用 ±30 分钟 `LIST_WINDOW_MS` 准确区分已开打钟差私密房；`joinOnce()` 优先判 `guestId` 占座；`waitForOpponent()` 钟差座位按 `ackPollMs` 快轮询；`submitRound()` 异常 `.catch` 补入待定队列；回车错词提示定时加本回合守卫。
+- 回归与极限压测：新增 `test_multiplayer_extreme_cloud_v1168.mjs`（8 组确定性 + 真 SDK 端到端回归，自动纳入 10 轮零重试 `_cloud_v` 并发压测），`hansen_bug_registry.py` 补录 3 条 `v1168` 看守记录，全量验证于 GitHub Actions。
+
 ## v1167 — 动画版活体 Boss 立绘 + 好莱坞全 Boss 攻击特效 2.0 + 7 武器大片特效 + 第 3 轮细节升级（2026-12-11）
 
 详细说明（给老师看的改动、实测结果、已知问题、真机要点）：[`版本说明/v1167.md`](版本说明/v1167.md)。

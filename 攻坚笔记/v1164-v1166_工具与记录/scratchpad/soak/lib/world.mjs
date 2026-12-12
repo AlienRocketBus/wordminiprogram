@@ -191,7 +191,11 @@ export function loadUiFlags(repoDir) {
     /* R3 (cont.): the result-wait / background abandon claim asks the data layer to hold off when the opponent came back (allowBack) */
     claimBack: /allowBack/.test(body('claimAbandonSure')),
     /* D5: back in the foreground during a battle → ask about the opponent at once */
-    resumeCheck: /checkOpponentAlive/.test(body('bindUnloadCleanup'))
+    resumeCheck: /checkOpponentAlive/.test(body('bindUnloadCleanup')),
+    /* v1166/v1168: finish() retries pending words for ≥20s even when online, pollResult/bgSettle settle remaining pending words before reportResult, and bgSettle owns leaveRoom while pending */
+    finishMinWait: /elapsed < 20000/.test(body('finish')),
+    pollSettlesPending: /_pendPollN/.test(body('pollResult')),
+    bgOwnsLeave: /_bgOwnsLeave/.test(body('close'))
   };
   const now = uiFingerprints(repoDir), changed = [];
   for (const [k, v] of Object.entries(UI_FP_BASE)) if (now[k] !== undefined && now[k] !== v) changed.push(k);
