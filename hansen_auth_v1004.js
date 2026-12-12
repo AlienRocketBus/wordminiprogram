@@ -850,22 +850,18 @@
       var _ks = lsKeys();
       for (var _i = 0; _i < _ks.length; _i++) {
         var k = _ks[_i];
-        if (k && k.indexOf('wordIsland') === 0) {
+        if (k && k.indexOf('wordIsland') === 0 && k.indexOf('_bak') < 0) {
           var o = JSON.parse(localStorage.getItem(k) || 'null');
-          /* 🔴v1154：**"有进度"要按真正学过的东西算，不能算答题统计。**
-
-             用户现场（截图）：对话框写着
-               【本机】0 个岛 · 已学 0 个单词
-             却还在问"需要你选一份保留" —— **本机什么都没有，有什么好选的？**
-
-             根因就在这一行：原来 `stats` 里有任何键就算"有进度"，
-             而 `stats` 只是答题统计（点开一个岛看一眼就会有），
-             **一个单词没学也会被判成"本机有进度"**，于是每次登录都弹框。
-
-             改为只认 `learned`（真正学会的单词）—— 那才是会丢的东西。 */
           if (o && o.learned && o.learned.length) return true;
         }
       }
+      /* 🔴v1168：纯玩联机大PK / 拼写蜂 / 每日签到的玩家也算真实进度，不再被拒传云端（空设备仍严格返回 false） */
+      try { var pk = JSON.parse(localStorage.getItem('hansen_pk_record_v1') || 'null'); if (pk && Number(pk.total) > 0) return true; } catch (e1) {}
+      try {
+        var bc = JSON.parse(localStorage.getItem('sb_best_cpm') || 'null');
+        if ((typeof bc === 'number' && bc > 0) || (bc && typeof bc === 'object' && (+bc.easy > 0 || +bc.mid > 0 || +bc.hard > 0))) return true;
+      } catch (e2) {}
+      try { if (parseInt(localStorage.getItem('hansen_checkin_streak') || '0', 10) > 0) return true; } catch (e3) {}
     } catch (e) {}
     return false;
   }
@@ -875,9 +871,11 @@
     try {
       /* v1132: 走快照 —— 边遍历边读会因集合变动漏掉键（见 lsKeys 注释） */
       var _ks = lsKeys();
+      var hasLand = _ks.some(function (x) { return /^wordIslandLand[1-8]$/.test(x); });
       for (var i = 0; i < _ks.length; i++) {
         var k = _ks[i];
-        if (k && k.indexOf('wordIsland') === 0) {
+        if (k && k.indexOf('wordIsland') === 0 && k.indexOf('_bak') < 0) {
+          if (hasLand && k === 'wordIslandSeason') continue;
           var o = JSON.parse(localStorage.getItem(k) || 'null');
           if (o && o.learned && o.learned.length) { islands++; learned += o.learned.length; }
         }
@@ -1051,6 +1049,7 @@
   function syncOnLogin() {
     var CS = window.HansenCloudSave;
     if (!CS || typeof CS.accountCloudInfo !== 'function') {
+      try { var u0 = (readLocal() || {}).uid || ''; if (u0) setNotReconciled(u0); } catch (e0) {}
       return Promise.resolve({ ok: false, reason: 'cloudsave-unavailable' });
     }
     return CS.accountCloudInfo().then(function (info) {
@@ -1105,6 +1104,17 @@
                 schemaVersion: BK.schemaVersion || 1, appVersion: appV,
                 createdAt: new Date().toISOString(), items: [], checksum: 'fnv1a32-811c9dc5'
               });
+              /* 🔴v1168：切号清空外人数据时一并清理 DENY 名单中的上一号云态/试用/快照键，防新号跳过云恢复或继承试用 */
+              try {
+                ['hansen_cloud_state_v965', 'hansen_freepass_until', 'hansen_freepass_ver',
+                 'hansen_card_temp_unlock_until', 'hansen_land_card_temp_unlock_until',
+                 'hansen_restore_asked_v1048', 'hansen_friend_me_v1164'].forEach(function (dk) {
+                  try { localStorage.removeItem(dk); } catch (eD) {}
+                });
+                lsKeys().forEach(function (sk) {
+                  if (sk && sk.indexOf('hansen_snapshot_') === 0) { try { localStorage.removeItem(sk); } catch (eS) {} }
+                });
+              } catch (eC2) {}
               markLocalOwner(uidNow);
               setNotReconciled('');
               return { ok: true, action: 'cleared-foreign', clearedForeign: true, needReload: true };
@@ -1795,10 +1805,16 @@
         if (!ev || ev.key !== LKEY) return;
         var now = '', nv = null;
         try { nv = JSON.parse(ev.newValue || '{}') || {}; now = nv.uid || ''; } catch (e) {}
-        /* 🔴v1164（审查 AUTH-2）：同一个标签页里的岛（iframe）改了登录记录，首页外壳也会收到这个通知 ——
-           那不是「别的窗口」：孩子就在这个岛里登录 / 发现过期的。以前一律盖上「别的窗口退出了登录 · 刷新这个窗口」，
-           把岛自己的「重新登录」整个挡住。是这个标签页写的就只更新记下的 uid，不提示。 */
-        if (nv && nv._tab && nv._tab === tabId()) { mine = now; return; }
+        /* 🔴v1164/v1168（审查 AUTH-2）：同一个标签页里的岛（iframe）改了登录记录，不弹「别的窗口」遮罩，
+           但若登录态真的变了（登录/退出/换号），同步重置本页云客户端缓存并派发 hsn-auth-changed，让全页/保活框实时打通。 */
+        if (nv && nv._tab && nv._tab === tabId()) {
+          if (now !== mine) {
+            mine = now;
+            try { if (window.HansenCloudSave && typeof HansenCloudSave.resetApp === 'function') HansenCloudSave.resetApp(); } catch (eR) {}
+            try { document.dispatchEvent(new CustomEvent('hsn-auth-changed', { detail: { sameTab: true, signedOut: !now, uid: now } })); } catch (eE) {}
+          }
+          return;
+        }
         if (now === mine) return;              /* 没变 */
         var was = mine;
         mine = now;

@@ -15384,7 +15384,7 @@ window.__hsnUnlockStarSea=function(){
     location.reload();
   }catch(e){ try{alert('解锁失败: '+e.message);}catch(e2){} }
 };
-window.__hsnJumpS1=function(){ /* 🔴v874: 星域直达已废·统一去大陆地图 */ try{ (function(){ if(window.HansenRoom){ HansenRoom.open('land'); return; } location.href='land_map.html'; })(); }catch(e){} };
+window.__hsnJumpS1=function(){ /* 🔴v874/v1168: 星域直达已废·优先走首页壳 openIsland 保持历史同步 */ try{ if(window.parent&&window.parent!==window&&typeof window.parent.openIsland==='function'){ window.parent.openIsland('land_map.html'); return; } if(window.HansenRoom){ HansenRoom.open('land'); return; } location.href='land_map.html'; }catch(e){} };
 window.__hsnUnlockMain=function(){
   try{ if(!confirm('\u8fd9\u4f1a\u628a\u89d2\u8272\u7ecf\u9a8c\u8bbe\u4e3a\u6ee1\u7ea7(\u89e3\u9501\u5168\u90e8\u4e3b\u5c9b Lv1~20 Boss)\uff0c\u4f60\u7684\u7b49\u7ea7\u4f1a\u663e\u793a\u4e3a\u6ee1\u7ea7\u3002\u7ee7\u7eed\uff1f')) return;
     localStorage.setItem('hansen_wallet_charxp','99999999');
@@ -15430,7 +15430,7 @@ function openPanel(userMode){
 /* 🔴v874(Hansen定稿): 星海旧5星域整套废除→开发者解锁改为单词大陆语义 */
      h+='<div class="hbafx-tip" style="border-color:#f0a830;background:rgba(240,168,48,.10)">\ud83d\udd13 <b style="color:#fde68a">开发者·解锁全部 Boss 关卡</b></div>';
      h+='<button class="hbafx-btn pri" style="width:100%;margin:4px 0" onclick="window.__hsnUnlockStarSea()">\ud83d\uddfa\ufe0f 解锁单词大陆全部 8 岛（含女帝终战）</button>';
-     h+='<button class="hbafx-btn" style="width:100%;margin:2px 0 6px;font-size:12px" onclick="window.location.href=\'land_map.html\'">\ud83e\udded 打开大陆地图</button>';
+     h+='<button class="hbafx-btn" style="width:100%;margin:2px 0 6px;font-size:12px" onclick="window.__hsnJumpS1()">\ud83e\udded 打开大陆地图</button>';
      h+='<button class="hbafx-btn" style="width:100%;margin:2px 0 8px;font-size:12px" onclick="window.__hsnUnlockMain()">\u2b50 \u89e3\u9501\u5168\u90e8\u4e3b\u5c9b Boss\uff08\u89d2\u8272\u5347\u6ee1\u7ea7\u00b7\u4f1a\u6539\u4f60\u7684\u7b49\u7ea7\uff09</button>';
      /* 🔴v889(Hansen): 后台随意设置金币/钻石数量 */
      var __curCoins=0, __curGems=0;

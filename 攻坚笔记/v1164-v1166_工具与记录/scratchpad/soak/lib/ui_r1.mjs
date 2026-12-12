@@ -565,17 +565,18 @@ export class UiR1 {
     st._settleOffline = false;
     if (!keys.length) return Promise.resolve();
     const t0 = this.now();
+    let doneAll = false;
     const one = (i) => this.call('settleRound', st.roomId, i, 2500).then((r) => {
       if (!st.pendingR || !(i in st.pendingR)) return null;
       const rk = r && !r.ok ? this.kindOf(r) : '';
-      if (rk === 'network' || rk === 'slow') st._settleOffline = true;
+      if (rk === 'network' || rk === 'slow' || rk === 'session') st._settleOffline = true;
       if (r && r.ok && r.settled) { delete st.pendingR[i]; this.pendGain(st, i, Number(r.score) || 0, r.winner); return null; }
-      if (this.now() - t0 > capMs) return null;
+      if (this.now() - t0 > capMs) { st._settleOffline = true; return null; }
       if (this.fix.pendingKept && st.pendTry) delete st.pendTry[i];   /* patched R12: one more re-send at the end */
       return this.retryPending(st, i);
-    }, () => null);
-    const all = Promise.all(keys.map((k) => one(Number(k))));
-    return Promise.race([all, new Promise((z) => this.setTimeout(z, capMs))]);
+    }, () => { st._settleOffline = true; return null; });
+    const all = Promise.all(keys.map((k) => one(Number(k)))).then(() => { doneAll = true; });
+    return Promise.race([all, new Promise((z) => this.setTimeout(() => { if (!doneAll) st._settleOffline = true; z(); }, capMs))]);
   }
   /* :1766 stillLive */
   stillLive(st) {
@@ -688,7 +689,7 @@ export class UiR1 {
     if (!this.stillLive(st)) return;
     const pre = (this.fix.pollSettlesPending && Object.keys(st.pendingR || {}).length > 0 && (st._pendPollN || 0) < 12)
       ? (st._pendPollN = (st._pendPollN || 0) + 1,
-         this.resolvePending(st, 4000).then(() => {
+         this.resolvePending(st, 8000).then(() => {
            if (!this.stillLive(st)) return;
            const liveSc = Number(st.myScore) || 0;
            if (liveSc > (Number(st.finalScore) || 0)) {
@@ -699,6 +700,10 @@ export class UiR1 {
       : Promise.resolve();
     pre.then(() => {
       if (!this.stillLive(st)) return;
+      if (this.fix.pollSettlesPending && Object.keys(st.pendingR || {}).length > 0 && (st._pendPollN || 0) < 6) {
+        this.setTimeout(() => this.pollResult(st, st.finalScore), 1500);
+        return;
+      }
       const scNow = this.fix.pollSettlesPending
         ? Math.max(Number(score) || 0, Number(st.finalScore) || 0, Number(st.myScore) || 0)
         : score;
@@ -804,7 +809,7 @@ export class UiR1 {
       n++;
       const preBg = (this.fix.pollSettlesPending && Object.keys(st.pendingR || {}).length > 0 && (st._bgPendN || 0) < 12)
         ? (st._bgPendN = (st._bgPendN || 0) + 1,
-           this.resolvePending(st, 3000).then(() => { st.finalScore = Math.max(Number(st.finalScore) || 0, Number(st.myScore) || 0); }, () => {}))
+           this.resolvePending(st, 6000).then(() => { st.finalScore = Math.max(Number(st.finalScore) || 0, Number(st.myScore) || 0); }, () => {}))
         : Promise.resolve();
       preBg.then(() => {
         if (fin || inst.dead) { releaseLeave(); return; }

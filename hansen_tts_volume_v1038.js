@@ -86,6 +86,16 @@
         Wrapped.__hsnVolPatched = true;
         window.SpeechSynthesisUtterance = Wrapped;
       }
+      /* 🔴v1168：同步劫持 speechSynthesis.speak，防止调用方在 new 之后写 u.volume = 1.0 绕过全站音量（保留 u.volume===0 静音预热） */
+      var ss = window.speechSynthesis;
+      if (ss && typeof ss.speak === 'function' && !ss.__hsnVolSpeakPatched) {
+        var origSpeak = ss.speak.bind(ss);
+        ss.speak = function (u) {
+          try { if (u && u.volume !== 0) u.volume = calib(false); } catch (e) {}
+          return origSpeak(u);
+        };
+        ss.__hsnVolSpeakPatched = true;
+      }
     } catch (e) {}
 
     /* ② HTMLAudioElement.play —— 播放前统一音量 */

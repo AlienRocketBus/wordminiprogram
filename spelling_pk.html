@@ -42,6 +42,8 @@ setTimeout(function(){shown=false;show();},1200);
 <!--🔴v1032: 统一全站发音音量(必须尽早加载,才能在其它脚本发音前完成打补丁)-->
 
 <script src="hansen_backup_bootstrap_v944.js?v=1168"></script>
+<script>(function(){try{var p=localStorage.getItem('hansen_palette_global');if(p==='cloud'||p==='sakura'||p==='cream'||p==='mint')document.documentElement.classList.add('hsn-pal-light');}catch(e){}})();</script>
+<script src="hansen_perf_v944.js?v=1168"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 body{font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif;
@@ -159,6 +161,9 @@ body{font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei
 </div>
 
 <script src="hansen_palette.js?v=1168"></script>
+<script src="hansen_home_link.js?v=1168"></script>
+<script src="hansen_ach_wallet.js?v=1168"></script>
+<script defer src="hansen_quest_global.js?v=1168"></script>
 <script src="hansen_sb_ladder_v1002.js?v=1168"></script><!--🔴v1103 对战战绩与天梯分：打完要留下痕迹，否则赢了没意义。ELO 算法 v1002 就写好了，缺的一直是"存状态"这一层。--><script defer src="hansen_pk_record_v1103.js?v=1168"></script><!--🔴v1108 天梯排位：实力匹配 + 战绩页（抢先率/平均用时/正确率/最高分）--><script defer src="hansen_ladder_ui_v1108.js?v=1168"></script>
 <script src="hansen_sb_profile_v1002.js?v=1168"></script><!--🔴v1106 好友/在线状态/隐身/快捷语。只能发固定快捷语不能打字 —— 这是给孩子用的产品，自由输入意味着陌生人能发任意内容，需要敏感词/举报/审核那一整套，而孩子想聊天本来就有微信。--><script defer src="hansen_friends_v1106.js?v=1168"></script><!--🔴v1107 好友界面：在线头像亮+绿点/离线整体变灰、加好友、快捷语（无输入框）、隐身开关--><script defer src="hansen_friends_ui_v1107.js?v=1168"></script>
 <script src="hansen_cloud_config_v965.js?v=1168"></script>
@@ -403,7 +408,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei
       + 'background:rgba(255,255,255,.06);color:#fff">'
       + '<div style="font-size:12.5px;color:var(--hpk-dim,#9aa);margin-top:10px;line-height:1.7">'
       + '起好名字就会拿到一个竞赛 ID，之后终身不变。</div>'
-      + '<button id="pkNameOk" class="pk_card" style="width:100%;margin-top:16px;'
+      + '<button id="pkNameOk" class="pk_card pk_c1" style="width:100%;margin-top:16px;'
       + 'text-align:center;padding:14px">开始吧</button>'
       + '<div id="pkNameErr" style="font-size:13px;color:#fca5a5;margin-top:10px"></div>'
       + '</div>';
@@ -541,6 +546,31 @@ body{font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei
     };
     /* v1163: 天梯的点击绑定统一放到下面 _lb 那一处 ——
        原来这里也绑了一次，被后面覆盖，改这里等于白改。 */
+    /* 🔴v1168：embed=1（岛内备用弹层）与首页 #islandFrame 返回路径统一打通，不再把 index.html 嵌套进弹层 */
+    var topBack = document.querySelector('#pkHome .pk_back');
+    if (topBack) topBack.onclick = function (e) {
+      var isEmbed = /[?&]embed=1(?:&|$)/.test(location.search || '');
+      try {
+        if (isEmbed && window.parent && window.parent !== window) {
+          var ov = window.parent.document.getElementById('__hsn_pk_ov');
+          if (ov) { e.preventDefault(); ov.remove(); return false; }
+        }
+        if (window.parent && window.parent !== window && typeof window.parent.closeIsland === 'function') {
+          e.preventDefault(); window.parent.closeIsland(); return false;
+        }
+      } catch (err) {}
+    };
+    window.__hsnIslandBack = function () {
+      try { if (window.__hsnBackOverlays && window.__hsnBackOverlays.closeTop()) return true; } catch (e) {}
+      var ask = document.getElementById('pkNameAsk');
+      if (ask && ask.style.display !== 'none') {
+        var b = document.getElementById('pkNameBack'); if (b) b.click();
+        return true;
+      }
+      var home = $('pkHome');
+      if (home && !home.classList.contains('on')) { renderMe(); renderGlance(); show('pkHome'); return true; }
+      return false;
+    };
     var backs=document.querySelectorAll('[data-home]');
     for(var i=0;i<backs.length;i++) backs[i].onclick=function(){ renderMe(); renderGlance(); show('pkHome'); };
     /* 资料页关闭后刷新身份条(改名/发号会变) */
@@ -601,7 +631,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei
       if(document.hidden) return;
       var home = $('pkHome');
       if(!home || !home.classList.contains('on')) return;
-      if(document.querySelector('#hsn_pkroom_screen.on,#hsn_ladder_screen.on,#hsn_friends_screen.on,#hsb_prof.on,#hsn_auth_mask.on')) return;
+      if(document.querySelector('#hsn_pkroom_screen.on,#hsn_ladder_screen.on,#hsn_friends_screen.on,#hsb_prof.on,#hsn_auth_panel.on')) return;
       try {
         var lc = (window.HansenAuth && HansenAuth.readLocal) ? HansenAuth.readLocal() : {};
         var pr = (window.HansenSbProfile && HansenSbProfile.readProfile) ? HansenSbProfile.readProfile() : {};

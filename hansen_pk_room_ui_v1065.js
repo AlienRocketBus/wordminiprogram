@@ -1211,8 +1211,10 @@
   };
   var _askMode = 'cn';        /* 默认看中文；房主开房时可改 */
 
-  function speak(text) {
+  function speak(text, manual) {
     try {
+      /* 🔴v1168：尊重全站一键静音（仅拦自动朗读，用户主动点「再听一遍」照常发音） */
+      if (!manual && localStorage.getItem('hansen_muted') === '1') return;
       if (!('speechSynthesis' in window)) return;
       speechSynthesis.cancel();
       var u = new SpeechSynthesisUtterance(String(text).replace(/[^a-zA-Z \-]/g, ''));
@@ -1476,7 +1478,7 @@
     if (askIsTts) {
       _autoSpkTimer = setTimeout(function () { speak(en); }, 220);
       var spk = q('prSpk');
-      if (spk) spk.onclick = function () { speak(en); };
+      if (spk) spk.onclick = function () { speak(en, true); };
     }
 
     var input = q('prIn');
@@ -2006,20 +2008,20 @@
     var keys = Object.keys(st.pendingR || {});
     st._settleOffline = false;
     if (!keys.length) return Promise.resolve();
-    var t0 = Date.now();
+    var t0 = Date.now(), doneAll = false;
     var one = function (i) {
       return Promise.resolve().then(function () { return S().settleRound(st.roomId, i, 2500); }).then(function (r) {
         if (!st.pendingR || !(i in st.pendingR)) return null;
         var rk = r && !r.ok ? kindOf(r) : '';
-        if (rk === 'network' || rk === 'slow') st._settleOffline = true;   /* 读不到：断网中 */
+        if (rk === 'network' || rk === 'slow' || rk === 'session') st._settleOffline = true;   /* 读不到：断网中 */
         if (r && r.ok && r.settled) { delete st.pendingR[i]; pendGain(st, i, Number(r.score) || 0, !!r.first); return null; }
-        if (Date.now() - t0 > capMs) return null;
+        if (Date.now() - t0 > capMs) { st._settleOffline = true; return null; }
         if (st.pendTry) delete st.pendTry[i];   /* 联机压力测试 R12：交卷前一定再补写一次 */
         return retryPending(st, i);
-      }, function () { return null; });
+      }, function () { st._settleOffline = true; return null; });
     };
-    var all = Promise.all(keys.map(function (k) { return one(Number(k)); }));
-    return Promise.race([all, new Promise(function (z) { setTimeout(z, capMs); })]);
+    var all = Promise.all(keys.map(function (k) { return one(Number(k)); })).then(function () { doneAll = true; });
+    return Promise.race([all, new Promise(function (z) { setTimeout(function () { if (!doneAll) st._settleOffline = true; z(); }, capMs); })]);
   }
 
   function stillLive(st) {
@@ -2297,7 +2299,7 @@
     if (!stillLive(st)) return;
     var pre = (Object.keys(st.pendingR || {}).length > 0 && (st._pendPollN || 0) < 12)
       ? (st._pendPollN = (st._pendPollN || 0) + 1,
-         resolvePending(st, 4000).then(function () {
+         resolvePending(st, 8000).then(function () {
            if (!stillLive(st)) return;
            var liveSc = Number(st.myScore) || 0;
            if (liveSc > (Number(st.finalScore) || 0)) {
@@ -2308,6 +2310,11 @@
       : Promise.resolve();
     pre.then(function () {
       if (!stillLive(st)) return;
+      /* 🔴v1168（压测 faults#28）：还有待定词且未达补算重试上限（6 次）时先暂缓交卷，防对手已交卷直接按少算分的旧分定格结算 */
+      if (Object.keys(st.pendingR || {}).length > 0 && (st._pendPollN || 0) < 6) {
+        setTimeout(function () { pollResult(st, st.finalScore); }, 1500);
+        return;
+      }
       var scNow = Math.max(Number(score) || 0, Number(st.finalScore) || 0, Number(st.myScore) || 0);
       st.finalScore = scNow;
       S().reportResult(st.roomId, scNow).then(function (r) {
@@ -2559,6 +2566,10 @@
       }, 300);
     } catch (e) {}
     var s2 = st.st || {};
+    /* 🔴v1168：真人联机赢局同步推进每日任务 sbwin，与单机拼写蜂保持打通 */
+    if (r.result === 'win') {
+      try { if (window.HansenQuestGlobal && typeof HansenQuestGlobal.progress === 'function') HansenQuestGlobal.progress('sbwin', 1); } catch (eQ) {}
+    }
     return R.record({
       result: r.result,
       mode: st.mode || _pickedMode,
@@ -2577,9 +2588,13 @@
   function bgSettle(st) {
     if (!st || !st.roomId || st.roomId === 'test' || st._bg) return;
     st._bg = true;
-    /* 🔴v1166：记住开局时的登录账号，6 分钟内若换了另一个账号，绝不把旧号战绩记到新号名下 */
+    /* 🔴v1166/v1168：记住开局时的登录账号（readLocal/currentUser），6 分钟内若换了另一个账号，绝不把旧号战绩记到新号名下 */
     var curUid = function () {
-      try { var A = window.HansenAuth; return String((A && A.state && A.state().uid) || ''); } catch (e) { return ''; }
+      try {
+        var A = window.HansenAuth;
+        var lc = (A && typeof A.readLocal === 'function') ? A.readLocal() : ((A && typeof A.currentUser === 'function') ? A.currentUser() : null);
+        return String((lc && lc.uid) || '');
+      } catch (e) { return ''; }
     };
     var startUid = curUid();
     /* 每次都按这一刻的分交（最后一词「结果待定」后来补上了的话，交的就是补上以后的分） */
@@ -2610,7 +2625,7 @@
       n++;
       var preBg = (Object.keys(st.pendingR || {}).length > 0 && (st._bgPendN || 0) < 12)
         ? (st._bgPendN = (st._bgPendN || 0) + 1,
-           resolvePending(st, 3000).then(function () { st.finalScore = Math.max(Number(st.finalScore) || 0, Number(st.myScore) || 0); }, function () {}))
+           resolvePending(st, 6000).then(function () { st.finalScore = Math.max(Number(st.finalScore) || 0, Number(st.myScore) || 0); }, function () {}))
         : Promise.resolve();
       preBg.then(function () {
         if (fin || !sameAcct()) { fin = true; releaseLeave(); return; }

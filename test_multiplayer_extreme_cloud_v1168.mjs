@@ -209,19 +209,19 @@ t.section('①–④ 协议层单调比分 / 钟差查码 / 满房分类 / 钟�
 t.section('⑤ 极限压力测试最后 3 例断网超 60 秒残留种子（faults#28 / sweep#663 / sweep#939）全部清零');
 {
   const soakDir = path.join(H.ROOT, '攻坚笔记', 'v1164-v1166_工具与记录', 'scratchpad', 'soak', 'lib');
-  if (fs.existsSync(path.join(soakDir, 'run.mjs'))) {
+  const hasSoak = fs.existsSync(path.join(soakDir, 'run.mjs'));
+  await t.ok(hasSoak, '⑤ soak 压测引擎文件存在');
+  if (hasSoak) {
     const { profileCfg, genSpec } = await import(pathToFileURL(path.join(soakDir, 'scenario.mjs')).href);
     const { runSpec } = await import(pathToFileURL(path.join(soakDir, 'run.mjs')).href);
     const { checkWorld } = await import(pathToFileURL(path.join(soakDir, 'checks.mjs')).href);
-    for (const [profName, seed] of [['faults', 28], ['sweep', 663], ['sweep', 939]]) {
+    for (const [profName, seed] of [['faults', 28], ['sweep', 663], ['sweep', 939], ['sweep', 942]]) {
       const spec = genSpec(seed, profileCfg(profName));
       const W = await runSpec(spec, { repoDir: H.ROOT });
       const V = checkWorld(W).filter((v) => v.sev === 'high' || v.sev === 'medium');
       await t.ok(V.length === 0,
         `⑤ soak ${profName}#${seed} 高/中违例 = 0（实际 ${V.length}${V.length ? '：' + V.map((x) => x.sig).join(', ') : ''}）`);
     }
-  } else {
-    await t.ok(true, '⑤ soak 源码未随部署包携带，跳过种子重放');
   }
 }
 

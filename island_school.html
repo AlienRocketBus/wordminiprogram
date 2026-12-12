@@ -1946,9 +1946,10 @@ window.__hsnIslandBack=function(){
     try{r=fn();}catch(e){r=undefined;}
     if(r!==false)return true;
   }
+  try{if(window.__hsnBackOverlays&&typeof window.__hsnBackOverlays.closeTop==='function'&&window.__hsnBackOverlays.closeTop())return true;}catch(e){}
   try{var am=document.getElementById('alertModal');if(am&&am.classList.contains('show')){closeAlert();return true;}}catch(e){}
   try{var wm=document.getElementById('wordModal');if(wm&&wm.classList.contains('show')){closeModal();return true;}}catch(e){}
-  try{var a=document.querySelector('.screen.active');if(a&&a.id!=='homeScreen'&&typeof showScreen==='function'){showScreen('home');return true;}}catch(e){}
+  try{var a=document.querySelector('.screen.active');if(a&&a.id!=='homeScreen'){if(a.id==='bossScreen'&&typeof window.hansenBossBackBtn==='function'){window.hansenBossBackBtn();return true;}if(typeof showScreen==='function'){showScreen('home');return true;}}}catch(e){}
   return false;
 };
 window.__hsnIslandHidden=function(){
@@ -2630,7 +2631,7 @@ function _speakWithProvider(text,r,cb,providerKey){
       const u = new SpeechSynthesisUtterance(text);
       u.lang = 'en-US';
       u.rate = (r || 1) * 0.95;
-      u.volume = 1.0;
+      if(window.HansenTTSVolume && HansenTTSVolume.apply) HansenTTSVolume.apply(u); else u.volume = 1.0;
       try{
         const voices = speechSynthesis.getVoices();
         if(voices && voices.length){
@@ -3294,6 +3295,7 @@ function __hsnNormalizeQuests(raw){
     out.list.push(Object.assign({},def,{reward:Object.assign({},def.reward),progress:progress,claimed:claimed}));
   });
   if(!valid)out.list=[];
+  if(out.allDay&&(!out.list.length||(out.day&&out.allDay!==out.day)||!out.list.every(function(q){return q.claimed&&q.progress===q.goal;})))out.allDay='';
   return out;
 }
 /*🔴v1002: 拼写大PK 入口——独立页面, 不碰原拼写蜂逻辑*/
@@ -3339,7 +3341,7 @@ pickFrom(['scramble']);pickFrom(['type']);
 const others=pool.filter(q=>!usedTypes.has(q.type)&&!(_noNew&&q.type==='learn')).slice().sort(()=>Math.random()-.5);
 for(const q of others){if(picked.length>=12)break;if(!usedTypes.has(q.type)){usedTypes.add(q.type);picked.push(q);}}
 S.quests.list=picked.slice(0,12).sort(()=>Math.random()-.5).map(q=>({...q,progress:0,claimed:false}));
-S.quests.day=t;save()}
+S.quests.allDay='';S.quests.day=t;save()}
 
 function progressQuest(type,amount){S.quests=__hsnNormalizeQuests(S.quests);S.quests.list.forEach(q=>{if(q.type===type&&!q.claimed){q.progress=Math.min(q.goal,q.progress+(amount||1))}});save();updateQuestBadge()}
 function setQuest(type,value){S.quests=__hsnNormalizeQuests(S.quests);S.quests.list.forEach(q=>{if(q.type===type&&!q.claimed){q.progress=Math.max(q.progress,Math.min(q.goal,value))}});save();updateQuestBadge()}
@@ -8657,8 +8659,10 @@ var THEMES = [
   {key:'peach',   emoji:'🍑', name:'桃子糖果',   desc:'甜美可爱',  c1:'#451a03',c2:'#c2410c'}
 ];
 
-function applyTheme(name){
+function applyTheme(name, fromSync){
+  var _explicit = !!name;
   if(!name) name = localStorage.getItem('theme') || 'cosmos';
+  if(_explicit && !fromSync){ try{ if(window.HansenDiamondShop && HansenDiamondShop.clearEquipped) HansenDiamondShop.clearEquipped(); }catch(e){} }
   document.body.dataset.theme = name;
   try{localStorage.setItem('theme', name)}catch(e){}
 }
@@ -8689,7 +8693,7 @@ function renderThemeBox(){
 applyTheme();
 // 跨岛同步: 监听 storage 事件
 window.addEventListener('storage', function(e){
-  if(e.key === 'theme') applyTheme(e.newValue || 'cosmos');
+  if(e.key === 'theme') applyTheme(e.newValue || 'cosmos', true);
 });
 /* 🔴v1165 别的页面（另一个岛、首页、星海）改了金币 / 钻石 / 人物经验 / 每日任务，这一页的顶栏也跟着变
    （以前只同步主题：在别处领了奖、升了级，回到这个岛顶栏还是旧数字）。连着来的几下合成一次刷新。 */

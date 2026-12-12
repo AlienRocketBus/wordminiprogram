@@ -343,6 +343,7 @@
       });
     };
     var d = document.createElement('div');
+    d.id = 'hsnPickProgress';
     d.setAttribute('style',
       'position:fixed;inset:0;z-index:2147483647;background:rgba(8,12,24,.95);' +
       'display:flex;flex-direction:column;align-items:center;justify-content:center;' +

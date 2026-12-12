@@ -68,9 +68,13 @@
   function progressLine() {
     var islands = 0, learned = 0;
     try {
-      /* v1133: 走快照 —— 边遍历边读会因集合被别的模块改动而漏键 */ var _lsk1=(function(){var _o=[];try{for(var _q=0;_q<localStorage.length;_q++){var _kq=localStorage.key(_q);if(_kq)_o.push(_kq);}}catch(_e){}return _o;})();for(var i=0;i<_lsk1.length;i++){
+      /* v1133/v1168: 走快照并排除 _bak 备份副本与 Land/Season 重叠重复计数 */
+      var _lsk1=(function(){var _o=[];try{for(var _q=0;_q<localStorage.length;_q++){var _kq=localStorage.key(_q);if(_kq)_o.push(_kq);}}catch(_e){}return _o;})();
+      var _hasLand=_lsk1.some(function(x){return /^wordIslandLand[1-8]$/.test(x);});
+      for(var i=0;i<_lsk1.length;i++){
         var k = _lsk1[i];
-        if (k && k.indexOf('wordIsland') === 0) {
+        if (k && k.indexOf('wordIsland') === 0 && k.indexOf('_bak') < 0) {
+          if (_hasLand && k === 'wordIslandSeason') continue;
           var o = JSON.parse(localStorage.getItem(k) || 'null');
           if (o && o.learned && o.learned.length) { islands++; learned += o.learned.length; }
         }

@@ -816,6 +816,11 @@
   }
 
   // ---- 挂载: 轮询包裹埋点 + 首页挂赛季进度条 ----
+  window.__hsnRefreshSeasonBar = function(){ try{ if(isHomePage()) buildProgressBar(); }catch(e){} };
+  try{
+    window.addEventListener('storage', function(e){ if(e && e.key === 'hansen_season_data' && isHomePage()) buildProgressBar(); });
+    window.addEventListener('pageshow', function(){ if(isHomePage()) buildProgressBar(); });
+  }catch(e){}
   var tries = 0;
   var timer = setInterval(function(){
     tries++;

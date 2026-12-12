@@ -367,6 +367,14 @@
               if (topCS && typeof topCS._app === 'function' && topCS !== window.HansenCloudSave) {
                 return topCS._app();
               }
+              /* 🔴v1168：在 _frame.html 手机框里 window.top 是壳，顺着 parent 链找到 index.html/岛的 HansenCloudSave 复用 */
+              var wAnc = window.parent;
+              while (wAnc && wAnc !== window && wAnc !== window.top) {
+                var aCS = wAnc.HansenCloudSave;
+                if (aCS && typeof aCS._app === 'function' && aCS !== window.HansenCloudSave) return aCS._app();
+                if (wAnc === wAnc.parent) break;
+                wAnc = wAnc.parent;
+              }
             } catch (e) {}
             /* 借不到就继续往下走（下面已有"已登录则复用账号实例"的防线），
                不再无条件拒绝 —— 拒绝会让子框里的功能整个不可用。 */
@@ -590,11 +598,18 @@
       for(var i=0;i<localStorage.length;i++){ var k=localStorage.key(i); if(k) ks.push(k); }
       for(var j=0;j<ks.length;j++){
         var k2 = ks[j];
-        if(k2.indexOf('wordIsland') !== 0) continue;
+        if(k2.indexOf('wordIsland') !== 0 || k2.indexOf('_bak') >= 0) continue;
         var o = null;
         try{ o = JSON.parse(localStorage.getItem(k2) || 'null'); }catch(e){ o = null; }
         if(o && o.learned && o.learned.length) return true;
       }
+      /* 🔴v1168：与 HansenAuth.localHasProgress 同口径，允许纯联机大PK/拼写蜂/签到用户上云，同时保留空设备防覆盖红线 */
+      try{ var pk = JSON.parse(localStorage.getItem('hansen_pk_record_v1') || 'null'); if(pk && Number(pk.total) > 0) return true; }catch(e1){}
+      try{
+        var bc = JSON.parse(localStorage.getItem('sb_best_cpm') || 'null');
+        if((typeof bc === 'number' && bc > 0) || (bc && typeof bc === 'object' && (+bc.easy > 0 || +bc.mid > 0 || +bc.hard > 0))) return true;
+      }catch(e2){}
+      try{ if(parseInt(localStorage.getItem('hansen_checkin_streak') || '0', 10) > 0) return true; }catch(e3){}
     }catch(e){}
     return false;
   }
@@ -1160,8 +1175,12 @@
     cloudLearned: function(){
       return fetchWithKey(ensureKey()).then(function(got){
         var n = 0, P = (window.HansenBackup && HansenBackup.parse) ? HansenBackup.parse(got.code) : null;
-        ((P && P.items) || []).forEach(function(x){
-          if (!x || String(x.key).indexOf('wordIsland') !== 0) return;
+        var items = (P && P.items) || [];
+        var hasLand = items.some(function(x){ return x && /^wordIslandLand[1-8]$/.test(String(x.key)); });
+        items.forEach(function(x){
+          var k = x ? String(x.key) : '';
+          if (k.indexOf('wordIsland') !== 0 || k.indexOf('_bak') >= 0) return;
+          if (hasLand && k === 'wordIslandSeason') return;
           try { var o = JSON.parse(x.value); if (o && o.learned && o.learned.length) n += o.learned.length; } catch(e){}
         });
         return n;

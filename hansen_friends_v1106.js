@@ -909,6 +909,7 @@
     var _onAcctReset = function () { _sessOkAt = 0; _friendOids = null; setTimeout(beat, 800); };
     document.addEventListener('hsn-auth-changed', _onAcctReset);
     document.addEventListener('hsn-account-uid-changed', _onAcctReset);
+    document.addEventListener('hsn-profile-changed', function () { setTimeout(beat, 300); });
   } catch (e) {}
 
   window.HansenFriends = {

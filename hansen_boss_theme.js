@@ -468,6 +468,15 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
   window.addEventListener('load', function () { setTimeout(boot, 300); });
+  /* 🔴v1168：跨页/跨标签页同步打Boss主题与动画版活体立绘开关 */
+  window.addEventListener('storage', function (e) {
+    if (!e) return;
+    if (e.key === KEY || e.key === null) {
+      try { apply(cur(), false); renderPicker(); } catch (err) { }
+    } else if (e.key === 'hansen_boss_alive_on') {
+      try { renderPicker(); } catch (err2) { }
+    }
+  });
 
   // 进设置页时补渲一次(设置页可能是后建的)
   var _btHookTries = 0;

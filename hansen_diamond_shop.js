@@ -189,6 +189,7 @@
       return Object.prototype.hasOwnProperty.call(owned, id) && owned[id] === true;
     },
     getEquipped: function(){ return _read().equipped; },
+    applyActiveTheme: applyActiveTheme,
     restoreActiveTheme: function(){ applyActiveTheme(); return true; },
     open: openShop,
     // 应用当前已装备的主题(开机时调)
@@ -701,6 +702,10 @@
      补 pageshow(bfcache 恢复)重新应用"当前生效主题"(试用优先·否则装备), 让主页与岛彻底同步。整页跳转时 sessionStorage 同标签共享
      (试用 until 跨页有效), 装备走 localStorage 天然共享。visibilitychange 仅在有效试用时兜底复用(避免纯装备主题每次切回 App 重建场景闪烁)。 */
   window.addEventListener('pageshow', function(e){ if(e && e.persisted){ try{ applyActiveTheme(); }catch(_){} } });
+  /* 🔴v1168：跨标签页/同壳保活岛/预热房实时同步钻石与电影主题的装备或卸下 */
+  window.addEventListener('storage', function(e){
+    if(e && (e.key === KEY || e.key === null)){ try{ applyActiveTheme(); }catch(_){} }
+  });
   document.addEventListener('visibilitychange', function(){
     if(document.visibilityState!=='visible') return;
     try{ var raw=sessionStorage.getItem(TRIAL_SS); if(raw){ var t=JSON.parse(raw); if(t && t.id && t.until>Date.now()){ applyActiveTheme(); } } }catch(_){}

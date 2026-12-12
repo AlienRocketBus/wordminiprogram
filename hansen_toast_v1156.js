@@ -154,6 +154,7 @@
       });
     };
     var d = document.createElement('div');
+    d.id = 'hsnAskMask';
     d.setAttribute('style',
       'position:fixed;inset:0;z-index:2147483647;background:rgba(8,12,24,.94);' +
       'display:flex;flex-direction:column;align-items:center;justify-content:center;' +

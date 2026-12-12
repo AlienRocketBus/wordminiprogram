@@ -147,10 +147,13 @@
         + '<div class="k_tip">登录后进度存到云端，换手机登录同一账号，等级、卡册、成就全都在。</div>';
     }
 
-    /* 两种模式 */
+    /* 三种联机模式（v1168：补齐「我的好友」入口，与 spelling_pk.html 保持完全一致，不再让 87KB 好友系统悬空） */
     h += '<button class="k_card k_c1" id="kRooms"><div class="k_ic">🏠</div>'
       + '<div class="k_t">大PK · 公开房间</div>'
       + '<div class="k_d">看看谁开了房，点进去直接开打。也可以自己开一间等人来。</div></button>'
+      + '<button class="k_card k_c1" id="kFriends"><div class="k_ic">👥</div>'
+      + '<div class="k_t">我的好友</div>'
+      + '<div class="k_d">加同学做好友，看谁刚才还在，一句话就能约战。</div></button>'
       + '<button class="k_card k_c2" id="kLadder"><div class="k_ic">🏆</div>'
       + '<div class="k_t">天梯排位</div>'
       + '<div class="k_d">系统按分数匹配对手，赢了涨分升段。幼蜂 → 工蜂 → 侦察蜂 → 守卫蜂 → 蜂王 → 传奇蜂王。</div></button>';
@@ -287,6 +290,11 @@
       if (!window.HansenPkRoomUI) { notReadyOr('对战房间'); return; }
       if (!needOnline()) return;
       needName(function () { HansenPkRoomUI.open(); });
+    };
+    if (q('kFriends')) q('kFriends').onclick = function () {
+      if (!window.HansenFriendsUI) { notReadyOr('好友'); return; }
+      if (!needOnline()) return;
+      needName(function () { HansenFriendsUI.open(); });
     };
     if (q('kLadder')) q('kLadder').onclick = openLadder;
   }

@@ -173,6 +173,12 @@
     writeProfile(p);
     var cid = ensureCid();   /* v1130: 只读现有号；没有就是 0，等登录时云端发 */
     try { document.dispatchEvent(new CustomEvent('hsn-profile-changed', { detail: { name: p.name, cid: cid } })); } catch (e) {}
+    /* 🔴v1168：改名后顺手推一次天梯榜昵称（已登录时静默补传，失败不影响改名），消除排行榜显示旧名字 */
+    try {
+      if (window.HansenLadderBoard && typeof HansenLadderBoard.push === 'function' && window.HansenAuth && HansenAuth.isSignedIn && HansenAuth.isSignedIn()) {
+        setTimeout(function () { try { Promise.resolve(HansenLadderBoard.push())['catch'](function () {}); } catch (e0) {} }, 250);
+      }
+    } catch (e1) {}
     return { ok: true, name: p.name, cid: cid };
   }
   function fullName(p) {
@@ -229,18 +235,31 @@
       maxCombo: 0, typeCount: 0, listenRight: 0, clozeRight: 0,
       bestCpm: 0, cpm: { easy: 0, mid: 0, hard: 0 }
     };
-    eachIslandSave(function (S) {
+    var bestVal = function (v) {
+      if (typeof v === 'number') return isFinite(v) ? v : 0;
+      if (v && typeof v === 'object') {
+        return Math.max(0, +v.easy || 0, +v.medium || 0, +v.mid || 0, +v.hard || 0);
+      }
+      var n = +v;
+      return isFinite(n) ? n : 0;
+    };
+    var hasLand = false;
+    eachIslandSave(function (_, k) { if (/^wordIslandLand[1-8]$/.test(k)) hasLand = true; });
+    eachIslandSave(function (S, k) {
+      var skipDup = hasLand && k === 'wordIslandSeason';
       var learned = (S.learned && S.learned.length) || 0;
-      if (learned > 0) out.islands++;
-      out.learned += learned;
+      if (!skipDup) {
+        if (learned > 0) out.islands++;
+        out.learned += learned;
+      }
       var st = S.stats || {};
       out.days = Math.max(out.days, +st.daysPlayed || 0);
       out.boss += (+st.bossBeaten || 0);
-      out.speedBest = Math.max(out.speedBest, +st.speedBest || 0);
-      out.bubbleBest = Math.max(out.bubbleBest, +st.bubbleBest || 0);
-      out.molesBest = Math.max(out.molesBest, +st.molesBest || 0);
-      out.fishBest = Math.max(out.fishBest, +st.fishBest || 0);
-      out.eagleBest = Math.max(out.eagleBest, +st.eagleBest || 0);
+      out.speedBest = Math.max(out.speedBest, bestVal(st.speedBest));
+      out.bubbleBest = Math.max(out.bubbleBest, bestVal(st.bubbleBest));
+      out.molesBest = Math.max(out.molesBest, bestVal(st.molesBest));
+      out.fishBest = Math.max(out.fishBest, bestVal(st.fishBest));
+      out.eagleBest = Math.max(out.eagleBest, bestVal(st.eagleBest));
       out.maxCombo = Math.max(out.maxCombo, +st.maxCombo || 0);
       out.typeCount += (+st.typeCount || 0);
       out.listenRight += (+st.listenRight || 0);
@@ -289,6 +308,10 @@
         if (Array.isArray(c)) return c.slice();
         if (c && typeof c === 'object') return Object.keys(c).filter(function (k) { return c[k]; });
       }
+      /* 🔴v1168：独立页（如 spelling_pk.html）未加载完整钱包前直接兜底读 hansen_wallet_ach，不再永远显示 0 成就 */
+      var raw = JSON.parse(localStorage.getItem('hansen_wallet_ach') || 'null');
+      if (raw && Array.isArray(raw.claimed)) return raw.claimed.slice();
+      if (raw && raw.claimed && typeof raw.claimed === 'object') return Object.keys(raw.claimed).filter(function (k) { return raw.claimed[k]; });
     } catch (e) {}
     return [];
   }

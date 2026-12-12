@@ -101,7 +101,7 @@ html,body{width:100%;height:100%;overflow:hidden;font-family:"PingFang SC","Micr
 /* v943: 保留依赖 keyframes 的定位；只缩短界面 transition，装饰脉冲单独静态化。 */
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto!important}*,*::before,*::after{transition-duration:.01ms!important}.pulse{animation:none!important;opacity:.28!important}}
 </style>
-<!--🔴v1140 「打开变下载」自查：探测各入口的真实响应头，并给出准确的控制台操作指引。首页尤其需要 —— 被下载的正是这一页--><script defer src="hansen_download_fix_v1140.js?v=1168"></script></head>
+<!--🔴v1140 「打开变下载」自查：探测各入口的真实响应头，并给出准确的控制台操作指引。首页尤其需要 —— 被下载的正是这一页--><script defer src="hansen_download_fix_v1140.js?v=1168"></script><script src="hansen_perf_v944.js?v=1168"></script></head>
 <body>
 <div id="stage"></div>
 <button id="backBtn" onclick="goBack()">← 返回</button>
@@ -179,8 +179,9 @@ function goBack(){
   try{ if(window.parent&&window.parent!==window&&typeof window.parent.closeIsland==='function'){ window.parent.closeIsland(); return; } }catch(e){}
   try{ if(window.parent&&window.parent!==window&&window.parent.HansenRoom&&typeof window.parent.HansenRoom.close==='function'){ window.parent.HansenRoom.close('land'); return; } }catch(e){}
   try{
+    /* 🔴v1168：仅当独立顶层打开且来源明确是 index.html 时走 history.back()；在 _frame.html 内绝不回退踢出整个应用 */
     var ref=document.referrer?new URL(document.referrer):null;
-    if(ref&&ref.origin===location.origin&&/\/(?:index|_frame)\.html$/.test(ref.pathname)&&history.length>1){history.back();return;}
+    if(window.parent===window&&ref&&ref.origin===location.origin&&/\/index\.html$/.test(ref.pathname)&&history.length>1){history.back();return;}
   }catch(e){}
   window.location.replace('index.html');
 }

@@ -495,13 +495,17 @@ if(N>0){ renderBoss(startLv-1); refreshSceneSwatch(); }
 /* 🔴v792 启动后延迟预加载【全部20个】boss角色立绘(每张仅19-46KB·共~600KB·弱网下提前下好缓存·根治"点开boss卡只剩背景没角色立绘"——立绘下好后切到任意boss都能立即显示)。延迟1.2s避免和当前卡的立绘/场景抢带宽。 */
 if(!isWarm) setTimeout(function(){ try{ for(var _pi=0;_pi<BOSSES.length;_pi++){ var _im=new Image(); _im.src=artPath(BOSSES[_pi].lv); } }catch(_e){} }, 1200);
 </script>
-<script>/* 🔴v1165 被单独打开时（不在岛里的弹层中）给一个回首页的路；在弹层里不显示（弹层自己有关闭） */
-(function(){try{if(window.top!==window)return;
+<script>/* 🔴v1165/v1168 被单独打开、在 _frame.html 手机框或首页 #islandFrame 里时都给回首页按钮；仅在卡册/房间自有关闭弹层内隐藏；支持硬件返回先关放大 */
+(function(){try{
+window.__hsnIslandBack=function(){try{var z=document.getElementById('zoom');if(z&&z.classList.contains('show')){if(typeof closeZoom==='function')closeZoom();else z.classList.remove('show');return true;}}catch(e){}return false;};
+var inOwnOverlay=false;
+try{var fe=window.frameElement;if(fe&&fe.closest&&fe.closest('#__hs_hall_panel,#__hsn_bosshall,#__hsn_landhall,#__hs_showcase,[id^="hsn_room_"]'))inOwnOverlay=true;}catch(e){}
+if(inOwnOverlay)return;
 var st=document.createElement('style');st.textContent='header{padding-top:calc(72px + env(safe-area-inset-top,0px))!important}';document.head.appendChild(st);/* 标题挪到这一排按钮下面，不被盖住 */
 var a=document.createElement('a');a.id='hsnBackHome';a.href='index.html';a.textContent='‹ 回地图';
 a.setAttribute('aria-label','回到首页地图');
 a.style.cssText='position:fixed;top:max(14px,env(safe-area-inset-top,0px));left:calc(max(16px,env(safe-area-inset-left,0px)) + 54px);z-index:70;height:44px;line-height:44px;padding:0 14px;border-radius:22px;border:1px solid rgba(251,191,36,.45);background:rgba(10,10,28,.82);color:#fcd34d;font-size:15px;font-weight:800;text-decoration:none;white-space:nowrap;font-family:inherit';
-a.onclick=function(e){e.preventDefault();try{location.replace('index.html');}catch(_){location.href='index.html';}};
+a.onclick=function(e){e.preventDefault();try{if(window.parent&&window.parent!==window&&typeof window.parent.closeIsland==='function'){window.parent.closeIsland();return;}}catch(_){}try{location.replace('index.html');}catch(_){location.href='index.html';}};
 document.body.appendChild(a);
 /* 👁 切到「只看人物 / 只看银河」（截图当壁纸）时，和标题一起藏起来 */
 var vb=document.getElementById('viewBtn'),hd=document.querySelector('header');

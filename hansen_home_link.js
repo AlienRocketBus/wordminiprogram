@@ -49,8 +49,9 @@
   var isHome = /(?:^|\/)index\.html?$/.test(location.pathname) || /\/$/.test(location.pathname);
 
   if(isHome){
-    /* ---- 首页端: 进岛打标记(capture 委托, 动态节点也覆盖) ---- */
+    /* ---- 首页端: 进岛打标记(capture 委托, 动态节点也覆盖；壳内 openIsland 拦截时不留脏标记) ---- */
     document.addEventListener('click', function(e){
+      if(typeof window.openIsland === 'function') return;
       var t = e.target;
       var a = (t && t.closest) ? t.closest('a[href^="island_"]') : null;
       if(a){ try{ sessionStorage.setItem('hsn_from_home','1'); }catch(err){} }
@@ -89,18 +90,23 @@
       return false;
     }
     var fromHome = false;
-    try{ fromHome = sessionStorage.getItem('hsn_from_home') === '1'; }catch(e){}
-    if(!fromHome){
-      /* 浏览器原生信号兜底: 从首页来的任何跳转方式(直链/续玩/location.href)referrer 都是 index */
-      try{
-        var ref = document.referrer || '';
-        if(ref){
-          var u = new URL(ref);
-          if(u.origin === location.origin && /(?:^|\/)(?:index\.html?)?$/.test(u.pathname)){ fromHome = true; }
-        }
-      }catch(e){}
-    }
-    if(fromHome && window.history.length > 1){
+    var hasHomeRef = false;
+    try{
+      var ref = document.referrer || '';
+      if(ref){
+        var u = new URL(ref);
+        if(u.origin === location.origin && /(?:^|\/)(?:index\.html?)?$/.test(u.pathname)){ hasHomeRef = true; }
+      }
+    }catch(e){}
+    try{
+      if(sessionStorage.getItem('hsn_from_home') === '1'){
+        sessionStorage.removeItem('hsn_from_home');
+        if(hasHomeRef) fromHome = true;
+      }
+    }catch(e){}
+    if(!fromHome && hasHomeRef) fromHome = true;
+    /* 🔴v1168：仅当独立顶层页且来源确认为同源首页才走 history.back()；在 _frame.html 内绝不误踢出外壳 */
+    if(fromHome && window.parent === window && window.history.length > 1){
       try{ window.history.back(); }
       catch(e){ try{ location.replace('index.html'); }catch(e2){} return false; }
       /* 兜底: back 后 600ms 本页仍可见 = back 未生效(栈被清等), 硬跳。
@@ -177,7 +183,7 @@
       hsn_pkroom_screen: pkRoomBack,
       hsn_pk_screen: function(el){ return clickOr(el, '#kBack', function(){ return callClose(window.HansenSbPK, 'close'); }); },
       hsb_prof: function(el){ return clickOr(el, '#pfBack', function(){ return callClose(window.HansenSbProfile, '_close'); }); },
-      hsn_ladder_screen: function(el){ return clickOr(el, '#ldX', function(){ return callClose(window.HansenLadderUI, 'close'); }); },
+      hsn_ladder_screen: function(el){ return clickOr(el, '#ldCancel, #ldX', function(){ return callClose(window.HansenLadderUI, 'close'); }); },
       hsn_friends_screen: function(el){ return clickOr(el, '#frBack, #frX', function(){ return callClose(window.HansenFriendsUI, 'close'); }); },
       hsn_auth_panel: function(el){ return clickOr(el, '#auX', function(){ return callClose(window.HansenAuthUI, 'close'); }); },
       hsn_gate: function(){ return false; },   /* 注册门槛是硬门槛：返回键不关它、也不拿掉它 */
@@ -186,7 +192,12 @@
       prQuitAsk: '#prQuitNo',
       /* 🔴v1165 复查第 4 轮（合并 v1164 后）：拼写大PK「✏️ 先起个名字」框（v1164 新加）—— 返回键 = 「先不玩联机」。
          以前表里没有它、两个按钮又认不出是关闭，返回键跳过它把后面的大厅关了（test_pk_name_back_cloud_v1165） */
-      kNameAsk: '#pkNameBack'
+      kNameAsk: '#pkNameBack',
+      /* 🔴v1168：全局确认框、未就绪提示框、双端进度二选一框统一接入硬件返回栈，不再跳过弹层直接关掉后面的岛 */
+      hsnAskMask: '#hsnAskNo',
+      hsnNotReady: '#hsnNotReadyX',
+      hsnPickProgress: '#hsnKeepNone',
+      pkNameAsk: '#pkNameBack'
     };
     function visibleIn(el, sel){ try{ var b = el.querySelector(sel); return b && b.getClientRects().length ? b : null; }catch(e){ return null; } }
     function clickOr(el, sel, fallback){ var b = visibleIn(el, sel); if(b){ try{ b.click(); }catch(e){} return true; } return fallback(); }
@@ -234,7 +245,7 @@
     }
     /* 模板自己管的（弹窗、游戏界面），这里不碰 */
     var SKIP = /^(?:alertModal|wordModal|islandLoading|hansenFxLayer|hsnBootBad)$/;
-    var CLOSE_TEXT = /^(?:✕|×|✖|╳|关闭|取消|返回|知道了|我知道了|好的)$/;
+    var CLOSE_TEXT = /^(?:✕|×|✖|╳|关闭|取消|返回|确定|收下!?|知道了|我知道了|好的)$/;
     function shown(el){
       try{
         if(!el || !el.isConnected || el.nodeType !== 1) return false;
@@ -308,10 +319,17 @@
     var toggles = typeof WeakSet === 'function' ? new WeakSet() : null;
     function check(el){
       if(shown(el)) track(el); else untrack(el);
-      /* 用 class/style 开关的浮层（比如装备商店）：盯住它自己的开关 */
-      if(toggles && shown(el) && !toggles.has(el)){
-        toggles.add(el);
-        try{ new MutationObserver(function(){ check(el); }).observe(el, { attributes: true, attributeFilter: ['class', 'style'] }); }catch(e){}
+      /* 🔴v1168：无论挂载瞬间是否已可见（display:none 预建层 / opacity:0 淡入层如抽卡揭晓、剧情卡、预热房），
+         只要是直接挂在 body 上的 fixed 浮层就持续盯住它的 class/style 变化与过渡结束，绝不漏登返回栈 */
+      if(toggles && el && el.nodeType === 1 && !toggles.has(el)){
+        var isFix = false;
+        try{ isFix = (getComputedStyle(el).position === 'fixed'); }catch(e){}
+        if(isFix || shown(el)){
+          toggles.add(el);
+          try{ new MutationObserver(function(){ check(el); }).observe(el, { attributes: true, attributeFilter: ['class', 'style'] }); }catch(e){}
+          try{ el.addEventListener('transitionend', function(){ check(el); }); }catch(e){}
+          try{ el.addEventListener('animationend', function(){ check(el); }); }catch(e){}
+        }
       }
     }
     function start(){
@@ -319,7 +337,12 @@
       new MutationObserver(function(muts){
         muts.forEach(function(m){
           Array.prototype.forEach.call(m.removedNodes, function(n){ if(n.nodeType === 1) untrack(n); });
-          Array.prototype.forEach.call(m.addedNodes, function(n){ if(n.nodeType === 1) setTimeout(function(){ check(n); }, 0); });
+          Array.prototype.forEach.call(m.addedNodes, function(n){
+            if(n.nodeType === 1){
+              setTimeout(function(){ check(n); }, 0);
+              setTimeout(function(){ check(n); }, 180);
+            }
+          });
         });
       }).observe(document.body, { childList: true });
     }

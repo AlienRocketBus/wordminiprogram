@@ -22,7 +22,19 @@ const SHELL = [
   './hansen_canonical_progress.js?v=1168', './hansen_crystal.js', './hansen_cards.js?v=1168', './hansen_gacha.js?v=1168', './hansen_land_cards.js?v=1168', './hansen_round_reward.js?v=1168', './hansen_round_bar.js?v=1168', './hansen_pet_showcase.js?v=1168', './hansen_quest_global.js?v=1168', './hansen_island_upgrade.js?v=1168', './hansen_focused_typing_v946.js', './hansen_explore_progress_v945.js?v=1168', './hansen_spell_practice.js?v=1168', './hansen_review.js?v=1168', './hansen_wrong_overview.js?v=1168', './hansen_backup_v944.js?v=1168', './hansen_accessibility.js?v=1168',
   './hansen_stability.js', './hansen_home_link.js', './hansen_addiction.js?v=1168', './hansen_mylearning.js?v=1168', './hansen_palette.js?v=1168', './hansen_boss_theme.js?v=1168', './hansen_econ_guide.js?v=1168', './hansen_perf_v944.js?v=1168',
   // v1165 答错小课：岛页用这个精确地址加载。不在外壳里时，离线进岛（运行时缓存被挤掉后）小课卡就悄悄没了。
-  './hansen_mistake_lesson_v1165.js?v=1168'
+  './hansen_mistake_lesson_v1165.js?v=1168',
+  // 🔴v1168：补齐首页客厅核心基础设施精确版本地址与字体，消除离线刷新 504
+  './baloo2.woff2',
+  './hansen_tts_volume_v1038.js?v=1168', './hansen_version_watch_v1083.js?v=1168',
+  './hansen_cred_guard_v1092.js?v=1168', './hansen_cred_trap_v1085.js?v=1168',
+  './hansen_boot_check_v1156.js?v=1168', './hansen_toast_v1156.js?v=1168',
+  './hansen_silent_watch_v1155.js?v=1168', './hansen_pk_watchdog_v1155.js?v=1168',
+  './hansen_ladder_board_v1156.js?v=1168', './hansen_download_fix_v1140.js?v=1168',
+  './hansen_island_prefetch_v1025.js?v=1168', './hansen_cloud_config_v965.js?v=1168',
+  './hansen_change_notify_v1134.js?v=1168', './hansen_sb_profile_v1002.js?v=1168',
+  './hansen_cloud_save_v965.js?v=1168', './hansen_auth_v1004.js?v=1168',
+  './hansen_auth_ui_v1004.js?v=1168', './hansen_cloud_restore_v1048.js?v=1168',
+  './hansen_signup_gate_v1030.js?v=1168'
 ];
 
 /* 🔴v1165 复查第 2 轮：发版上传的那几分钟（CDN 新旧混着），新页面配着还没传上去的旧脚本 —— 新 SW 这时把
@@ -489,8 +501,9 @@ self.addEventListener('fetch', event => {
       }
     })();
     // Cache Storage 是旁路优化：无论 put/trim 成败，都不能改变已取得的网络响应。
+    // 🔴v1168：页面缓存容量 12 → 36，完整容纳全站 27 座岛 + 6 处独立厅房，不再因 FIFO 把常去大厅挤掉
     event.waitUntil(navigation.then(result => result.fresh && result.cacheable ?
-      putIfReasonable(PAGE_CACHE, request, result.fresh, 12) : false).catch(() => false));
+      putIfReasonable(PAGE_CACHE, request, result.fresh, 36) : false).catch(() => false));
     /* 🔴v1044 兜住"网页变成下载"：
        静态托管若把 .html 发成 application/octet-stream（或缺 Content-Type），
        浏览器不会渲染而是直接下载——用户打开网址就变成下载文件。

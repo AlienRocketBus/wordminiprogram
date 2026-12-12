@@ -4154,8 +4154,8 @@ document.querySelectorAll('.island').forEach(el=>{
       frame.style.transition = 'none'; frame.style.opacity = '1';
       wrap.style.display = 'block';
       _hideIslandLoading(true);
-      /* 🔴v1165 保活的岛再显示时刷新一下顶栏金币/经验/任务红点：别的岛、首页、拼写蜂在这期间可能改过全局钱包和任务 */
-      try{ var _kw = frame.contentWindow; if(_kw){ if(typeof _kw.updateTopBar === 'function') _kw.updateTopBar(); if(typeof _kw.updateQuestBadge === 'function') _kw.updateQuestBadge(); } }catch(e){}
+      /* 🔴v1165/v1168 保活的岛再显示时刷新顶栏、任务红点及钻石/电影主题：别的岛、首页、拼写蜂在这期间可能改过全局钱包、任务或主题 */
+      try{ var _kw = frame.contentWindow; if(_kw){ if(typeof _kw.updateTopBar === 'function') _kw.updateTopBar(); if(typeof _kw.updateQuestBadge === 'function') _kw.updateQuestBadge(); if(_kw.HansenDiamondShop && typeof _kw.HansenDiamondShop.applyActiveTheme === 'function') _kw.HansenDiamondShop.applyActiveTheme(); } }catch(e){}
       try{ var _kw2 = frame.contentWindow; if(_kw2) _kw2.dispatchEvent(new _kw2.Event('hsn-shell-shown')); }catch(e){}   /* 🔴v1165 复查第 2 轮：岛又露出来了，预载接着下 */
     } else {
       /* 🔴BUG#90 换岛/首次进岛【真·秒进·零闪】: ①先把 iframe 瞬时设透明(transition:none)【再】显示 wrap → wrap 出现时 iframe 已隐藏·绝不闪旧岛画面;
@@ -4278,8 +4278,12 @@ document.querySelectorAll('.island').forEach(el=>{
      (以前: 打完一局点返回、8 秒内切出 App, 那一局就没上云)。岛里的云存档"内容没变就跳过", 所以这里最多多传一次。 */
   function _flushCloudFromIsland(){
     try{
-      var f = document.getElementById('islandFrame'), w = f && f.contentWindow;
-      var CS = w && w.HansenCloudSave;
+      /* 🔴v1168：首页自身已完整接入 HansenCloudSave，优先直传（不依赖保活岛是否存在），兜底仍尝试岛内实例 */
+      var CS = window.HansenCloudSave;
+      if(!CS){
+        var f = document.getElementById('islandFrame'), w = f && f.contentWindow;
+        CS = w && w.HansenCloudSave;
+      }
       if(CS && typeof CS.syncNow === 'function') CS.syncNow({ force:true });
     }catch(e){}
   }
@@ -4303,6 +4307,8 @@ document.querySelectorAll('.island').forEach(el=>{
       try{ if(_w) _w.dispatchEvent(new _w.Event('hsn-shell-hidden')); }catch(e2){}
     }catch(e){}
     try{ renderRecent(); }catch(e){}   /* 返回即刷新首页"最近探险"等进度 */
+    try{ if(typeof window.__hsnRefreshSeasonBar === 'function') window.__hsnRefreshSeasonBar(); }catch(e){}   /* 🔴v1168 征服星海女帝回首页立即刷新星海进度条 */
+    try{ if(window.HansenDiamondShop && typeof window.HansenDiamondShop.applyActiveTheme === 'function') window.HansenDiamondShop.applyActiveTheme(); }catch(e){}   /* 🔴v1168 回首页同步钻石/电影主题（含跨页卸下） */
     try{ if(typeof window.__hsnApplyHomeTheme === 'function') window.__hsnApplyHomeTheme(); }catch(e){}   /* 🔴v1165 岛里换过的主题回首页马上生效（岛开着时首页不再轮询主题） */
     try{ if(typeof window.__hsnAfterIslandClose === 'function') window.__hsnAfterIslandClose(); }catch(e){}   /* 🔴v1165 版本守望者：孩子在岛里时攒着的更新，回到首页再做 */
   }
@@ -4453,7 +4459,7 @@ document.querySelectorAll('.island').forEach(el=>{
     if(!_diaOn){ try{ var _ds=JSON.parse(localStorage.getItem('hansen_diamond_shop')||'null'); if(_ds && _ds.equipped) _diaOn=true; }catch(e){} }  /* v734: 只要 equipped 有值就算钻石主题生效(放宽·owned 结构差异不卡) */
     try{ var __tr=JSON.parse(sessionStorage.getItem('hansen_dia_trial')||'null'); if(__tr && __tr.until > Date.now()) _diaOn = true; }catch(e){}
     /* 🔴 v734(Hansen·关键兜底): body 上只要有钻石主题 class(hsn-dia-theme_*·由主题商店 applyTheme 添加·哪怕部署的是旧版 JS 没加 hsn-dia-on)·就判定钻石主题生效→补上 hsn-dia-on。这样即便外部 hansen_diamond_shop.js 是旧缓存(只换了背景没加隐藏标记)·首页轮询也能从 DOM 上的主题 class 认出钻石主题·把免费装饰隐藏掉(根治"换了浏览器/版本号已是新的·但飞行元素+背景小元素仍残留")。 */
-    if(!_diaOn){ try{ if((document.body.className||'').indexOf('hsn-dia-theme')>=0) _diaOn=true; }catch(e){} }
+    if(!_diaOn && !window.HansenDiamondShop){ try{ if((document.body.className||'').indexOf('hsn-dia-theme')>=0) _diaOn=true; }catch(e){} }
     if(_diaOn){ document.body.classList.add('hsn-dia-on'); return; }
     document.body.classList.remove('hsn-dia-on');
     if(!name) name = localStorage.getItem('theme') || 'cosmos';
@@ -4524,7 +4530,7 @@ document.querySelectorAll('.island').forEach(el=>{
 <script src="hansen_home_link.js?v=1168"></script>
 <script src="hansen_palette.js?v=1168"></script><!--🔴v1083 版本守望者：彻底解决「做出来的东西不显示」。SW 有缓存时导航只等几秒，超时就给旧 HTML；而 HTML 不带版本戳会被一直复用，于是用户连着几版跑旧代码而双方都看不出来。本模块去服务器问最新版本(no-store 绕开缓存)，发现落后就自动清缓存硬重载。--><script defer src="hansen_version_watch_v1083.js?v=1168"></script>
 <script defer src="hansen_island_prefetch_v1025.js?v=1168"></script>
-<script defer src="hansen_cloud_config_v965.js?v=1168"></script><script defer src="hansen_auth_v1004.js?v=1168"></script><script defer src="hansen_auth_ui_v1004.js?v=1168"></script><script defer src="hansen_signup_gate_v1030.js?v=1168"></script><!--🔴v1025: 主页→岛屿页 触碰即预取-->
+<script defer src="hansen_cloud_config_v965.js?v=1168"></script><script defer src="hansen_backup_v944.js?v=1168"></script><script defer src="hansen_change_notify_v1134.js?v=1168"></script><script defer src="hansen_sb_profile_v1002.js?v=1168"></script><script defer src="hansen_cloud_save_v965.js?v=1168"></script><script defer src="hansen_auth_v1004.js?v=1168"></script><script defer src="hansen_auth_ui_v1004.js?v=1168"></script><script defer src="hansen_cloud_restore_v1048.js?v=1168"></script><script defer src="hansen_signup_gate_v1030.js?v=1168"></script><!--🔴v1025: 主页→岛屿页 触碰即预取；v1168：首页客厅补齐备份/变更通知/资料/云存档/云恢复，彻底打通登录对账与跨页同步-->
 <script src="hansen_perf_v944.js?v=1168"></script><!-- v944 性能引擎: 图片卫生·滚动不暂停主题·新路径跨越旧SW缓存 -->
 <script>/* 🔴 v733(Hansen): 版本水印取值——从已加载脚本的 ?v= 戳读当前构建号(build.py 每次构建自动维护·永远=真实部署版本·无需手改)。若加载到的是旧缓存 index.html·这里读到的就是旧版号→Hansen 一眼就知道没刷新到新代码。 */
 (function(){try{var el=document.getElementById('hsnVerStamp');if(!el)return;var s=document.querySelector('script[src*="?v="]');var m=s&&s.src.match(/[?&]v=(\d+)/);el.textContent=m?('v'+m[1]):'';}catch(e){}})();</script>

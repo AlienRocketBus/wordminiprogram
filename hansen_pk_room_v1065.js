@@ -740,7 +740,7 @@
     return ids;
   }
   function absorbWins(rid, map) {
-    var c = rc(rid), ep = matchEp(c), cap = capOf(c.meta);
+    var c = rc(rid), ep = matchEp(c), cap = capOf(c.meta), extra = [];
     for (var i = 0; i < cap; i++) {
       if (c.wins[i]) continue;
       for (var k = 0; k < ALT.length; k++) {
@@ -748,10 +748,16 @@
         if (!d) continue;
         if (validWin(d, rid, ep, i)) { setWin(rid, i, d); break; }
         /* 被别人占了（陌生人建的，或者根本不是回合文档 —— 审查 F-R2-6：以前只认「长得像回合文档」的，
-           塞一条空文档就能让这一词永远判不出来）：下次连备用号一起读 */
-        c.sq[i] = Math.max(c.sq[i] || 0, Math.min(ALT.length - 1, k + 1));
+           塞一条空文档就能让这一词永远判不出来）：下次连备用号一起读；v1168 顺带返回新露出的备用号供当轮跟进 */
+        var nk = Math.min(ALT.length - 1, k + 1);
+        if (nk > (c.sq[i] || 0)) {
+          c.sq[i] = nk;
+          var nid = winIdOf(rid, ep, i, nk);
+          if (!has(map, nid)) extra.push(nid);
+        }
       }
     }
+    return extra;
   }
 
   function view(rid, R, S) {
@@ -846,22 +852,31 @@
         var sErr = !!src.err[sid];
         var seat = (!sErr && S && S.kind === 'seat' && S.roomId === rid) ? S : null;
         view(rid, R, seat);
-        if (o && o.wins) absorbWins(rid, got.map);
-        var vv = view(rid, null, null);
-        /* 🔴v1166：每次读房都同步记录两边心跳变化（以前只有 opponentGone 才记，
-           交卷后停掉轮询 45 秒期间，对手断网前的最后一跳一直没入账，到第 45 秒才当成「刚刚还在」
-           再白等 30 秒，导致等交卷超 60 秒无结论）。claimAbandonWin 在 loadView 前会先快照旧值。 */
-        if (vv.hostBeat > 0) {
-          var oh = c.opp.h;
-          if (!oh || oh.val !== vv.hostBeat) c.opp.h = { val: vv.hostBeat, at: t };
-        }
-        if (vv.guestBeat > 0) {
-          var og = c.opp.g;
-          if (!og || og.val !== vv.guestBeat) c.opp.g = { val: vv.guestBeat, at: t };
-        }
-        var L = { R: RR, S: seat, sErr: sErr, fresh: !!R, v: vv, at: t, ep0: ep0 };
-        c.lastL = L;
-        return L;
+        /* 🔴v1168（压测 sweep#942）：若某词默认 _id 被陌生人占坑、对手写进了备用号 b/c，当轮顺手追读新备用号（最多 2 跳），
+           不等下一轮轮询就立刻认出对手的真实回合文档 */
+        var followWins = function (map, hops) {
+          if (!(o && o.wins)) return Promise.resolve();
+          var extra = absorbWins(rid, map);
+          if (!extra.length || hops <= 0) return Promise.resolve();
+          return fetchMany(extra).then(function (g3) { return followWins(g3.map, hops - 1); }, noop);
+        };
+        return followWins(got.map, 2).then(function () {
+          var vv = view(rid, null, null);
+          /* 🔴v1166：每次读房都同步记录两边心跳变化（以前只有 opponentGone 才记，
+             交卷后停掉轮询 45 秒期间，对手断网前的最后一跳一直没入账，到第 45 秒才当成「刚刚还在」
+             再白等 30 秒，导致等交卷超 60 秒无结论）。claimAbandonWin 在 loadView 前会先快照旧值。 */
+          if (vv.hostBeat > 0) {
+            var oh = c.opp.h;
+            if (!oh || oh.val !== vv.hostBeat) c.opp.h = { val: vv.hostBeat, at: t };
+          }
+          if (vv.guestBeat > 0) {
+            var og = c.opp.g;
+            if (!og || og.val !== vv.guestBeat) c.opp.g = { val: vv.guestBeat, at: t };
+          }
+          var L = { R: RR, S: seat, sErr: sErr, fresh: !!R, v: vv, at: t, ep0: ep0 };
+          c.lastL = L;
+          return L;
+        });
       });
     }, function (e) {
       if (!c.failSince) c.failSince = Date.now();
