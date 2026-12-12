@@ -56,26 +56,25 @@ try {
       }));
       sessionStorage.setItem('__init1171_perf', '1');
     }
-    /* 注入可控 MediaRecorder 桩验证真实录音与 A/B 试听流（不依赖 CI 容器物理麦克风） */
-    if (!window.SpeechRecognition && !window.webkitSpeechRecognition) {
-      const fakeStream = { getTracks: () => [{ stop: () => { window.__micStopped = (window.__micStopped || 0) + 1; } }] };
-      if (!navigator.mediaDevices) Object.defineProperty(navigator, 'mediaDevices', { value: {}, configurable: true });
-      navigator.mediaDevices.getUserMedia = async () => fakeStream;
-      window.MediaRecorder = class FakeMediaRecorder {
-        constructor(stream) { this.stream = stream; this.state = 'inactive'; this.mimeType = 'audio/webm'; }
-        start() {
-          this.state = 'recording';
-          setTimeout(() => {
-            if (this.ondataavailable) this.ondataavailable({ data: new Blob(['fake-audio-pcm'], { type: 'audio/webm' }) });
-          }, 80);
-        }
-        stop() {
-          if (this.state === 'inactive') return;
-          this.state = 'inactive';
-          if (this.onstop) this.onstop();
-        }
-      };
-    }
+    /* 注入可控 MediaRecorder 桩验证真实录音与 A/B 试听流（屏蔽 webkitSpeechRecognition 以确定性覆盖无识别引擎时的真实录音路径） */
+    try { window.SpeechRecognition = undefined; window.webkitSpeechRecognition = undefined; } catch (e) {}
+    const fakeStream = { getTracks: () => [{ stop: () => { window.__micStopped = (window.__micStopped || 0) + 1; } }] };
+    if (!navigator.mediaDevices) Object.defineProperty(navigator, 'mediaDevices', { value: {}, configurable: true });
+    navigator.mediaDevices.getUserMedia = async () => fakeStream;
+    window.MediaRecorder = class FakeMediaRecorder {
+      constructor(stream) { this.stream = stream; this.state = 'inactive'; this.mimeType = 'audio/webm'; }
+      start() {
+        this.state = 'recording';
+        setTimeout(() => {
+          if (this.ondataavailable) this.ondataavailable({ data: new Blob(['fake-audio-pcm'], { type: 'audio/webm' }) });
+        }, 80);
+      }
+      stop() {
+        if (this.state === 'inactive') return;
+        this.state = 'inactive';
+        if (this.onstop) this.onstop();
+      }
+    };
   });
 
   const page = await ctx.newPage();
@@ -200,6 +199,7 @@ try {
   const resyncDelta = await page.evaluate(() => window.HansenWorldPlus.homeIsland.syncFromIslands().delta);
   await t.ok(resyncDelta === 0, `⑦ 家园岛二次同步严格零重复发币（delta=${resyncDelta}）`);
   /* 直接点击 Canvas 上 lighthouse (x=0.78, y=0.36 -> 逻辑坐标 275.1, 95.2) 解锁建筑 */
+  await page.locator('#hwpHomeCanvas').scrollIntoViewIfNeeded();
   const canvasBox = await page.locator('#hwpHomeCanvas').boundingBox();
   await page.mouse.click(canvasBox.x + canvasBox.width * (275.1 / 380), canvasBox.y + canvasBox.height * (95.2 / 230));
   const homeAfterClick = await page.evaluate(() => window.HansenWorldPlus.homeIsland.read());
@@ -281,11 +281,15 @@ try {
 
   /* 隐藏首次引导并设置真实昵称 */
   for (const [ph, phoneNum, nick] of [[host, '13700000001', '龙骑士房主'], [guest, '13700000002', '星海队友']]) {
+    await ph.page.keyboard.press('Escape').catch(() => {});
     await ph.eval((n) => {
       localStorage.setItem('hansen_onboarded', '1');
       localStorage.setItem('hansen_sb_profile_v1002', JSON.stringify({ name: n }));
-      const ob = document.getElementById('hsnOnboard');
-      if (ob && ob.parentNode) ob.parentNode.removeChild(ob);
+      document.querySelectorAll('[id^="__hsOnb"], #hsnOnboard').forEach(el => {
+        if (el && el.parentNode && el.id === '__hsOnb') el.parentNode.removeChild(el);
+      });
+      const ov = document.getElementById('__hsOnbOverlay') || document.querySelector('[role="dialog"][aria-modal="true"]');
+      if (ov && ov.parentNode && ov.id !== 'hsnWorldPlusModal' && ov.id !== 'hsnLabModal') ov.parentNode.removeChild(ov);
     }, nick);
     const lr = await H.loginPhone(ph, phoneNum);
     await t.ok(lr && lr.ok && lr.uid, `⑩ [${ph.name}] 真实 CloudBase 手机验证码登录成功`);

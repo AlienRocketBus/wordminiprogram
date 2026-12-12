@@ -1113,12 +1113,15 @@
       + '<div class="hlab-btn-row">'
       +   '<button type="button" class="hlab-btn sec" id="hlabSpkListen">🔊 听标准发音</button>'
       +   '<button type="button" class="hlab-btn good" id="hlabSpkStart">' + (SR ? '🎙️ 开始开口跟读' : (hasRec ? '🎙️ 录音跟读对比' : '🎙️ 我大声跟读了')) + '</button>'
+      +   (SR && hasRec ? '<button type="button" class="hlab-btn sec" id="hlabSpkRec">📼 录音自听</button>' : '')
       +   '<button type="button" class="hlab-btn sec" id="hlabSpkPlayMine" style="display:none">▶️ 听我的录音</button>'
       +   '<button type="button" class="hlab-btn sec" id="hlabSpkNext">换一词 →</button>'
       + '</div>'
       + '</div>';
     document.getElementById('hlabSpkListen').onclick = function () { speakText(item.en); illuminateSyllables(body); };
     document.getElementById('hlabSpkNext').onclick = function () { _speakIdx++; renderSpeakTab(); };
+    var recBtn = document.getElementById('hlabSpkRec');
+    if (recBtn) recBtn.onclick = function () { startMediaRecFallback(); };
     document.getElementById('hlabSpkPlayMine').onclick = function () {
       if (!_recordedUrl) return;
       try {
