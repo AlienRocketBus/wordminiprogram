@@ -130,6 +130,14 @@ try {
   /* 验证岛内活体宠物 + 备份覆盖 + Boss 3D 魔法阵与终极奥义 */
   const fr = page.frames().find(f => f.parentFrame() === page.mainFrame() && /island_animal\.html/.test(f.url()));
   await fr.waitForFunction(() => !!(window.Hansen3DStage && document.getElementById('hsnIslandPetCheer')), null, { timeout: 15000 });
+  /* 关掉首次进岛可能弹出的欢迎/签到模态框 */
+  await fr.evaluate(() => {
+    const b = document.querySelector('#alertModal.show .game-btn.gold, #alertModal.show button');
+    if (b) b.click();
+    const m = document.getElementById('alertModal');
+    if (m) m.classList.remove('show');
+  }).catch(() => {});
+  await page.waitForTimeout(200);
   await fr.click('#hsnIslandPetCheer');
   const islandCheck = await fr.evaluate(() => {
     const b = window.Hansen3DStage.getBond();

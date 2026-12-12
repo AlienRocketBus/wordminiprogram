@@ -200,10 +200,10 @@
       + '.h3d-holo-card.h3d-holo-active>.h3d-holo-foil{opacity:.92}\n'
       + 'html.h3d-off .h3d-holo-foil{display:none!important}\n'
 
-      /* 首页活体互动宠物坞 */
+      /* 首页活体互动宠物坞（严格禁用 backdrop-filter，保证 v858 滚动极致丝滑） */
       + '#hsnLivePetDock{position:relative;z-index:4;max-width:560px;margin:14px auto 4px;padding:12px 15px;border-radius:22px;'
-      + 'background:linear-gradient(135deg,rgba(15,23,42,.78),rgba(30,41,59,.72));border:1.5px solid rgba(255,255,255,.2);'
-      + 'box-shadow:0 14px 32px rgba(15,23,42,.26),inset 0 1px 0 rgba(255,255,255,.22);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);'
+      + 'background:linear-gradient(135deg,rgba(15,23,42,.90),rgba(30,41,59,.88));border:1.5px solid rgba(255,255,255,.22);'
+      + 'box-shadow:0 14px 32px rgba(15,23,42,.26),inset 0 1px 0 rgba(255,255,255,.22);'
       + 'display:flex;align-items:center;gap:12px;color:#f8fafc;text-align:left}\n'
       + '.h3d-pet-avatar-btn{position:relative;flex:none;width:62px;height:62px;border-radius:18px;border:2px solid rgba(251,191,36,.65);'
       + 'background:radial-gradient(circle at 50% 35%,rgba(56,189,248,.35),rgba(15,23,42,.85));cursor:pointer;padding:0;overflow:visible;'
