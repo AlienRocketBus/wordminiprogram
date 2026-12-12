@@ -351,8 +351,16 @@ try {
     const typeableIdx = words.map((w, i) => (H.typeable(w) ? i : -1)).filter((i) => i >= 0);
     const last = typeableIdx[typeableIdx.length - 1];
     let faultA = null;
-    /* 房主和客人一起打完前 N-1 词；房主拼最后一词时断网，直到交卷后点完「先离开」再恢复网络，100% 确定性覆测 pendingR + bgSettle 接管 */
-    const pB = playSolo(B, words);
+    let aDoneLeave = false;
+    /* 房主和客人一起打完前 N-1 词；客人在最后一词前稍等房主先断网交卷并点完「先离开」，
+       确保房主最后一词 100% 未被客人抢先写库，从而 100% 确定性触发 pendingR + bgSettle 接管 */
+    const pB = playSolo(B, words, {
+      before: async (r) => {
+        if (r !== last) return;
+        const w0 = Date.now();
+        while (!aDoneLeave && Date.now() - w0 < 45000) await sleep(100);
+      }
+    });
     const typedA = await playSolo(A, words, {
       before: async (r) => {
         if (r !== last) return;
@@ -367,6 +375,7 @@ try {
     await sleep(500);
     const docRightAfterLeave = H.roomDocs(emu).find((d) => d._id === rid);
     if (faultA) { faultA.remove(); faultA = null; }
+    aDoneLeave = true;
     await t.ok(pendBeforeLeave > 0 && docRightAfterLeave && docRightAfterLeave.endedBy !== 'leave',
       `⑦ 待定词未定（pending=${pendBeforeLeave}）时点「先离开」，房间未被误写 endedBy:'leave'（endedBy=${JSON.stringify(docRightAfterLeave && docRightAfterLeave.endedBy)}）`, () => explain());
 
