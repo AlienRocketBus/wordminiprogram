@@ -15769,35 +15769,35 @@ window.__hsnV1167CinemaAliveLoaded = true;
 /* ─── 1. Boss Archetype & Elemental Visual Profiles (All 62+ Bosses) ─── */
 var PROFILES = {
   // 20 Main-island Bosses + Star Empress (bespoke Hollywood Cinema + Living Rig)
-  '淘气小幽灵':   { arch:'float',    elem:'ghost',  c1:'125,211,252', c2:'196,181,253', c3:'224,242,254', sigil:'spirit',   style:'ribbons',  backR:118 },
-  '暗影忍者':     { arch:'agile',    elem:'shadow', c1:'168,85,247',  c2:'226,232,240', c3:'192,132,252', sigil:'moon',     style:'slashes',  backR:120 },
-  '百战兽人':     { arch:'titan',    elem:'fire',   c1:'249,115,22',  c2:'251,191,36',  c3:'239,68,68',   sigil:'totem',    style:'quake',    backR:122 },
-  '史前霸王龙':   { arch:'titan',    elem:'fire',   c1:'245,158,11',  c2:'254,240,138', c3:'239,68,68',   sigil:'primal',   style:'roar',     backR:124 },
-  '千年僵尸':     { arch:'eldritch', elem:'poison', c1:'74,222,128',  c2:'250,204,21',  c3:'163,230,53',  sigil:'seal',     style:'talismans',backR:122 },
-  '暗夜吸血鬼':   { arch:'agile',    elem:'blood',  c1:'239,68,68',   c2:'244,63,94',   c3:'254,205,211', sigil:'bloodmoon',style:'drain',    backR:124 },
-  '蒙面大魔王':   { arch:'agile',    elem:'shadow', c1:'168,85,247',  c2:'251,191,36',  c3:'233,213,255', sigil:'hexagram', style:'phantoms', backR:124 },
-  '地狱犬王':     { arch:'titan',    elem:'fire',   c1:'249,115,22',  c2:'239,68,68',   c3:'254,215,170', sigil:'inferno',  style:'streams',  backR:126 },
-  '黑森林巫婆':   { arch:'eldritch', elem:'poison', c1:'168,85,247',  c2:'132,204,22',  c3:'216,180,254', sigil:'hexagram', style:'cauldron', backR:124 },
-  '异次元巫师':   { arch:'float',    elem:'arcane', c1:'192,132,252', c2:'56,189,248',  c3:'251,191,36',  sigil:'astrolabe',style:'prism',    backR:126 },
-  '龙骑士统帅':   { arch:'agile',    elem:'fire',   c1:'251,146,60',  c2:'253,224,71',  c3:'239,68,68',   sigil:'dragon',   style:'lances',   backR:128 },
-  '暗黑灯神':     { arch:'float',    elem:'arcane', c1:'99,102,241',  c2:'52,211,153',  c3:'251,191,36',  sigil:'mandala',  style:'soul',     backR:126 },
-  '海底巨怪':     { arch:'eldritch', elem:'abyss',  c1:'34,211,238',  c2:'59,130,246',  c3:'165,243,252', sigil:'vortex',   style:'tidal',    backR:128 },
-  '寒冰女王':     { arch:'float',    elem:'ice',    c1:'56,189,248',  c2:'165,243,252', c3:'224,242,254', sigil:'crystal',  style:'frost',    backR:128 },
-  '烈焰魔神':     { arch:'titan',    elem:'fire',   c1:'249,115,22',  c2:'251,191,36',  c3:'239,68,68',   sigil:'inferno',  style:'meteor',   backR:130 },
-  '雷电之主':     { arch:'agile',    elem:'storm',  c1:'56,189,248',  c2:'250,204,21',  c3:'224,242,254', sigil:'coil',     style:'lightning',backR:130 },
-  '机械泰坦':     { arch:'titan',    elem:'storm',  c1:'239,68,68',   c2:'56,189,248',  c3:'254,202,202', sigil:'cyber',    style:'cyber',    backR:130 },
-  '外星霸主':     { arch:'agile',    elem:'poison', c1:'52,211,153',  c2:'34,211,238',  c3:'167,243,208', sigil:'warp',     style:'orbital',  backR:130 },
-  '混沌魔尊':     { arch:'titan',    elem:'shadow', c1:'168,85,247',  c2:'239,68,68',   c3:'233,213,255', sigil:'abyss',    style:'void',     backR:132 },
-  '上古太阳神':   { arch:'titan',    elem:'sun',    c1:'251,191,36',  c2:'254,240,138', c3:'249,115,22',  sigil:'sunwheel', style:'solar',    backR:134 },
-  '星海女帝·赛尔娅':{ arch:'float',  elem:'cosmic', c1:'192,132,252', c2:'56,189,248',  c3:'253,224,71',  sigil:'empress',  style:'rainbow',  backR:134 },
-  '星海女帝':     { arch:'float',    elem:'cosmic', c1:'192,132,252', c2:'56,189,248',  c3:'253,224,71',  sigil:'empress',  style:'rainbow',  backR:134 },
+  "淘气小幽灵":   { arch:'float',    elem:'ghost',  c1:'125,211,252', c2:'196,181,253', c3:'224,242,254', sigil:'spirit',   style:'ribbons',  backR:118 },
+  "暗影忍者":     { arch:'agile',    elem:'shadow', c1:'168,85,247',  c2:'226,232,240', c3:'192,132,252', sigil:'moon',     style:'slashes',  backR:120 },
+  "百战兽人":     { arch:'titan',    elem:'fire',   c1:'249,115,22',  c2:'251,191,36',  c3:'239,68,68',   sigil:'totem',    style:'quake',    backR:122 },
+  "史前霸王龙":   { arch:'titan',    elem:'fire',   c1:'245,158,11',  c2:'254,240,138', c3:'239,68,68',   sigil:'primal',   style:'roar',     backR:124 },
+  "千年僵尸":     { arch:'eldritch', elem:'poison', c1:'74,222,128',  c2:'250,204,21',  c3:'163,230,53',  sigil:'seal',     style:'talismans',backR:122 },
+  "暗夜吸血鬼":   { arch:'agile',    elem:'blood',  c1:'239,68,68',   c2:'244,63,94',   c3:'254,205,211', sigil:'bloodmoon',style:'drain',    backR:124 },
+  "蒙面大魔王":   { arch:'agile',    elem:'shadow', c1:'168,85,247',  c2:'251,191,36',  c3:'233,213,255', sigil:'hexagram', style:'phantoms', backR:124 },
+  "地狱犬王":     { arch:'titan',    elem:'fire',   c1:'249,115,22',  c2:'239,68,68',   c3:'254,215,170', sigil:'inferno',  style:'streams',  backR:126 },
+  "黑森林巫婆":   { arch:'eldritch', elem:'poison', c1:'168,85,247',  c2:'132,204,22',  c3:'216,180,254', sigil:'hexagram', style:'cauldron', backR:124 },
+  "异次元巫师":   { arch:'float',    elem:'arcane', c1:'192,132,252', c2:'56,189,248',  c3:'251,191,36',  sigil:'astrolabe',style:'prism',    backR:126 },
+  "龙骑士统帅":   { arch:'agile',    elem:'fire',   c1:'251,146,60',  c2:'253,224,71',  c3:'239,68,68',   sigil:'dragon',   style:'lances',   backR:128 },
+  "暗黑灯神":     { arch:'float',    elem:'arcane', c1:'99,102,241',  c2:'52,211,153',  c3:'251,191,36',  sigil:'mandala',  style:'soul',     backR:126 },
+  "海底巨怪":     { arch:'eldritch', elem:'abyss',  c1:'34,211,238',  c2:'59,130,246',  c3:'165,243,252', sigil:'vortex',   style:'tidal',    backR:128 },
+  "寒冰女王":     { arch:'float',    elem:'ice',    c1:'56,189,248',  c2:'165,243,252', c3:'224,242,254', sigil:'crystal',  style:'frost',    backR:128 },
+  "烈焰魔神":     { arch:'titan',    elem:'fire',   c1:'249,115,22',  c2:'251,191,36',  c3:'239,68,68',   sigil:'inferno',  style:'meteor',   backR:130 },
+  "雷电之主":     { arch:'agile',    elem:'storm',  c1:'56,189,248',  c2:'250,204,21',  c3:'224,242,254', sigil:'coil',     style:'lightning',backR:130 },
+  "机械泰坦":     { arch:'titan',    elem:'storm',  c1:'239,68,68',   c2:'56,189,248',  c3:'254,202,202', sigil:'cyber',    style:'cyber',    backR:130 },
+  "外星霸主":     { arch:'agile',    elem:'poison', c1:'52,211,153',  c2:'34,211,238',  c3:'167,243,208', sigil:'warp',     style:'orbital',  backR:130 },
+  "混沌魔尊":     { arch:'titan',    elem:'shadow', c1:'168,85,247',  c2:'239,68,68',   c3:'233,213,255', sigil:'abyss',    style:'void',     backR:132 },
+  "上古太阳神":   { arch:'titan',    elem:'sun',    c1:'251,191,36',  c2:'254,240,138', c3:'249,115,22',  sigil:'sunwheel', style:'solar',    backR:134 },
+  "星海女帝·赛尔娅":{ arch:'float',  elem:'cosmic', c1:'192,132,252', c2:'56,189,248',  c3:'253,224,71',  sigil:'empress',  style:'rainbow',  backR:134 },
+  "星海女帝":     { arch:'float',    elem:'cosmic', c1:'192,132,252', c2:'56,189,248',  c3:'253,224,71',  sigil:'empress',  style:'rainbow',  backR:134 },
 
   // 5 Season Guardians (Canvas VFX + Sigil + Living Rig)
-  '铸星者·原初匠人':     { arch:'titan',    elem:'sun',    c1:'251,191,36', c2:'249,115,22', c3:'254,243,199', sigil:'sunwheel', style:'solar',    backR:124, season:1 },
-  '统御天使·圣光之翼':   { arch:'float',    elem:'cosmic', c1:'253,224,71', c2:'255,255,255',c3:'186,230,253', sigil:'empress',  style:'solar',    backR:126, season:1 },
-  '无光之渊·暗噬君主':   { arch:'eldritch', elem:'shadow', c1:'147,51,234', c2:'192,132,252',c3:'239,68,68',   sigil:'abyss',    style:'void',     backR:124, season:1 },
-  '时之君主·克罗诺斯之影':{ arch:'eldritch',elem:'arcane', c1:'45,212,191', c2:'251,191,36', c3:'204,251,241', sigil:'astrolabe',style:'prism',    backR:126, season:1 },
-  '终末观测者·边界守夜人':{ arch:'float',   elem:'cosmic', c1:'56,189,248', c2:'248,113,113',c3:'224,242,254', sigil:'astrolabe',style:'cyber',    backR:126, season:1 }
+  "铸星者·原初匠人":     { arch:'titan',    elem:'sun',    c1:'251,191,36', c2:'249,115,22', c3:'254,243,199', sigil:'sunwheel', style:'solar',    backR:124, season:1 },
+  "统御天使·圣光之翼":   { arch:'float',    elem:'cosmic', c1:'253,224,71', c2:'255,255,255',c3:'186,230,253', sigil:'empress',  style:'solar',    backR:126, season:1 },
+  "无光之渊·暗噬君主":   { arch:'eldritch', elem:'shadow', c1:'147,51,234', c2:'192,132,252',c3:'239,68,68',   sigil:'abyss',    style:'void',     backR:124, season:1 },
+  "时之君主·克罗诺斯之影":{ arch:'eldritch',elem:'arcane', c1:'45,212,191', c2:'251,191,36', c3:'204,251,241', sigil:'astrolabe',style:'prism',    backR:126, season:1 },
+  "终末观测者·边界守夜人":{ arch:'float',   elem:'cosmic', c1:'56,189,248', c2:'248,113,113',c3:'224,242,254', sigil:'astrolabe',style:'cyber',    backR:126, season:1 }
 };
 
 function profileOf(name){
@@ -16416,7 +16416,7 @@ var HansenBossCinema = (function(){
       var barEl = document.querySelector('.hero-hp-bar');
       var hr = barEl ? barEl.getBoundingClientRect() : hsEl.getBoundingClientRect();
 
-      var bx = br.left + br.width * 0.5, by = br.top + br.height * 0.5;
+      var bx = br.left + br.width / 2, by = br.top + br.height * 0.5;
       var hx = bx, hy = hr.top + hr.height * 0.5, clipY = hr.bottom + 16;
       var sp = (fx && fx.sp) || 1, sz = (fx && fx.sz) || 1, fxi = (fx && fx.fxi) || 1;
       var dealMs = (fx && fx.dealDelay) ? (fx._dealDelayScaled ? fx.dealDelay : Math.round(fx.dealDelay / sp)) : 2200;
@@ -16702,12 +16702,12 @@ window.HansenBossCinema = HansenBossCinema;
       if(ov && ov.sp) ovSp = ov.sp;
     }catch(e2){}
     var DELAYS = {
-      '淘气小幽灵':2100,'暗影忍者':1750,'百战兽人':2300,'史前霸王龙':2250,'千年僵尸':3100,
-      '暗夜吸血鬼':1650,'蒙面大魔王':2500,'地狱犬王':2100,'黑森林巫婆':2050,'异次元巫师':2750,
-      '龙骑士统帅':2550,'暗黑灯神':3650,'海底巨怪':4200,'寒冰女王':4050,'烈焰魔神':3350,
-      '雷电之主':3450,'机械泰坦':4650,'外星霸主':4100,'混沌魔尊':5050,'上古太阳神':4750,
-      '星海女帝·赛尔娅':5900,'星海女帝':5900,'铸星者·原初匠人':2550,'统御天使·圣光之翼':2500,
-      '无光之渊·暗噬君主':2650,'时之君主·克罗诺斯之影':2450,'终末观测者·边界守夜人':2500
+      "淘气小幽灵":2100,"暗影忍者":1750,"百战兽人":2300,"史前霸王龙":2250,"千年僵尸":3100,
+      "暗夜吸血鬼":1650,"蒙面大魔王":2500,"地狱犬王":2100,"黑森林巫婆":2050,"异次元巫师":2750,
+      "龙骑士统帅":2550,"暗黑灯神":3650,"海底巨怪":4200,"寒冰女王":4050,"烈焰魔神":3350,
+      "雷电之主":3450,"机械泰坦":4650,"外星霸主":4100,"混沌魔尊":5050,"上古太阳神":4750,
+      "星海女帝·赛尔娅":5900,"星海女帝":5900,"铸星者·原初匠人":2550,"统御天使·圣光之翼":2500,
+      "无光之渊·暗噬君主":2650,"时之君主·克罗诺斯之影":2450,"终末观测者·边界守夜人":2500
     };
     var estDelay = Math.round((DELAYS[name] || 2400) / ovSp);
     HansenBossCinema.markAttackStart(estDelay);
