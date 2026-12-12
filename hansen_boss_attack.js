@@ -16523,36 +16523,48 @@ var HansenBossCinema = (function(){
           ctx.globalCompositeOperation = 'lighter';
 
           var flightEnd = climaxAt >= 0 ? climaxAt : Math.max(920, dealMs - 100);
-          if(!isLand && t > 200 && t < flightEnd){
-            var fp = Math.min(1, (t - 200) / Math.max(400, flightEnd - 200));
+          if(!isLand && t > 180 && t < flightEnd){
+            var fp = Math.min(1, (t - 180) / Math.max(400, flightEnd - 180));
+            // Universal smooth volumetric twin energy ribbons flowing from Boss to Hero on every frame
+            var nRibbon = (prof.style === 'rainbow') ? 4 : 3;
+            for(var si = 0; si < nRibbon; si++){
+              var phase = t * 0.0042 + si * (6.2832 / nRibbon);
+              var sx = bx + Math.sin(phase) * (54 + si * 10);
+              var cy1 = by + (hy - by) * (0.38 + si * 0.08);
+              var cx1 = hx + Math.cos(phase * 1.25) * (62 + si * 12);
+              var colS = prof.style === 'rainbow' ? RB7[(si + Math.floor(t / 130)) % 7] : (si === 0 ? prof.c1 : (si === 1 ? prof.c2 : prof.c3));
+              var lg = ctx.createLinearGradient(sx, by, hx, hy);
+              lg.addColorStop(0, 'rgba(' + colS + ',0)');
+              lg.addColorStop(0.45, 'rgba(' + colS + ',0.62)');
+              lg.addColorStop(0.85, 'rgba(' + colS + ',0.38)');
+              lg.addColorStop(1, 'rgba(255,255,255,0.28)');
+              ctx.strokeStyle = lg; ctx.lineWidth = (si === 0 ? 3.4 : 2.4);
+              ctx.beginPath(); ctx.moveTo(sx, by); ctx.quadraticCurveTo(cx1, cy1, hx, hy); ctx.stroke();
+            }
+            // Bespoke signature layer per Boss style (continuous, zero random blank frames)
             if(prof.style === 'lightning' || prof.style === 'cyber' || prof.style === 'void'){
-              if(Math.random() < 0.45){
-                drawLightning(ctx, bx + (Math.random() - 0.5) * 70, by + 20, hx + (Math.random() - 0.5) * 60, hy, prof.c1, 1.5, 22, t * 0.02);
+              var lx = bx + Math.sin(t * 0.011) * 44;
+              var tx = hx + Math.cos(t * 0.009) * 36;
+              drawLightning(ctx, lx, by + 16, tx, hy, prof.c1, 1.8, 24, t * 0.018);
+              if(prof.style === 'void' || prof.style === 'cyber'){
+                ctx.strokeStyle = 'rgba(' + prof.c2 + ',0.55)'; ctx.lineWidth = 2.2;
+                ctx.beginPath(); ctx.ellipse(hx, hy - 18, 48 + fp * 26, 18 + fp * 10, Math.sin(t * 0.005) * 0.2, 0, 6.2832); ctx.stroke();
               }
             } else if(prof.style === 'slashes'){
-              var sa = (t * 0.006) % 6.2832;
-              ctx.strokeStyle = 'rgba(' + prof.c1 + ',0.62)'; ctx.lineWidth = 3.4;
-              ctx.beginPath(); ctx.arc(hx, hy - 25, 58 + fp * 22, sa, sa + 1.45); ctx.stroke();
-            } else if(prof.style === 'solar' || prof.style === 'rainbow' || prof.style === 'orbital'){
-              var nStr = prof.style === 'rainbow' ? 4 : 3;
-              for(var si = 0; si < nStr; si++){
-                var phase = t * 0.004 + si * 2.1;
-                var sx = bx + Math.sin(phase) * 58, cy1 = by + (hy - by) * 0.45, cx1 = hx + Math.cos(phase * 1.3) * 64;
-                var colS = prof.style === 'rainbow' ? RB7[(si + Math.floor(t / 140)) % 7] : (si === 0 ? prof.c1 : prof.c2);
-                var lg = ctx.createLinearGradient(sx, by, hx, hy);
-                lg.addColorStop(0, 'rgba(' + colS + ',0)'); lg.addColorStop(0.5, 'rgba(' + colS + ',0.55)'); lg.addColorStop(1, 'rgba(255,255,255,0.24)');
-                ctx.strokeStyle = lg; ctx.lineWidth = 2.8;
-                ctx.beginPath(); ctx.moveTo(sx, by); ctx.quadraticCurveTo(cx1, cy1, hx, hy); ctx.stroke();
-              }
+              var sa = (t * 0.007) % 6.2832;
+              ctx.strokeStyle = 'rgba(' + prof.c1 + ',0.72)'; ctx.lineWidth = 3.8;
+              ctx.beginPath(); ctx.arc(hx, hy - 25, 58 + fp * 22, sa, sa + 1.55); ctx.stroke();
+              ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = 1.6;
+              ctx.beginPath(); ctx.arc(hx, hy - 25, 58 + fp * 22, sa + 0.15, sa + 1.35); ctx.stroke();
             }
-            if(Math.random() < 0.58){
+            if(Math.random() < 0.72){
               var colM = prof.style === 'rainbow' ? RB7[Math.floor(Math.random() * 7)] : (Math.random() < 0.5 ? prof.c1 : prof.c2);
               var startX = bx + (Math.random() - 0.5) * 90, startY = by + (Math.random() - 0.5) * 60;
               sparks.push({
                 x: startX, y: startY,
                 vx: (hx - startX) * 0.025 + (Math.random() - 0.5) * 2.4,
                 vy: (hy - startY) * 0.025 + (Math.random() - 0.5) * 1.6,
-                col: colM, sz: 1.8 + Math.random() * 2.6, life: 0, max: 380 + Math.random() * 260, grav: 0.01
+                col: colM, sz: 2.0 + Math.random() * 2.8, life: 0, max: 380 + Math.random() * 260, grav: 0.01
               });
             }
           }
@@ -16632,6 +16644,24 @@ window.HansenBossCinema = HansenBossCinema;
   if(typeof origAttack !== 'function' || origAttack.__hsnV1167Wrapped) return;
   var origCancel = origAttack.cancel;
   var activeHitListeners = [];
+  var layerMuted = false;
+
+  // Guard the two dedicated FX container instances against late orphan timers
+  // firing after HansenBossAttack.cancel() or while hansen_bossfx_on === '0'
+  function sealLayer(el){
+    if(!el || el.__hsnSealAppend) return;
+    var origAppend = el.appendChild;
+    el.appendChild = function(node){
+      if(layerMuted) return node;
+      return origAppend.call(this, node);
+    };
+    el.__hsnSealAppend = true;
+  }
+  function sealLayers(){
+    try{ sealLayer(window.__hansenFxLayer); }catch(e){}
+    try{ sealLayer(window.__hansenFxLayerBack); }catch(e){}
+  }
+  sealLayers();
 
   function ensureHeroHitHook(){
     var origHeroHit = window.HansenHeroHit;
@@ -16651,12 +16681,17 @@ window.HansenBossCinema = HansenBossCinema;
   }
 
   var wrapped = function(boss, dmg, newHP, maxHP){
+    sealLayers();
     var fxOn = true;
     try{ if(localStorage.getItem('hansen_bossfx_on') === '0') fxOn = false; }catch(e){}
     if(!fxOn){
+      layerMuted = true;
       HansenBossCinema.cancelAll();
+      try{ if(window.__hansenFxLayer) window.__hansenFxLayer.innerHTML = ''; }catch(e){}
+      try{ if(window.__hansenFxLayerBack) window.__hansenFxLayerBack.innerHTML = ''; }catch(e){}
       return origAttack.apply(this, arguments);
     }
+    layerMuted = false;
     var name = (boss && boss.name) ? boss.name : '';
     try{ HansenBossAlive.onCast(name); }catch(e){}
     ensureHeroHitHook();
@@ -16697,6 +16732,8 @@ window.HansenBossCinema = HansenBossCinema;
 
   wrapped.__hsnV1167Wrapped = true;
   wrapped.cancel = function(){
+    sealLayers();
+    layerMuted = true;
     activeHitListeners.length = 0;
     try{ HansenBossCinema.cancelAll(); }catch(e){}
     if(typeof origCancel === 'function') return origCancel.apply(this, arguments);
