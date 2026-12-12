@@ -21,6 +21,13 @@
   var _srsMem = null;
   var _srsDirty = false;
   var _saveTimer = 0;
+  var _sylTimers = [];
+  var _activeStream = null;
+  var _activeRecorder = null;
+  var _recordedUrl = '';
+  var _backUnsub = null;
+  var _lastFocusEl = null;
+  var _storyTplIdx = 0;
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (m) {
@@ -87,6 +94,7 @@
   var SUFFIXES = [
     ['tion', '-tion 常见名词后缀（读 /ʃən/）'],
     ['sion', '-sion 常见名词后缀'],
+    ['ture', '-ture 常发 /tʃə/（如 adventure / picture）'],
     ['ment', '-ment 表示状态或结果'],
     ['ness', '-ness 构成抽象名词'],
     ['ful', '-ful 表示“充满…的”'],
@@ -117,6 +125,74 @@
     ['er', 'er 常发 /ə/ 或 /ɜː/']
   ];
 
+  /* 词典级高频易错词音节校准表（优先保证中小学核心词 100% 符合词典音节切分） */
+  var SYL_DICT = {
+    elephant: ['el', 'e', 'phant'],
+    watermelon: ['wa', 'ter', 'mel', 'on'],
+    adventure: ['ad', 'ven', 'ture'],
+    beautiful: ['beau', 'ti', 'ful'],
+    strawberry: ['straw', 'ber', 'ry'],
+    butterfly: ['but', 'ter', 'fly'],
+    wonderful: ['won', 'der', 'ful'],
+    rainbow: ['rain', 'bow'],
+    apple: ['ap', 'ple'],
+    table: ['ta', 'ble'],
+    purple: ['pur', 'ple'],
+    little: ['lit', 'tle'],
+    bottle: ['bot', 'tle'],
+    circle: ['cir', 'cle'],
+    middle: ['mid', 'dle'],
+    people: ['peo', 'ple'],
+    uncle: ['un', 'cle'],
+    noodle: ['noo', 'dle'],
+    bicycle: ['bi', 'cy', 'cle'],
+    chocolate: ['choc', 'o', 'late'],
+    vegetable: ['veg', 'e', 'ta', 'ble'],
+    favorite: ['fa', 'vo', 'rite'],
+    favourite: ['fa', 'vou', 'rite'],
+    family: ['fam', 'i', 'ly'],
+    animal: ['an', 'i', 'mal'],
+    library: ['li', 'brar', 'y'],
+    umbrella: ['um', 'brel', 'la'],
+    banana: ['ba', 'na', 'na'],
+    tomato: ['to', 'ma', 'to'],
+    potato: ['po', 'ta', 'to'],
+    kangaroo: ['kan', 'ga', 'roo'],
+    dinosaur: ['di', 'no', 'saur'],
+    crocodile: ['croc', 'o', 'dile'],
+    astronaut: ['as', 'tro', 'naut'],
+    universe: ['u', 'ni', 'verse'],
+    together: ['to', 'geth', 'er'],
+    tomorrow: ['to', 'mor', 'row'],
+    yesterday: ['yes', 'ter', 'day'],
+    remember: ['re', 'mem', 'ber'],
+    different: ['dif', 'fer', 'ent'],
+    important: ['im', 'por', 'tant'],
+    delicious: ['de', 'li', 'cious'],
+    dangerous: ['dan', 'ger', 'ous'],
+    playground: ['play', 'ground'],
+    classroom: ['class', 'room'],
+    homework: ['home', 'work'],
+    breakfast: ['break', 'fast'],
+    computer: ['com', 'pu', 'ter'],
+    hospital: ['hos', 'pi', 'tal'],
+    mountain: ['moun', 'tain'],
+    exercise: ['ex', 'er', 'cise'],
+    calendar: ['cal', 'en', 'dar'],
+    saturday: ['sat', 'ur', 'day'],
+    wednesday: ['wednes', 'day'],
+    february: ['feb', 'ru', 'ar', 'y']
+  };
+
+  function preserveCaseSplit(orig, parts) {
+    var pos = 0;
+    return parts.map(function (p) {
+      var seg = orig.slice(pos, pos + p.length);
+      pos += p.length;
+      return seg || p;
+    });
+  }
+
   function splitSyllables(word) {
     var clean = String(word || '').trim();
     if (!clean) return [];
@@ -126,47 +202,63 @@
       }, []);
     }
     var low = clean.toLowerCase().replace(/[^a-z]/g, '');
+    if (SYL_DICT[low] && low.length === clean.length) {
+      return preserveCaseSplit(clean, SYL_DICT[low]);
+    }
     if (low.length <= 4) return [clean];
+    /* 优先切分尾缀 -le（辅音+le，如 can-dle / tur-tle / puz-zle） */
+    var tailParts = [];
+    var workClean = clean;
+    var workLow = low;
+    if (workLow.length >= 5 && /[^aeiouy]le$/.test(workLow) && !/[aeiouy]ckle$/.test(workLow)) {
+      tailParts.unshift(workClean.slice(-3));
+      workClean = workClean.slice(0, -3);
+      workLow = workLow.slice(0, -3);
+    } else if (workLow.length >= 6 && /(?:tion|sion|ture|ment|ness|less|able|ful)$/.test(workLow)) {
+      var sfM = /(tion|sion|ture|ment|ness|less|able|ful)$/.exec(workLow);
+      if (sfM && workLow.length - sfM[1].length >= 2 && /[aeiouy]/.test(workLow.slice(0, -sfM[1].length))) {
+        tailParts.unshift(workClean.slice(-sfM[1].length));
+        workClean = workClean.slice(0, -sfM[1].length);
+        workLow = workLow.slice(0, -sfM[1].length);
+      }
+    }
     /* 保留常见元音组合与辅音连缀，按元音核切分音节 */
     var out = [];
     var cur = '';
-    var vowels = 'aeiouy';
     var clusters = /^(?:ch|sh|th|ph|wh|ck|tr|dr|br|cr|fr|gr|pr|bl|cl|fl|gl|pl|sl|sp|st|sk|sm|sn|sw|qu|ng|nk)/;
     var vowelTeams = /^(?:ai|ay|ea|ee|ei|ey|ie|oa|oe|oi|oy|oo|ou|ow|ue|ui|au|aw)/;
     var i = 0;
-    while (i < low.length) {
-      var rest = low.slice(i);
+    while (i < workLow.length) {
+      var rest = workLow.slice(i);
       var vt = vowelTeams.exec(rest);
       if (vt) {
-        cur += clean.slice(i, i + vt[0].length);
+        cur += workClean.slice(i, i + vt[0].length);
         i += vt[0].length;
       } else {
-        cur += clean[i];
+        cur += workClean[i];
         i++;
       }
       /* 若当前段已包含元音，并且后面还有元音核（排除末尾静音 e） */
       var hasV = /[aeiouy]/i.test(cur);
-      var rem = low.slice(i);
+      var rem = workLow.slice(i);
       var remHasRealVowel = /[aeiouy]/.test(rem) && !(rem.length === 1 && rem === 'e') && !(rem.length === 2 && rem === 'es');
       if (hasV && remHasRealVowel) {
-        /* 找后续连续辅音长度 */
         var cMatch = /^[^aeiouy]+/.exec(rem);
         if (cMatch) {
           var cons = cMatch[0];
           if (cons.length === 1) {
-            /* V-CV：辅音归下一音节 */
-            if (cur.length >= 2) { out.push(cur); cur = ''; }
+            /* 允许首音节单字母元音切分（如 a·bout / o·pen / i·dea），但确保首段含元音 */
+            if (cur.length >= 2 || (out.length === 0 && /^[aeiou]$/i.test(cur))) { out.push(cur); cur = ''; }
           } else if (cons.length === 2) {
             if (clusters.test(cons)) {
-              if (cur.length >= 2) { out.push(cur); cur = ''; }
+              if (cur.length >= 2 || (out.length === 0 && /^[aeiou]$/i.test(cur))) { out.push(cur); cur = ''; }
             } else {
-              cur += clean[i]; i++;
+              cur += workClean[i]; i++;
               out.push(cur); cur = '';
             }
           } else {
-            /* 3+ 辅音：保留尾部连缀到下一音节 */
             var take = clusters.test(cons.slice(-2)) ? cons.length - 2 : cons.length - 1;
-            cur += clean.slice(i, i + take);
+            cur += workClean.slice(i, i + take);
             i += take;
             out.push(cur); cur = '';
           }
@@ -177,7 +269,8 @@
       if (out.length && cur.length === 1 && !/[aeiouy]/i.test(cur)) out[out.length - 1] += cur;
       else out.push(cur);
     }
-    return out.length ? out : [clean];
+    var combined = out.concat(tailParts);
+    return combined.length ? combined : [clean];
   }
 
   function analyzePhonics(word) {
@@ -457,35 +550,265 @@
     return Math.max(0, Math.round((1 - dist / Math.max(m, n)) * 100));
   }
 
-  /* ── 4. 词串冒险微故事生成器 ── */
-  function buildStory(words) {
-    var list = (words || []).slice(0, 5);
-    while (list.length < 4) {
-      list.push({ en: 'adventure', cn: '冒险' });
+  function clearSylTimers() {
+    while (_sylTimers.length) clearTimeout(_sylTimers.pop());
+  }
+
+  function illuminateSyllables(scopeEl) {
+    clearSylTimers();
+    if (!scopeEl) return;
+    var chips = scopeEl.querySelectorAll('.hlab-syl');
+    for (var i = 0; i < chips.length; i++) chips[i].classList.remove('lit');
+    for (var j = 0; j < chips.length; j++) {
+      (function (chip, idx) {
+        _sylTimers.push(setTimeout(function () {
+          for (var k = 0; k < chips.length; k++) chips[k].classList.toggle('lit', k === idx);
+        }, idx * 260));
+      })(chips[j], j);
     }
-    var w0 = list[0], w1 = list[1], w2 = list[2], w3 = list[3];
-    return {
-      title: '🚀 星海单词微剧场',
-      words: list.slice(0, 4),
-      sentences: [
-        {
-          parts: ['Today I met a magical ', ' on Star Island!'],
-          answer: w0.en,
-          cn: '今天我在星海岛上遇到了一只神奇的「' + (w0.cn || w0.en) + '」！'
-        },
-        {
-          parts: ['It carried a bright ', ' and smiled near the ', '.'],
-          answer: w1.en,
-          extra: w2.en,
-          cn: '它带着闪闪发光的「' + (w1.cn || w1.en) + '」，在「' + (w2.cn || w2.en) + '」旁边冲我微笑。'
-        },
-        {
-          parts: ['Together we shouted "', '!" and unlocked the treasure chest!'],
-          answer: w3.en,
-          cn: '我们一起大喊「' + (w3.cn || w3.en) + '！」，成功打开了单词宝箱！'
+    _sylTimers.push(setTimeout(function () {
+      for (var m = 0; m < chips.length; m++) chips[m].classList.remove('lit');
+    }, chips.length * 260 + 360));
+  }
+
+  function stopRecording() {
+    try {
+      if (_activeRecorder && _activeRecorder.state && _activeRecorder.state !== 'inactive') _activeRecorder.stop();
+    } catch (e) {}
+    _activeRecorder = null;
+    try {
+      if (_activeStream && typeof _activeStream.getTracks === 'function') {
+        _activeStream.getTracks().forEach(function (tr) { try { tr.stop(); } catch (e) {} });
+      }
+    } catch (e) {}
+    _activeStream = null;
+  }
+
+  function clearRecordedUrl() {
+    if (_recordedUrl) {
+      try { if (window.URL && URL.revokeObjectURL) URL.revokeObjectURL(_recordedUrl); } catch (e) {}
+      _recordedUrl = '';
+    }
+  }
+
+  /* 从全部 27 座岛的已学词与错题本按需同步进 FSRS 雷达（仅打开记忆雷达时调用，零启动/空闲开销） */
+  var ISLAND_SAVE_TO_VOCAB = {
+    wordIslandAnimal: 'animal', wordIslandFood: 'food', wordIslandSports: 'sports',
+    wordIslandPeople: 'job', wordIslandColorNum: 'color', wordIslandNature: 'nature',
+    wordIslandVerbs: 'action', wordIslandTransport: 'traffic', wordIslandBody: 'body',
+    wordIslandCity: 'city', wordIslandClothes: 'clothes', wordIslandHouse: 'home',
+    wordIslandFamily: 'family', wordIslandSchool: 'school', wordIslandTime: 'time',
+    wordIslandAdj: 'adjective', wordIslandMisc: 'treasure', wordIslandPronouns: 'question',
+    wordIslandSeason: 'season'
+  };
+
+  var ID_TO_SAVE_KEY = {
+    action: 'wordIslandVerbs', adjective: 'wordIslandAdj', animal: 'wordIslandAnimal',
+    body: 'wordIslandBody', city: 'wordIslandCity', clothes: 'wordIslandClothes',
+    color: 'wordIslandColorNum', family: 'wordIslandFamily', food: 'wordIslandFood',
+    home: 'wordIslandHouse', job: 'wordIslandPeople', nature: 'wordIslandNature',
+    question: 'wordIslandPronouns', school: 'wordIslandSchool', sports: 'wordIslandSports',
+    time: 'wordIslandTime', traffic: 'wordIslandTransport', treasure: 'wordIslandMisc',
+    season: 'wordIslandSeason'
+  };
+
+  function bootstrapFromIslands() {
+    var map = loadSrs();
+    var now = Date.now();
+    var imported = 0;
+    var vocabAll = (window.HANSEN_VOCAB_ALL && typeof window.HANSEN_VOCAB_ALL === 'object') ? window.HANSEN_VOCAB_ALL : {};
+
+    function vocabListOf(idOrKey) {
+      var sk = ID_TO_SAVE_KEY[idOrKey] || idOrKey;
+      if (window.__hsnSaveKey === sk && Array.isArray(window.allW) && window.allW.length) return window.allW;
+      if (Array.isArray(vocabAll[sk])) return vocabAll[sk];
+      if (Array.isArray(vocabAll[idOrKey])) return vocabAll[idOrKey];
+      return null;
+    }
+
+    function seedWord(w, islandKey, isWrong, wrongCnt) {
+      if (!w || !w.en) return;
+      var k = String(w.en).trim().toLowerCase();
+      if (!k || k.length > 48 || /[<>]/.test(k)) return;
+      var cur = map[k];
+      if (!cur) {
+        map[k] = isWrong
+          ? { en: String(w.en).trim(), cn: String(w.cn || ''), pn: String(w.pn || ''), island: islandKey || '', s: 0.4, d: 6.2, reps: 0, lapses: Math.max(1, wrongCnt || 1), lastAt: now - 3600000, dueAt: now - 60000 }
+          : { en: String(w.en).trim(), cn: String(w.cn || ''), pn: String(w.pn || ''), island: islandKey || '', s: 2.5, d: 4.8, reps: 1, lapses: 0, lastAt: now - Math.round(DAY_MS * 0.5), dueAt: now + Math.round(DAY_MS * 2.0) };
+        imported++;
+      } else if (isWrong && cur.lapses === 0 && cur.reps <= 1) {
+        cur.lapses = Math.max(1, wrongCnt || 1);
+        cur.s = Math.min(cur.s || 0.5, 0.45);
+        cur.dueAt = Math.min(cur.dueAt || now, now - 60000);
+        imported++;
+      }
+    }
+
+    /* 1. 优先复用权威进度账本内存缓存 HansenCanonical.readRO()（严禁绕过缓存直接解析原文） */
+    try {
+      var cp = (window.HansenCanonical && typeof window.HansenCanonical.readRO === 'function')
+        ? window.HansenCanonical.readRO() : null;
+      if (cp && cp.islands && typeof cp.islands === 'object') {
+        Object.keys(cp.islands).forEach(function (id) {
+          var rec = cp.islands[id];
+          var list = vocabListOf(id);
+          if (!rec || !list) return;
+          if (rec.wrongs && typeof rec.wrongs === 'object') {
+            Object.keys(rec.wrongs).forEach(function (ix) {
+              var cnt = Number(rec.wrongs[ix]) || 0;
+              if (cnt > 0 && list[Number(ix)]) seedWord(list[Number(ix)], id, true, cnt);
+            });
+          }
+          if (Array.isArray(rec.learned)) {
+            for (var i = 0; i < rec.learned.length; i++) {
+              var w = list[Number(rec.learned[i])];
+              if (w) seedWord(w, id, false, 0);
+            }
+          }
+        });
+      }
+    } catch (e) {}
+
+    /* 2. 扫描传统 wordIsland* 与当前岛的 window.allW（HANSEN_VOCAB_ALL 以 wordIsland* 为主键） */
+    try {
+      Object.keys(ISLAND_SAVE_TO_VOCAB).forEach(function (sk) {
+        var raw = localStorage.getItem(sk);
+        if (!raw) return;
+        var o = JSON.parse(raw);
+        if (!o || typeof o !== 'object') return;
+        var vid = ISLAND_SAVE_TO_VOCAB[sk];
+        var list = vocabListOf(sk);
+        if (!list) return;
+        if (o.wrongs && typeof o.wrongs === 'object') {
+          Object.keys(o.wrongs).forEach(function (ix) {
+            var cnt = Number(o.wrongs[ix]) || 0;
+            if (cnt > 0 && list[Number(ix)]) seedWord(list[Number(ix)], vid, true, cnt);
+          });
         }
-      ]
-    };
+        if (Array.isArray(o.learned)) {
+          for (var j = 0; j < o.learned.length; j++) {
+            var w2 = list[Number(o.learned[j])];
+            if (w2) seedWord(w2, vid, false, 0);
+          }
+        }
+      });
+      /* 当前岛若是 land1~8，也直接从当前岛存档与 allW 导入 */
+      if (window.__hsnSaveKey && /^wordIslandLand[1-8]$/.test(window.__hsnSaveKey) && Array.isArray(window.allW)) {
+        var lo = JSON.parse(localStorage.getItem(window.__hsnSaveKey) || 'null');
+        if (lo && typeof lo === 'object') {
+          if (lo.wrongs && typeof lo.wrongs === 'object') {
+            Object.keys(lo.wrongs).forEach(function (ix) {
+              var cnt = Number(lo.wrongs[ix]) || 0;
+              if (cnt > 0 && window.allW[Number(ix)]) seedWord(window.allW[Number(ix)], window.__hsnSaveKey, true, cnt);
+            });
+          }
+          if (Array.isArray(lo.learned)) {
+            for (var li = 0; li < lo.learned.length; li++) {
+              if (window.allW[Number(lo.learned[li])]) seedWord(window.allW[Number(lo.learned[li])], window.__hsnSaveKey, false, 0);
+            }
+          }
+        }
+      }
+    } catch (e) {}
+
+    if (imported > 0) {
+      _srsDirty = true;
+      flushSrs();
+    }
+    return { imported: imported, total: Object.keys(map).length };
+  }
+
+  /* ── 4. 词串冒险微故事生成器（5 套奇幻轮换模板 + 乱序词库防按序盲点） ── */
+  var STORY_TEMPLATES = [
+    function (w0, w1, w2, w3) {
+      return {
+        id: 'star',
+        title: '🚀 星海单词微剧场',
+        words: [w0, w1, w2, w3],
+        sentences: [
+          { parts: ['Today I met a magical ', ' on Star Island!'], answer: w0.en, cn: '今天我在星海岛上遇到了一只神奇的「' + (w0.cn || w0.en) + '」！' },
+          { parts: ['It carried a bright ', ' and smiled near the ', '.'], answer: w1.en, extra: w2.en, cn: '它带着闪闪发光的「' + (w1.cn || w1.en) + '」，在「' + (w2.cn || w2.en) + '」旁边冲我微笑。' },
+          { parts: ['Together we shouted "', '!" and unlocked the treasure chest!'], answer: w3.en, cn: '我们一起大喊「' + (w3.cn || w3.en) + '！」，成功打开了单词宝箱！' }
+        ]
+      };
+    },
+    function (w0, w1, w2, w3) {
+      return {
+        id: 'forest',
+        title: '🌲 魔法森林野餐记',
+        words: [w0, w1, w2, w3],
+        sentences: [
+          { parts: ['In the sunny forest, our pet found a glowing ', '.'], answer: w0.en, cn: '在阳光灿烂的森林里，我们的宠物发现了发光的「' + (w0.cn || w0.en) + '」。' },
+          { parts: ['We shared a sweet ', ' under the old ', ' tree.'], answer: w1.en, extra: w2.en, cn: '我们在古老的「' + (w2.cn || w2.en) + '」树下分享了「' + (w1.cn || w1.en) + '」。' },
+          { parts: ['A friendly owl sang about "', '" until sunset!'], answer: w3.en, cn: '一只友善的猫头鹰一直唱着关于「' + (w3.cn || w3.en) + '」的歌直到日落！' }
+        ]
+      };
+    },
+    function (w0, w1, w2, w3) {
+      return {
+        id: 'castle',
+        title: '🏰 神秘古堡解谜夜',
+        words: [w0, w1, w2, w3],
+        sentences: [
+          { parts: ['The crystal gate opened when I whispered "', '".'], answer: w0.en, cn: '当我轻声说出「' + (w0.cn || w0.en) + '」时，水晶大门缓缓打开。' },
+          { parts: ['Inside the hall stood a golden ', ' holding a secret ', '.'], answer: w1.en, extra: w2.en, cn: '大厅里立着金色的「' + (w1.cn || w1.en) + '」，手里拿着神秘的「' + (w2.cn || w2.en) + '」。' },
+          { parts: ['With courage and "', '", we solved the final puzzle!'], answer: w3.en, cn: '凭着勇气和「' + (w3.cn || w3.en) + '」，我们解开了最终谜题！' }
+        ]
+      };
+    },
+    function (w0, w1, w2, w3) {
+      return {
+        id: 'ocean',
+        title: '🌊 深海潜艇奇遇记',
+        words: [w0, w1, w2, w3],
+        sentences: [
+          { parts: ['Our silver submarine dived past a dancing ', '.'], answer: w0.en, cn: '我们的银色潜艇潜入深海，掠过正在起舞的「' + (w0.cn || w0.en) + '」。' },
+          { parts: ['Through the window we spotted a ', ' shining beside the ', '.'], answer: w1.en, extra: w2.en, cn: '透过舷窗，我们看到「' + (w1.cn || w1.en) + '」在「' + (w2.cn || w2.en) + '」旁闪耀。' },
+          { parts: ['Captain Pet cheered "', '!" as bubbles rose to the sky!'], answer: w3.en, cn: '宠物船长欢呼「' + (w3.cn || w3.en) + '！」，无数气泡升向海面！' }
+        ]
+      };
+    },
+    function (w0, w1, w2, w3) {
+      return {
+        id: 'carnival',
+        title: '🎪 奇幻科学嘉年华',
+        words: [w0, w1, w2, w3],
+        sentences: [
+          { parts: ['At the Sky Carnival, everyone cheered for the flying ', '!'], answer: w0.en, cn: '在天空嘉年华上，大家都在为会飞的「' + (w0.cn || w0.en) + '」喝彩！' },
+          { parts: ['A robot mixed a ', ' with a sparkling ', ' on stage.'], answer: w1.en, extra: w2.en, cn: '机器人在舞台上把「' + (w1.cn || w1.en) + '」和闪亮的「' + (w2.cn || w2.en) + '」混合在一起。' },
+          { parts: ['Fireworks spelled "', '" across the starry night!'], answer: w3.en, cn: '绚烂烟花在星空中拼出了「' + (w3.cn || w3.en) + '」！' }
+        ]
+      };
+    }
+  ];
+
+  function shuffledIndices4() {
+    var arr = [0, 1, 2, 3];
+    for (var i = arr.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+    }
+    /* 保证绝不维持 0,1,2,3 原始答案顺序，孩子必须真正看语境选词 */
+    if (arr[0] === 0 && arr[1] === 1 && arr[2] === 2 && arr[3] === 3) {
+      arr = [2, 0, 3, 1];
+    }
+    return arr;
+  }
+
+  function buildStory(words, tplIndex) {
+    var list = (words || []).slice(0, 5);
+    var defaults = [
+      { en: 'adventure', cn: '冒险' },
+      { en: 'rainbow', cn: '彩虹' },
+      { en: 'butterfly', cn: '蝴蝶' },
+      { en: 'wonderful', cn: '精彩的' }
+    ];
+    var di = 0;
+    while (list.length < 4) list.push(defaults[di++ % defaults.length]);
+    var idx = (typeof tplIndex === 'number' && isFinite(tplIndex))
+      ? Math.abs(Math.floor(tplIndex)) % STORY_TEMPLATES.length
+      : (_storyTplIdx++ % STORY_TEMPLATES.length);
+    return STORY_TEMPLATES[idx](list[0], list[1], list[2], list[3]);
   }
 
   /* ── 5. 统一样式注入（严格零 毛玻璃滤镜、零平面 rotate） ── */
@@ -526,7 +849,17 @@
       + '.hlab-cn{font-size:16px;font-weight:800;color:#fde68a;margin-bottom:8px}\n'
       + '.hlab-phonics-box{margin:8px auto 4px;padding:8px 10px;border-radius:12px;background:rgba(15,23,42,.65);border:1px solid rgba(56,189,248,.28)}\n'
       + '.hlab-syl-row{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:5px;margin-bottom:5px}\n'
-      + '.hlab-syl{padding:3px 9px;border-radius:9px;border:1.5px solid #38bdf8;font-size:16px;font-weight:900;background:rgba(15,23,42,.8)}\n'
+      + '.hlab-syl{padding:3px 9px;border-radius:9px;border:1.5px solid #38bdf8;font-size:16px;font-weight:900;background:rgba(15,23,42,.8);transition:transform .18s ease,box-shadow .18s ease,background .18s ease}\n'
+      + '.hlab-syl.lit{background:rgba(56,189,248,.30);transform:translateY(-3px) scale(1.10);box-shadow:0 0 14px rgba(56,189,248,.68)}\n'
+      /* 浅色主题下深色弹窗文字对比度铁盾（防止 hansen_palette 覆盖弹窗内文字色） */
+      + 'html.hsn-pal-light .hlab-sheet{background:linear-gradient(160deg,#0f172a,#1e293b)!important;color:#f8fafc!important}\n'
+      + 'html.hsn-pal-light .hlab-sheet .hlab-title,html.hsn-pal-light .hlab-sheet .hlab-cn{color:#fef08a!important}\n'
+      + 'html.hsn-pal-light .hlab-sheet .hlab-word,html.hsn-pal-light .hlab-sheet .hlab-tab.on,html.hsn-pal-light .hlab-sheet .hlab-btn,html.hsn-pal-light .hlab-sheet .hlab-close{color:#ffffff!important}\n'
+      + 'html.hsn-pal-light .hlab-sheet .hlab-btn.hard{color:#0f172a!important}\n'
+      + 'html.hsn-pal-light .hlab-sheet .hlab-tab,html.hsn-pal-light .hlab-sheet .hlab-hint,html.hsn-pal-light .hlab-sheet .hlab-stat .k,html.hsn-pal-light .hlab-sheet .hlab-story-line{color:#e2e8f0!important}\n'
+      + 'html.hsn-pal-light .hlab-sheet .hlab-pn,html.hsn-pal-light .hlab-sheet .hlab-stat .v{color:#7dd3fc!important}\n'
+      + 'html.hsn-pal-light .hlab-sheet input{background:#0f172a!important;color:#ffffff!important}\n'
+      + '@media (max-width:380px){#hsnLabBar{gap:5px}.hlab-entry{padding:8px 3px}.hlab-entry .nm{font-size:11px}.hlab-entry .sub{font-size:10px}}\n'
       + '.hlab-dot{color:#94a3b8;font-weight:900}\n'
       + '.hlab-hint{font-size:12px;line-height:1.45;color:#cbd5e1}\n'
       + '.hlab-btn-row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:10px}\n'
@@ -586,22 +919,50 @@
   }
 
   function closeLab() {
+    clearSylTimers();
+    stopRecording();
+    clearRecordedUrl();
+    if (_backUnsub) { try { _backUnsub(); } catch (e) {} _backUnsub = null; }
     var m = document.getElementById('hsnLabModal');
+    var wasOpen = !!(m && m.classList.contains('open'));
     if (m) m.classList.remove('open');
     refreshBarBadge();
+    if (wasOpen && _lastFocusEl && typeof _lastFocusEl.focus === 'function') {
+      try { _lastFocusEl.focus(); } catch (e) {}
+    }
+    _lastFocusEl = null;
+    return wasOpen;
   }
 
   function openLab(tab) {
+    _lastFocusEl = document.activeElement || null;
     ensureModal();
     _curTab = tab || 'srs';
-    if (_curTab === 'srs') { _srsQueue = getDueWords(5); _srsIdx = 0; }
-    if (_curTab === 'story') { _storyState = { story: buildStory(getDueWords(5)), filled: {} }; }
+    if (_curTab === 'srs') {
+      bootstrapFromIslands();
+      _srsQueue = getDueWords(5);
+      _srsIdx = 0;
+    }
+    if (_curTab === 'story') {
+      _storyState = { story: buildStory(getDueWords(5)), filled: {}, bankOrder: shuffledIndices4(), feedback: '' };
+    }
     var m = document.getElementById('hsnLabModal');
     m.classList.add('open');
+    if (typeof window.__hsnPushBack === 'function' && !_backUnsub) {
+      _backUnsub = window.__hsnPushBack(function () {
+        var mm = document.getElementById('hsnLabModal');
+        if (!mm || !mm.classList.contains('open')) return false;
+        closeLab();
+        return true;
+      });
+    }
     renderTab(_curTab);
+    try { var cb = document.getElementById('hlabCloseBtn'); if (cb) cb.focus(); } catch (e) {}
   }
 
   function renderTab(tab) {
+    clearSylTimers();
+    stopRecording();
     _curTab = tab || 'srs';
     var m = document.getElementById('hsnLabModal');
     if (!m) return;
@@ -609,7 +970,7 @@
     for (var i = 0; i < tabs.length; i++) {
       tabs[i].classList.toggle('on', tabs[i].getAttribute('data-tab') === _curTab);
     }
-    if (_curTab === 'srs') renderSrsTab();
+    if (_curTab === 'srs') { bootstrapFromIslands(); renderSrsTab(); }
     else if (_curTab === 'phonics') renderPhonicsTab();
     else if (_curTab === 'speak') renderSpeakTab();
     else if (_curTab === 'story') renderStoryTab();
@@ -656,7 +1017,10 @@
       +     '<button type="button" class="hlab-btn" data-rate="4">⚡ 秒答</button>'
       +   '</div>'
       + '</div>';
-    document.getElementById('hlabSrsSpeak').onclick = function () { speakText(item.en); };
+    document.getElementById('hlabSrsSpeak').onclick = function () {
+      speakText(item.en);
+      illuminateSyllables(body);
+    };
     document.getElementById('hlabSrsReveal').onclick = function () {
       document.getElementById('hlabSrsAns').style.display = 'block';
       document.getElementById('hlabSrsRateRow').style.display = 'flex';
@@ -697,13 +1061,18 @@
         + info.hints.map(function (h) { return '<div>✦ ' + esc(h) + '</div>'; }).join('')
         + '</div>'
         + '<div class="hlab-btn-row"><button type="button" class="hlab-btn good" id="hlabPhonicsRead">🔊 跟着音节读一遍</button></div>';
-      document.getElementById('hlabPhonicsRead').onclick = function () { speakText(info.word); };
+      document.getElementById('hlabPhonicsRead').onclick = function () {
+        speakText(info.word);
+        illuminateSyllables(out);
+      };
     }
     show(cur.en);
     document.getElementById('hlabPhonicsGo').onclick = function () {
       var v = (document.getElementById('hlabPhonicsInput') || {}).value || '';
       if (v.trim()) show(v.trim());
     };
+    var phIn = document.getElementById('hlabPhonicsInput');
+    if (phIn) phIn.onkeydown = function (e) { if (e.key === 'Enter') document.getElementById('hlabPhonicsGo').click(); };
     var smBox = document.getElementById('hlabPhonicsSamples');
     pool.slice(0, 6).forEach(function (w) {
       var b = document.createElement('button');
@@ -725,9 +1094,12 @@
   function renderSpeakTab() {
     var body = document.getElementById('hlabBody');
     if (!body) return;
+    stopRecording();
+    clearRecordedUrl();
     var pool = collectAllVocabPool();
     var item = pool[_speakIdx % pool.length];
     var SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+    var hasRec = !!(navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === 'function' && typeof window.MediaRecorder === 'function');
     body.innerHTML = '<div class="hlab-card">'
       + '<div style="font-size:12px;color:#93c5fd">开口大声读出单词 · 听说读写全打通</div>'
       + '<div class="hlab-word">' + esc(item.en) + '</div>'
@@ -736,24 +1108,89 @@
       + phonicsChipsHtml(item.en)
       + '<div class="hlab-wave" id="hlabWave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>'
       + '<div id="hlabSpeakFeedback" style="font-size:13.5px;min-height:22px;color:#fde68a;font-weight:800">'
-      +   (SR ? '点下方「开始跟读」大声念出这个单词' : '当前浏览器不支持自动语音识别，支持听标准音跟读打卡')
+      +   (SR ? '点下方「开始跟读」大声念出这个单词，系统实时评分' : (hasRec ? '点下方「录音对比」录下你的发音，和标准音 A/B 对比！' : '支持听标准音大声跟读打卡，同步提升记忆率'))
       + '</div>'
       + '<div class="hlab-btn-row">'
       +   '<button type="button" class="hlab-btn sec" id="hlabSpkListen">🔊 听标准发音</button>'
-      +   '<button type="button" class="hlab-btn good" id="hlabSpkStart">' + (SR ? '🎙️ 开始开口跟读' : '🎙️ 我大声跟读了') + '</button>'
+      +   '<button type="button" class="hlab-btn good" id="hlabSpkStart">' + (SR ? '🎙️ 开始开口跟读' : (hasRec ? '🎙️ 录音跟读对比' : '🎙️ 我大声跟读了')) + '</button>'
+      +   (SR && hasRec ? '<button type="button" class="hlab-btn sec" id="hlabSpkRec">📼 录音自听</button>' : '')
+      +   '<button type="button" class="hlab-btn sec" id="hlabSpkPlayMine" style="display:none">▶️ 听我的录音</button>'
       +   '<button type="button" class="hlab-btn sec" id="hlabSpkNext">换一词 →</button>'
       + '</div>'
       + '</div>';
-    document.getElementById('hlabSpkListen').onclick = function () { speakText(item.en); };
+    document.getElementById('hlabSpkListen').onclick = function () { speakText(item.en); illuminateSyllables(body); };
     document.getElementById('hlabSpkNext').onclick = function () { _speakIdx++; renderSpeakTab(); };
+    var recBtn = document.getElementById('hlabSpkRec');
+    if (recBtn) recBtn.onclick = function () { startMediaRecFallback(); };
+    document.getElementById('hlabSpkPlayMine').onclick = function () {
+      if (!_recordedUrl) return;
+      try {
+        var au = new Audio(_recordedUrl);
+        au.play()['catch'](function () {});
+      } catch (e) {}
+    };
+
+    function fallbackShadowCheckIn(msg) {
+      bumpLabStat('speaks');
+      reviewWord(item.en, 3, item);
+      speakText(item.en);
+      illuminateSyllables(body);
+      var fb = document.getElementById('hlabSpeakFeedback');
+      if (fb) fb.textContent = msg || '✅ 跟读打卡成功！记忆稳定度已同步提升 ⭐';
+    }
+
+    function startMediaRecFallback() {
+      var fb = document.getElementById('hlabSpeakFeedback');
+      var wv = document.getElementById('hlabWave');
+      if (!hasRec) { fallbackShadowCheckIn(); return; }
+      stopRecording();
+      var myItemEn = item.en;
+      if (wv) wv.classList.add('live');
+      if (fb) fb.textContent = '🎙️ 正在录音（2.6 秒），请大声读出 ' + item.en + ' …';
+      navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+        var modalEl = document.getElementById('hsnLabModal');
+        if (_curTab !== 'speak' || !modalEl || !modalEl.classList.contains('open')) {
+          try { stream.getTracks().forEach(function (tr) { tr.stop(); }); } catch (e) {}
+          return;
+        }
+        _activeStream = stream;
+        var chunks = [];
+        var rec = new window.MediaRecorder(stream);
+        _activeRecorder = rec;
+        rec.ondataavailable = function (ev) { if (ev.data && ev.data.size > 0) chunks.push(ev.data); };
+        rec.onstop = function () {
+          if (wv) wv.classList.remove('live');
+          stopRecording();
+          if (_curTab !== 'speak') return;
+          if (chunks.length) {
+            clearRecordedUrl();
+            var blob = new Blob(chunks, { type: rec.mimeType || 'audio/webm' });
+            _recordedUrl = URL.createObjectURL(blob);
+            var pb = document.getElementById('hlabSpkPlayMine');
+            if (pb) pb.style.display = 'inline-block';
+            bumpLabStat('speaks');
+            reviewWord(myItemEn, 3, item);
+            var fb2 = document.getElementById('hlabSpeakFeedback');
+            if (fb2) fb2.textContent = '✅ 录音完成！点「▶️ 听我的录音」和「🔊 听标准发音」对比吧 ⭐';
+          } else {
+            fallbackShadowCheckIn();
+          }
+        };
+        rec.start();
+        setTimeout(function () {
+          try { if (rec.state && rec.state !== 'inactive') rec.stop(); } catch (e) {}
+        }, 2600);
+      })['catch'](function () {
+        if (wv) wv.classList.remove('live');
+        if (_curTab === 'speak') fallbackShadowCheckIn('✅ 未开放麦克风权限，已为你切换标准音跟读打卡 ⭐');
+      });
+    }
+
     document.getElementById('hlabSpkStart').onclick = function () {
       var fb = document.getElementById('hlabSpeakFeedback');
       var wv = document.getElementById('hlabWave');
       if (!SR) {
-        bumpLabStat('speaks');
-        reviewWord(item.en, 3, item);
-        speakText(item.en);
-        if (fb) fb.textContent = '✅ 跟读打卡成功！记忆稳定度已同步提升 ⭐';
+        startMediaRecFallback();
         return;
       }
       try {
@@ -781,13 +1218,14 @@
         };
         rec.onerror = function () {
           if (wv) wv.classList.remove('live');
-          if (fb) fb.textContent = '未检测到麦克风权限，可先点「听标准发音」跟读练习~';
+          if (hasRec) startMediaRecFallback();
+          else fallbackShadowCheckIn('✅ 未检测到语音权限，已切换标准音跟读打卡 ⭐');
         };
         rec.onend = function () { if (wv) wv.classList.remove('live'); };
         rec.start();
       } catch (err) {
         if (wv) wv.classList.remove('live');
-        if (fb) fb.textContent = '当前环境未开放麦克风，可听标准音大声跟读练习~';
+        startMediaRecFallback();
       }
     };
   }
@@ -795,9 +1233,11 @@
   function renderStoryTab() {
     var body = document.getElementById('hlabBody');
     if (!body) return;
-    if (!_storyState) _storyState = { story: buildStory(getDueWords(5)), filled: {} };
+    if (!_storyState) _storyState = { story: buildStory(getDueWords(5)), filled: {}, bankOrder: shuffledIndices4(), feedback: '' };
     var st = _storyState.story;
     var filled = _storyState.filled;
+    var order = Array.isArray(_storyState.bankOrder) && _storyState.bankOrder.length === 4 ? _storyState.bankOrder : shuffledIndices4();
+    _storyState.bankOrder = order;
     var targets = [st.sentences[0].answer, st.sentences[1].answer, st.sentences[1].extra, st.sentences[2].answer];
     var doneCount = 0;
     for (var d = 0; d < targets.length; d++) if (filled[d]) doneCount++;
@@ -815,9 +1255,11 @@
         + '<div style="font-size:12px;color:#94a3b8;margin-top:3px">' + esc(s.cn) + '</div></div>';
     }).join('');
 
-    var bankHtml = targets.map(function (w, idx) {
-      var used = !!filled[idx];
-      return '<button type="button" class="hlab-btn ' + (used ? 'sec' : 'good') + '" data-pick="' + idx + '" ' + (used ? 'disabled' : '') + '>' + esc(w) + '</button>';
+    /* 按打乱后的 bankOrder 渲染词卡，必须阅读语境而非盲点从左到右 */
+    var bankHtml = order.map(function (slotIdx) {
+      var w = targets[slotIdx];
+      var used = !!filled[slotIdx];
+      return '<button type="button" class="hlab-btn ' + (used ? 'sec' : 'good') + '" data-pick="' + slotIdx + '" data-word="' + esc(w) + '" ' + (used ? 'disabled' : '') + '>' + esc(w) + '</button>';
     }).join('');
 
     body.innerHTML = '<div class="hlab-card">'
@@ -825,7 +1267,8 @@
       + linesHtml
       + (doneCount >= targets.length
           ? '<div style="font-size:14px;font-weight:900;color:#34d399;margin:10px 0">🎉 故事通关！这 4 个词已经全部在语境中巩固成功！</div>'
-          : '<div style="font-size:12px;color:#cbd5e1;margin:6px 0">点击下方单词卡片，按顺序填入故事空格：</div>')
+          : '<div style="font-size:12px;color:#cbd5e1;margin:6px 0">根据中文语境，点击下方打乱后的正确单词填入下一个空格：</div>')
+      + '<div id="hlabStoryFeedback" style="font-size:12.5px;color:#fde68a;min-height:18px;margin-bottom:4px;font-weight:800">' + esc(_storyState.feedback || '') + '</div>'
       + '<div class="hlab-btn-row" id="hlabStoryBank">' + bankHtml + '</div>'
       + '<div class="hlab-btn-row">'
       +   '<button type="button" class="hlab-btn sec" id="hlabStoryRead">🔊 朗读全篇故事</button>'
@@ -841,6 +1284,7 @@
         var pickedIdx = Number(this.getAttribute('data-pick'));
         if (nextSlot >= 0 && targets[pickedIdx].toLowerCase() === targets[nextSlot].toLowerCase()) {
           filled[nextSlot] = true;
+          _storyState.feedback = '✨ 填对了！' + targets[nextSlot];
           speakText(targets[nextSlot]);
           reviewWord(targets[nextSlot], 3, {});
           var allDone = true;
@@ -848,7 +1292,11 @@
           if (allDone) bumpLabStat('stories');
           renderStoryTab();
         } else {
+          var hintWord = st.words && st.words[nextSlot];
+          _storyState.feedback = '💡 再看看第 ' + (nextSlot === 0 ? 1 : nextSlot === 3 ? 3 : 2) + ' 句的中文提示「' + ((hintWord && hintWord.cn) || '对应词义') + '」哦~';
           speakText(targets[pickedIdx]);
+          var fb = document.getElementById('hlabStoryFeedback');
+          if (fb) fb.textContent = _storyState.feedback;
         }
       };
     }
@@ -861,7 +1309,7 @@
     document.getElementById('hlabStoryNew').onclick = function () {
       var pool = collectAllVocabPool();
       var shuf = pool.slice().sort(function () { return Math.random() - 0.5; }).slice(0, 5);
-      _storyState = { story: buildStory(shuf), filled: {} };
+      _storyState = { story: buildStory(shuf), filled: {}, bankOrder: shuffledIndices4(), feedback: '' };
       renderStoryTab();
     };
   }
@@ -962,6 +1410,20 @@
         if (m && m.classList.contains('open')) closeLab();
       }
     });
+    /* 换号时彻底重置内存 SRS 缓存与状态，零跨账号串数据 */
+    var onAccountReset = function () {
+      clearTimeout(_saveTimer);
+      _saveTimer = 0;
+      _srsMem = null;
+      _srsDirty = false;
+      _srsQueue = [];
+      _srsIdx = 0;
+      _storyState = null;
+      closeLab();
+      refreshBarBadge();
+    };
+    document.addEventListener('hsn-auth-changed', onAccountReset);
+    document.addEventListener('hsn-account-uid-changed', onAccountReset);
   }
 
   function boot() {
@@ -979,7 +1441,7 @@
   }
 
   window.HansenLearningLab = {
-    version: 1170,
+    version: 1171,
     open: openLab,
     close: closeLab,
     srs: {
@@ -987,18 +1449,21 @@
       due: getDueWords,
       summary: srsSummary,
       retrievability: retrievability,
+      bootstrap: bootstrapFromIslands,
       flush: flushSrs
     },
     phonics: {
       split: splitSyllables,
       analyze: analyzePhonics,
-      html: phonicsChipsHtml
+      html: phonicsChipsHtml,
+      illuminate: illuminateSyllables
     },
     speak: {
       score: similarityScore
     },
     story: {
-      build: buildStory
+      build: buildStory,
+      templateCount: STORY_TEMPLATES.length
     },
     stats: readLabStats
   };

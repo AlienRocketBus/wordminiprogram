@@ -191,6 +191,12 @@
       + 'html.h3d-off a.island.h3d-tilting{transform:none!important}\n'
       + 'html.h3d-off a.island.h3d-ready::after{display:none!important}\n'
 
+      /* 3D 卡片 & 大陆地图 .spot .ring 立体倾角 */
+      + '.h3d-spot-ring{transform-style:preserve-3d;will-change:transform;transition:transform .22s cubic-bezier(.22,.9,.32,1),box-shadow .22s ease}\n'
+      + '.h3d-spot-ring.h3d-tilting{transform:perspective(680px) rotateX(var(--h3d-rx,0deg)) rotateY(var(--h3d-ry,0deg)) scale(1.06)!important}\n'
+      + 'html.h3d-off .h3d-spot-ring.h3d-tilting{transform:none!important}\n'
+      + 'html.h3d-wallpaper .h3d-holo-foil{display:none!important}\n'
+
       /* 全息 3D 收藏卡 */
       + '.h3d-holo-card{position:relative;transform-style:preserve-3d;will-change:transform;transition:transform .22s cubic-bezier(.22,.9,.32,1)}\n'
       + '.h3d-holo-card.h3d-holo-active{transform:perspective(1000px) rotateX(var(--h3d-rx,0deg)) rotateY(var(--h3d-ry,0deg)) scale(1.015)!important}\n'
@@ -237,12 +243,14 @@
       + '.h3d-hero-alive{animation:h3dPetBreath 3s ease-in-out infinite}\n'
       + '.h3d-hero-hop{animation:h3dPetHop .48s cubic-bezier(.22,1,.36,1)}\n'
 
-      /* Boss 战 3D 纵深魔法阵 + 能量槽 + 3D 抛物线伤害字 */
-      + '.h3d-boss-ring{position:absolute;left:50%;bottom:-14px;width:200px;height:200px;margin-left:-100px;pointer-events:none;z-index:0;'
-      + 'border-radius:50%;border:3px solid rgba(56,189,248,.68);'
-      + 'box-shadow:0 0 26px rgba(56,189,248,.52),inset 0 0 28px rgba(168,85,247,.42);'
+      /* Boss 战 3D 纵深双层魔法阵 + 能量槽 + 3D 抛物线伤害字 */
+      + '.h3d-boss-ring{position:absolute;left:50%;bottom:-10px;width:176px;height:176px;margin-left:-88px;pointer-events:none;z-index:0;'
+      + 'border-radius:50%;border:3px solid rgba(56,189,248,.72);'
+      + 'box-shadow:0 0 24px rgba(56,189,248,.52),inset 0 0 26px rgba(168,85,247,.44);'
       + 'background:radial-gradient(circle,rgba(56,189,248,.24) 0%,rgba(168,85,247,.12) 48%,transparent 72%);'
       + 'transform:perspective(560px) rotateX(74deg) scale(1);animation:h3dRingPulse 2.4s ease-in-out infinite}\n'
+      + '.h3d-boss-ring::before{content:"";position:absolute;inset:18px;border-radius:50%;border:2px dashed rgba(251,191,36,.62);pointer-events:none}\n'
+      + '@media (max-width:380px){#hsnLivePetDock{padding:10px 11px;gap:9px}.h3d-pet-avatar-btn{width:52px;height:52px}.h3d-pet-avatar-btn img{width:44px;height:44px}.h3d-pill-btn{padding:5px 9px;font-size:11px}}\n'
       + '#h3dUltWrap{position:relative;z-index:12;max-width:340px;margin:6px auto 4px;padding:6px 12px;border-radius:14px;'
       + 'background:rgba(15,23,42,.72);border:1px solid rgba(56,189,248,.38);color:#f8fafc;display:flex;align-items:center;gap:10px;font-size:12px;font-weight:800}\n'
       + '#h3dUltTrack{flex:1;height:10px;border-radius:999px;background:rgba(255,255,255,.14);overflow:hidden}\n'
@@ -471,6 +479,13 @@
       var islands = document.querySelectorAll('a.island');
       for (var i = 0; i < islands.length; i++) attach3DTilt(islands[i], 6.5, false);
     }
+    if (k === 'land_map') {
+      var rings = document.querySelectorAll('.spot .ring');
+      for (var r = 0; r < rings.length; r++) {
+        rings[r].classList.add('h3d-spot-ring');
+        attach3DTilt(rings[r], 10, false);
+      }
+    }
     if (k === 'boss_hall' || k === 'season_showcase') {
       var c = document.getElementById('card');
       if (c) attach3DTilt(c, 9.5, true);
@@ -521,7 +536,7 @@
     var bondEl = document.getElementById('hsnLivePetBond');
     if (bondEl) bondEl.textContent = '❤️ 亲密度 ' + b.pats;
     var bub = document.getElementById('hsnLivePetBubble');
-    if (bub) bub.textContent = cheer;
+    if (bub) { bub.__userPatted = true; bub.textContent = cheer; }
 
     /* 更新岛内宠物气泡 */
     var isCheer = document.getElementById('hsnIslandPetCheer');
@@ -549,6 +564,14 @@
     if (tb) tb.textContent = _enabled ? '✨ 3D开' : '✨ 3D关';
   }
 
+  function readPetDisplayName() {
+    try {
+      var raw = String(localStorage.getItem('hansen_pet_name') || '').trim().replace(/[<>\u0000-\u001f\u007f]/g, '');
+      if (raw) return raw.slice(0, 10);
+    } catch (e) {}
+    return '我的单词伙伴';
+  }
+
   function refreshHomePetVisual() {
     if (isIslandFrameOpen()) return;
     var av = document.getElementById('hsnLivePetBtn');
@@ -560,12 +583,30 @@
     } else {
       av.innerHTML = '<span class="h3d-pet-em">🐣</span>';
     }
+    var nmEl = document.getElementById('hsnLivePetName');
+    if (nmEl) nmEl.textContent = readPetDisplayName();
     var b = readBond();
     var m = moodOf(b.pats);
     var moodEl = document.getElementById('hsnLivePetMood');
     if (moodEl) moodEl.textContent = m.emoji + ' ' + m.label;
     var bondEl = document.getElementById('hsnLivePetBond');
     if (bondEl) bondEl.textContent = '❤️ 亲密度 ' + b.pats;
+    var bub = document.getElementById('hsnLivePetBubble');
+    if (bub && !bub.__userPatted) {
+      var dueN = 0;
+      try {
+        if (window.HansenLearningLab && window.HansenLearningLab.srs && typeof window.HansenLearningLab.srs.summary === 'function') {
+          dueN = Number(window.HansenLearningLab.srs.summary().due) || 0;
+        }
+      } catch (e) {}
+      if (dueN > 0) {
+        bub.textContent = '记忆雷达发现 ' + dueN + ' 个快忘词，点下方「🧠 记忆雷达」30 秒抢救吧！';
+      } else if (b.todayPats === 0) {
+        bub.textContent = '欢迎回来！点我摸摸头充能，今天一起攻下一座新单词岛吧~';
+      } else {
+        bub.textContent = '今天已经互动 ' + b.todayPats + ' 次啦，冒险状态满格！✨';
+      }
+    }
   }
 
   function mountHomePetDock() {
@@ -583,7 +624,7 @@
       + '<button type="button" class="h3d-pet-avatar-btn" id="hsnLivePetBtn" aria-label="摸摸我的宠物伙伴"><span class="h3d-pet-em">🐣</span></button>'
       + '<div class="h3d-pet-body">'
       +   '<div class="h3d-pet-top">'
-      +     '<span class="h3d-pet-name">我的单词伙伴</span>'
+      +     '<span class="h3d-pet-name" id="hsnLivePetName">我的单词伙伴</span>'
       +     '<span class="h3d-pet-mood" id="hsnLivePetMood">' + m.emoji + ' ' + m.label + '</span>'
       +     '<span class="h3d-pet-bond" id="hsnLivePetBond">❤️ 亲密度 ' + b.pats + '</span>'
       +   '</div>'
@@ -907,6 +948,38 @@
         }
       }).observe(document.body, { childList: true });
     }
+
+    /* 大陆地图节点在页面脚本中动态插入 #stage：监听一次同步挂 3D 倾角 */
+    var k = pageKind();
+    if (k === 'land_map') {
+      var stg = document.getElementById('stage');
+      if (stg && typeof MutationObserver === 'function') {
+        new MutationObserver(function () { enhanceCards(); }).observe(stg, { childList: true });
+      }
+      setTimeout(enhanceCards, 180);
+    }
+
+    /* Boss殿堂 / 赛季展厅进入纯壁纸模式（header 隐藏）时同步隐藏全息光泽，保持壁纸纯净 */
+    if (k === 'boss_hall' || k === 'season_showcase') {
+      var hdr = document.querySelector('header');
+      if (hdr && typeof MutationObserver === 'function') {
+        var syncWp = function () {
+          try { document.documentElement.classList.toggle('h3d-wallpaper', hdr.style.display === 'none'); } catch (e) {}
+        };
+        syncWp();
+        new MutationObserver(syncWp).observe(hdr, { attributes: true, attributeFilter: ['style'] });
+      }
+    }
+
+    /* 账号切换时重置内存状态并刷新首页活体宠物视觉，严防跨账号视觉残留 */
+    var onAccountReset = function () {
+      _combo = 0; _energy = 0;
+      var bub = document.getElementById('hsnLivePetBubble');
+      if (bub) bub.__userPatted = false;
+      if (pageKind() === 'home' && !isIslandFrameOpen()) refreshHomePetVisual();
+    };
+    document.addEventListener('hsn-auth-changed', onAccountReset);
+    document.addEventListener('hsn-account-uid-changed', onAccountReset);
   }
 
   function boot() {
@@ -928,11 +1001,12 @@
   }
 
   window.Hansen3DStage = {
-    version: 1169,
+    version: 1171,
     isEnabled: function () { return _enabled; },
     setEnabled: savePref,
     petPat: petPat,
     getBond: readBond,
+    refreshPet: refreshHomePetVisual,
     getCombo: function () { return { combo: _combo, energy: _energy, ultimates: _ultCount }; },
     triggerUltimateForTest: function () {
       ensureBossStage();
