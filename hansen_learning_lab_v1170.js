@@ -626,9 +626,10 @@
       }
     }
 
-    /* 1. 优先读取权威进度账本 hansen_canonical_progress_v941 */
+    /* 1. 优先复用权威进度账本内存缓存 HansenCanonical.readRO()（严禁绕过缓存直接解析原文） */
     try {
-      var cp = JSON.parse(localStorage.getItem('hansen_canonical_progress_v941') || 'null');
+      var cp = (window.HansenCanonical && typeof window.HansenCanonical.readRO === 'function')
+        ? window.HansenCanonical.readRO() : null;
       if (cp && cp.islands && typeof cp.islands === 'object') {
         Object.keys(cp.islands).forEach(function (id) {
           var rec = cp.islands[id];
