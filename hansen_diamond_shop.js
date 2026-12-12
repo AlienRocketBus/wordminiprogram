@@ -189,6 +189,7 @@
       return Object.prototype.hasOwnProperty.call(owned, id) && owned[id] === true;
     },
     getEquipped: function(){ return _read().equipped; },
+    applyActiveTheme: applyActiveTheme,
     restoreActiveTheme: function(){ applyActiveTheme(); return true; },
     open: openShop,
     // 应用当前已装备的主题(开机时调)
@@ -324,7 +325,7 @@
                 '<button class="dia-btn buy" onclick="window.__hsnDiaBuy(\''+it.id+'\')">💎 '+it.price+'</button>'; }
       var imax=(series==='imax');
       h+='<div class="dia-item'+(imax?' dia-item-imax':'')+'">'+
-           '<div class="dia-preview dia-prev-'+it.id+'"'+(it.img?(' style="background-image:url(\''+it.img+'?v=1167\');background-size:cover;background-position:center"'):'')+'>'+(imax?'<span class="dia-imax-badge">IMAX</span>':'')+(it.img?'':('<span class="dia-prev-emoji">'+it.emoji+'</span>'))+'</div>'+
+           '<div class="dia-preview dia-prev-'+it.id+'"'+(it.img?(' style="background-image:url(\''+it.img+'?v=1168\');background-size:cover;background-position:center"'):'')+'>'+(imax?'<span class="dia-imax-badge">IMAX</span>':'')+(it.img?'':('<span class="dia-prev-emoji">'+it.emoji+'</span>'))+'</div>'+
            '<div class="dia-info"><div class="dia-name">'+it.name+(owned?' <span class="owned-tag">已拥有</span>':'')+'</div>'+
            '<div class="dia-desc">'+it.desc+'</div></div>'+
            '<div class="dia-action">'+btn+'</div>'+
@@ -598,9 +599,9 @@
     '.dia-imax-tip{font-size:11.5px;color:#c4b5fd;background:rgba(124,58,237,.12);border:1px solid rgba(167,139,250,.3);border-radius:10px;padding:8px 11px;line-height:1.6;margin:0 0 10px}'+
     '.dia-item-imax{border:1.5px solid rgba(251,191,36,.55)!important;box-shadow:0 0 14px rgba(251,191,36,.18),inset 0 1px 0 rgba(255,255,255,.06)}'+
     '.dia-imax-badge{position:absolute;top:4px;left:4px;font-size:8px;font-weight:900;letter-spacing:1px;color:#1a1206;background:linear-gradient(135deg,#fde68a,#f59e0b);padding:1.5px 5px;border-radius:5px;box-shadow:0 1px 4px rgba(0,0,0,.4)}'+
-    '.dia-prev-theme_clouddream{background:url(themes/cloud_dream.jpg?v=1167) center 28%/cover}'+
-    '.dia-prev-theme_rainbowsweet{background:url(themes/rainbow_sweet.jpg?v=1167) center 22%/cover}'+
-    '.dia-prev-theme_zombiedance{background:url(themes/zombie_dance.jpg?v=1167) center 42%/cover}'+
+    '.dia-prev-theme_clouddream{background:url(themes/cloud_dream.jpg?v=1168) center 28%/cover}'+
+    '.dia-prev-theme_rainbowsweet{background:url(themes/rainbow_sweet.jpg?v=1168) center 22%/cover}'+
+    '.dia-prev-theme_zombiedance{background:url(themes/zombie_dance.jpg?v=1168) center 42%/cover}'+
     '.dia-prev-theme_fireworks{background:linear-gradient(160deg,#5b3fc4,#ff6b9d)}'+
     '.dia-prev-theme_candyland{background:linear-gradient(160deg,#7ec8ff,#ffb3d1)}'+
     '.dia-prev-theme_balloon{background:linear-gradient(160deg,#41b8f5,#ffe680)}'+
@@ -701,6 +702,10 @@
      补 pageshow(bfcache 恢复)重新应用"当前生效主题"(试用优先·否则装备), 让主页与岛彻底同步。整页跳转时 sessionStorage 同标签共享
      (试用 until 跨页有效), 装备走 localStorage 天然共享。visibilitychange 仅在有效试用时兜底复用(避免纯装备主题每次切回 App 重建场景闪烁)。 */
   window.addEventListener('pageshow', function(e){ if(e && e.persisted){ try{ applyActiveTheme(); }catch(_){} } });
+  /* 🔴v1168：跨标签页/同壳保活岛/预热房实时同步钻石与电影主题的装备或卸下 */
+  window.addEventListener('storage', function(e){
+    if(e && (e.key === KEY || e.key === null)){ try{ applyActiveTheme(); }catch(_){} }
+  });
   document.addEventListener('visibilitychange', function(){
     if(document.visibilityState!=='visible') return;
     try{ var raw=sessionStorage.getItem(TRIAL_SS); if(raw){ var t=JSON.parse(raw); if(t && t.id && t.until>Date.now()){ applyActiveTheme(); } } }catch(_){}

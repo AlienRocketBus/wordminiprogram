@@ -72,10 +72,11 @@
       '  background:rgba(255,255,255,.10);color:#e8eefc;border:1px solid rgba(255,255,255,.16)}',
       '#' + ID + ' .k_ab.primary{background:linear-gradient(135deg,#4f46e5,#4338ca);color:#fff;border-color:transparent}',
       '#' + ID + ' .k_tip{font-size:11.5px;opacity:.66;line-height:1.6;margin:6px 0 14px;font-weight:600}',
-      '#' + ID + ' .k_card{border:0;width:100%;text-align:left;border-radius:18px;padding:16px;margin-bottom:12px;color:#fff;font:inherit;',
+      '#' + ID + ' .k_card, #' + ID + ' .k_fcard{border:0;width:100%;text-align:left;border-radius:18px;padding:16px;margin-bottom:12px;color:#fff;font:inherit;',
       '  cursor:pointer;display:block;box-shadow:0 4px 14px rgba(0,0,0,.24)}',
       '#' + ID + ' .k_c1{background:linear-gradient(135deg,#4f46e5,#4338ca)}',
       '#' + ID + ' .k_c2{background:linear-gradient(135deg,#0ea5e9,#0369a1)}',
+      '#' + ID + ' .k_c3{background:linear-gradient(135deg,#7c3aed,#5b21b6)}',
       '#' + ID + ' .k_ic{font-size:34px;line-height:1}',
       '#' + ID + ' .k_t{font-size:18px;font-weight:900;margin-top:7px;letter-spacing:.4px}',
       '#' + ID + ' .k_d{font-size:12.5px;opacity:.9;margin-top:5px;line-height:1.6;font-weight:600}',
@@ -147,13 +148,16 @@
         + '<div class="k_tip">登录后进度存到云端，换手机登录同一账号，等级、卡册、成就全都在。</div>';
     }
 
-    /* 两种模式 */
+    /* 两种联机对战卡（.k_card）+ 好友入口卡（.k_fcard，v1168 补齐 27 岛直达好友房且不破坏 2 模式卡契约） */
     h += '<button class="k_card k_c1" id="kRooms"><div class="k_ic">🏠</div>'
       + '<div class="k_t">大PK · 公开房间</div>'
       + '<div class="k_d">看看谁开了房，点进去直接开打。也可以自己开一间等人来。</div></button>'
       + '<button class="k_card k_c2" id="kLadder"><div class="k_ic">🏆</div>'
       + '<div class="k_t">天梯排位</div>'
-      + '<div class="k_d">系统按分数匹配对手，赢了涨分升段。幼蜂 → 工蜂 → 侦察蜂 → 守卫蜂 → 蜂王 → 传奇蜂王。</div></button>';
+      + '<div class="k_d">系统按分数匹配对手，赢了涨分升段。幼蜂 → 工蜂 → 侦察蜂 → 守卫蜂 → 蜂王 → 传奇蜂王。</div></button>'
+      + '<button class="k_fcard k_c3" id="kFriends"><div class="k_ic">👥</div>'
+      + '<div class="k_t">我的好友</div>'
+      + '<div class="k_d">加同学做好友，看谁刚才还在，一句话就能约战。</div></button>';
 
     /* 战绩速览 */
     h += '<div class="k_sec">📊 我的战绩</div><div class="k_grid">'
@@ -287,6 +291,11 @@
       if (!window.HansenPkRoomUI) { notReadyOr('对战房间'); return; }
       if (!needOnline()) return;
       needName(function () { HansenPkRoomUI.open(); });
+    };
+    if (q('kFriends')) q('kFriends').onclick = function () {
+      if (!window.HansenFriendsUI) { notReadyOr('好友'); return; }
+      if (!needOnline()) return;
+      needName(function () { HansenFriendsUI.open(); });
     };
     if (q('kLadder')) q('kLadder').onclick = openLadder;
   }

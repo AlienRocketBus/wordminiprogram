@@ -339,6 +339,8 @@ export function checkWorld(W) {
           if (fin === pts) continue;
           if ((c && c.t >= tEnd) || (!c && wr.subT >= tEnd)) { total += fin - pts; continue; }   /* the match was already over when the answer came back */
           if (!c && disruptionsOf(W, P, wr.subT - 1000, wr.subT + 20000).length) { total += fin - pts; continue; }   /* page died / froze before the answer came back */
+          /* a pending word needs the next poll / finish() to settle; if the kid reloaded/closed the tab mid-match before any result, the dead tab could never settle it */
+          if (c && c.pending && !m.result && m.end && (m.end.how === 'page-reload' || m.end.how === 'left' || m.end.how === 'close')) { total += fin - pts; continue; }
           let why;
           if (mineWon && fin === 0) {
             if (c && c.pending) why = (m.pendingAtFinish && m.pendingAtFinish.includes(i)) ? 'own-win-pending-at-finish' : 'own-win-pending-never-settled';

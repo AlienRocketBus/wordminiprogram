@@ -369,8 +369,8 @@
 
     if (q('ldX')) q('ldX').onclick = close;
     if (q('ldGo')) q('ldGo').onclick = function () { if (tapOk()) startMatching(); };
-    /* 🔴v1166：autoStart（结算页「再来一局」/ 救援屏「重新找对手」）直接进匹配，不白发一次会被立刻盖掉的排行榜请求 */
-    if (opts.autoStart) { startMatching(); return; }
+    /* 🔴v1166/v1168：autoStart 直进匹配，若带着可重试失败对象则先画匹配屏再转交 onFail，不白拉排行榜也不闪首页 */
+    if (opts.autoStart) { startMatching(opts.initialFail ? { initialFail: opts.initialFail } : undefined); return; }
 
     /* v1156: 异步把榜填上 —— 拿不到就安静降级，天梯照常能用 */
     renderBoard();
@@ -799,6 +799,7 @@
     try { if (window.HansenPkWatchdog) HansenPkWatchdog.arm('排位'); } catch (e) {}
     paintMatching(run);
     run.clock = setInterval(function () { updateClock(run); }, 1000);
+    if (o && o.initialFail) { onFail(run, o.initialFail); return; }
     tick(run);
   }
 
@@ -1161,12 +1162,18 @@
     try {
       if (how === 'home' || (r && r.cancelled)) { stopRun(); open({ note: text || '' }); return; }
       if (r && r.ok === false && !roomProblem(r)) {
-        /* 🔴v1166：断网 / 登录过期 / 云端设置直接分流错误页，不再先 startMatching() 闪屏并发起多余 listRooms */
-        stopRun();
-        open({ autoStart: false });
-        var dummyRun = { stop: false, t0: Date.now(), netFail: 0, sessT0: 0, busy: false, sm: R().summary(), tried: {}, kinds: [] };
-        _run = dummyRun;
-        onFail(dummyRun, r);
+        var fk = kindOf(r);
+        /* 🔴v1168：终态错误直接展示对应错误屏，不闪首页不拉榜；可重试错误（network/slow/session）进入匹配屏走 onFail，
+           保证孩子看得到「正在重试…」且能点取消，杜绝首页后台静默重连 */
+        if (r.reload || fk === 'expired' || fk === 'config' || fk === 'other') {
+          stopRun(); closePeers();
+          _lastReason = rawOf(r);
+          if (r.reload) { showProblem('reload', r); return; }
+          if (fk === 'expired') { showNeedLogin(true, r); return; }
+          showProblem(fk === 'config' ? 'config' : 'other', r);
+          return;
+        }
+        open({ autoStart: true, initialFail: r });
         return;
       }
       open({ autoStart: true });

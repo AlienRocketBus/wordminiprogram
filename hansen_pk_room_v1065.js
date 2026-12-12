@@ -740,7 +740,7 @@
     return ids;
   }
   function absorbWins(rid, map) {
-    var c = rc(rid), ep = matchEp(c), cap = capOf(c.meta);
+    var c = rc(rid), ep = matchEp(c), cap = capOf(c.meta), extra = [];
     for (var i = 0; i < cap; i++) {
       if (c.wins[i]) continue;
       for (var k = 0; k < ALT.length; k++) {
@@ -748,10 +748,16 @@
         if (!d) continue;
         if (validWin(d, rid, ep, i)) { setWin(rid, i, d); break; }
         /* 被别人占了（陌生人建的，或者根本不是回合文档 —— 审查 F-R2-6：以前只认「长得像回合文档」的，
-           塞一条空文档就能让这一词永远判不出来）：下次连备用号一起读 */
-        c.sq[i] = Math.max(c.sq[i] || 0, Math.min(ALT.length - 1, k + 1));
+           塞一条空文档就能让这一词永远判不出来）：下次连备用号一起读；v1168 顺带返回新露出的备用号供当轮跟进 */
+        var nk = Math.min(ALT.length - 1, k + 1);
+        if (nk > (c.sq[i] || 0)) {
+          c.sq[i] = nk;
+          var nid = winIdOf(rid, ep, i, nk);
+          if (!has(map, nid)) extra.push(nid);
+        }
       }
     }
+    return extra;
   }
 
   function view(rid, R, S) {
@@ -773,8 +779,8 @@
     if (gs == null && c.awG) gs = 1;
     if (gs == null && c.awH && !c.awG) gs = 0;
     if (hs == null && c.awG && !c.awH) hs = 0;
-    if (hs != null) c.hs = hs;
-    if (gs != null) c.gs = gs;
+    if (hs != null) c.hs = (c.hs != null && !c.awH && !c.awG) ? Math.max(c.hs, hs) : hs;
+    if (gs != null) c.gs = (c.gs != null && !c.awH && !c.awG) ? Math.max(c.gs, gs) : gs;
     /* 「答完第几词 / 当前几分」只增不减（旧快照不许把进度拉回去） */
     c.ans = c.ans || { h: -1, g: -1, hp: 0, gp: 0 };
     if (R.hostAns != null) c.ans.h = Math.max(c.ans.h, num(R.hostAns));
@@ -846,22 +852,31 @@
         var sErr = !!src.err[sid];
         var seat = (!sErr && S && S.kind === 'seat' && S.roomId === rid) ? S : null;
         view(rid, R, seat);
-        if (o && o.wins) absorbWins(rid, got.map);
-        var vv = view(rid, null, null);
-        /* 🔴v1166：每次读房都同步记录两边心跳变化（以前只有 opponentGone 才记，
-           交卷后停掉轮询 45 秒期间，对手断网前的最后一跳一直没入账，到第 45 秒才当成「刚刚还在」
-           再白等 30 秒，导致等交卷超 60 秒无结论）。claimAbandonWin 在 loadView 前会先快照旧值。 */
-        if (vv.hostBeat > 0) {
-          var oh = c.opp.h;
-          if (!oh || oh.val !== vv.hostBeat) c.opp.h = { val: vv.hostBeat, at: t };
-        }
-        if (vv.guestBeat > 0) {
-          var og = c.opp.g;
-          if (!og || og.val !== vv.guestBeat) c.opp.g = { val: vv.guestBeat, at: t };
-        }
-        var L = { R: RR, S: seat, sErr: sErr, fresh: !!R, v: vv, at: t, ep0: ep0 };
-        c.lastL = L;
-        return L;
+        /* 🔴v1168（压测 sweep#942）：若某词默认 _id 被陌生人占坑、对手写进了备用号 b/c，当轮顺手追读新备用号（最多 2 跳），
+           不等下一轮轮询就立刻认出对手的真实回合文档 */
+        var followWins = function (map, hops) {
+          if (!(o && o.wins)) return Promise.resolve();
+          var extra = absorbWins(rid, map);
+          if (!extra.length || hops <= 0) return Promise.resolve();
+          return fetchMany(extra).then(function (g3) { return followWins(g3.map, hops - 1); }, noop);
+        };
+        return followWins(got.map, 2).then(function () {
+          var vv = view(rid, null, null);
+          /* 🔴v1166：每次读房都同步记录两边心跳变化（以前只有 opponentGone 才记，
+             交卷后停掉轮询 45 秒期间，对手断网前的最后一跳一直没入账，到第 45 秒才当成「刚刚还在」
+             再白等 30 秒，导致等交卷超 60 秒无结论）。claimAbandonWin 在 loadView 前会先快照旧值。 */
+          if (vv.hostBeat > 0) {
+            var oh = c.opp.h;
+            if (!oh || oh.val !== vv.hostBeat) c.opp.h = { val: vv.hostBeat, at: t };
+          }
+          if (vv.guestBeat > 0) {
+            var og = c.opp.g;
+            if (!og || og.val !== vv.guestBeat) c.opp.g = { val: vv.guestBeat, at: t };
+          }
+          var L = { R: RR, S: seat, sErr: sErr, fresh: !!R, v: vv, at: t, ep0: ep0 };
+          c.lastL = L;
+          return L;
+        });
       });
     }, function (e) {
       if (!c.failSince) c.failSince = Date.now();
@@ -1016,7 +1031,9 @@
             var t2 = Date.now(), busy = false, away = false;
             (all || []).forEach(function (x) {
               if (!(x && x.proto === PROTO && x.kind === 'room') || (u.id && x.hostId === u.id)) return;
-              var fresh = (t2 - (num(x.heartbeatAt) || num(x.createdAt))) < STALE_MS * 4;
+              /* 🔴v1168：同样按 ±30 分钟钟差窗口判鲜活，房主手机钟慢几分钟时私密房已开打也能准确提示「已经开打了」 */
+              var hb2 = num(x.heartbeatAt) || num(x.createdAt);
+              var fresh = Math.abs(t2 - hb2) < LIST_WINDOW_MS;
               if (fresh && x.status === 'playing') busy = true;
               if (fresh && (x.status === 'away' || x.away)) away = true;
             });
@@ -1461,8 +1478,9 @@
         if (R.proto !== PROTO || R.kind !== 'room') return failK('gone', '这间房是旧版本开的，换一间吧');
         if (u.id && R.hostId === u.id) return failK('self', HUMAN.self);
         if (R.status === 'done') return failK('gone', '这一局已经结束了，换一间吧');
+        if (R.guestId) return failK('taken', HUMAN.taken);
         if (R.status === 'away') return failK('gone', '房主暂时离开了，换一间吧');
-        if (R.guestId || R.status !== 'open') return failK('taken', HUMAN.taken);
+        if (R.status !== 'open') return failK('taken', HUMAN.taken);
         var code = String(opts.code || '').trim().toUpperCase();
         if (R.isPrivate && (!code || codeHash(code) !== R.codeH)) {
           return failK('gone', '这是私密房，要输对朋友给的房间码才能进');
@@ -1687,17 +1705,26 @@
     return ident().then(function (u) {
       return readRoom(id).then(function (R) {
         if (!R) return { ok: true };
-        var t = Date.now();
+        var t = Date.now(), c = rc(id);
         if (R.hostId === u.id) {
           if (!R.guestId && (R.status === 'open' || R.status === 'away')) return T().remove(id);
           if (R.status === 'done') return null;
-          return T().patch(id, { status: 'done', endedAt: t, heartbeatAt: t,
-                                 endedBy: (R.hostScore != null) ? 'finished' : 'leave' });
+          /* 🔴v1168：非当前房的后台收尾同样合并本地已知交卷分 c.hs/c.fin，防最终一致旧读误标 endedBy:'leave' */
+          var finH = (c.hs != null) ? c.hs : c.fin;
+          var hp = { status: 'done', endedAt: t, heartbeatAt: t,
+                     endedBy: (R.hostScore != null || finH != null) ? 'finished' : 'leave' };
+          if (finH != null && R.hostScore == null) hp.hostScore = finH;
+          return T().patch(id, hp);
         }
         var sid = seatIdOf(id, num(R.seat));
         return T().read(sid).then(function (S) {
           if (!S || S.kind !== 'seat' || S.guestId !== u.id) return null;
-          if (R.guestId === u.id) return T().patch(sid, { left: true, leftAt: t, guestBeat: t });
+          if (R.guestId === u.id) {
+            var finG = (c.gs != null) ? c.gs : c.fin;
+            var gp = { left: true, leftAt: t, guestBeat: t };
+            if (finG != null && S.guestScore == null) gp.guestScore = finG;
+            return T().patch(sid, gp);
+          }
           return removeSeat(id, sid, S.nonce);
         });
       });
@@ -1925,7 +1952,7 @@
             var d = judgeSeat(S);
             if (d === 'ack') return ack(R, S);
             if (d === 'stale') return bump();
-            again(); return;
+            again(TM.ackPollMs); return;
           }
           if (ok) return bump();   /* 同账号别的设备占的座：不能自己打自己 */
           /* 🔴审查 F-R2-4：这个座位号被一条「根本不是座位」的东西占了（陌生人塞的，只要一次写入）——
@@ -2222,9 +2249,6 @@
       return metaOf(roomId).then(function (R) {
         var c = rc(roomId), M = modeOf(R.mode), side = (R.hostId === u.id) ? 'host' : 'guest';
         if (!(i >= 0 && i < capOf(R))) return failK('other', '这一局的词已经打完了', 'round ' + roundIdx);
-        if (ended(c)) return failK('gone', '这一局已经结束了', 'room done', { ended: true });
-        var ep = matchEp(c);
-        var nn = c.wn || (c.wn = {});
         var res = function (won, winner) {
           /* 🔴v1100：慢了不等于没分 —— A 慢的 0 分，B/C 慢的照样拿 secondScore */
           var sc = won ? M.firstScore : M.secondScore;
@@ -2234,6 +2258,9 @@
         };
         var known = c.wins[i];
         if (known) return res(known.winner === side && known.by === u.id, known.winner);
+        if (ended(c)) return failK('gone', '这一局已经结束了', 'room done', { ended: true });
+        var ep = matchEp(c);
+        var nn = c.wn || (c.wn = {});
         if (c.sqd && c.sqd[i]) return squatted();
         function attempt(k) {
           var wid = winIdOf(roomId, ep, i, k);

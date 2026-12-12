@@ -56,6 +56,18 @@
      **加载时装一次、DOM 就绪后再装一次** ——
      谁后装谁在外面，第二次就把我们重新顶到最外层。
      （`__hsnHooked` 改成记在函数上，允许重装但不会无限套娃。） */
+  var _pingTimer = null;
+  function ping(k) {
+    if (!worthSync(k)) return;
+    try { if (window.HansenBackup && typeof HansenBackup.restoreFrozen === 'function' && HansenBackup.restoreFrozen()) return; } catch (e) {}
+    /* 自己也做一次节流：连答十题不必派发十次事件 */
+    if (_pingTimer) return;
+    _pingTimer = setTimeout(function () {
+      _pingTimer = null;
+      try { document.dispatchEvent(new CustomEvent('hsn-data-changed')); } catch (e) {}
+    }, 400);
+  }
+
   function install() {
   try {
     var ls = window.localStorage;
@@ -65,18 +77,6 @@
     if (ls.setItem && ls.setItem.__hsnMine) return;   /* 已经是最外层，不用重装 */
     var rawSet = ls.setItem.bind(ls);
     var rawRemove = ls.removeItem.bind(ls);
-    var timer = null;
-
-    function ping(k) {
-      if (!worthSync(k)) return;
-      try { if (window.HansenBackup && typeof HansenBackup.restoreFrozen === 'function' && HansenBackup.restoreFrozen()) return; } catch (e) {}
-      /* 自己也做一次节流：连答十题不必派发十次事件 */
-      if (timer) return;
-      timer = setTimeout(function () {
-        timer = null;
-        try { document.dispatchEvent(new CustomEvent('hsn-data-changed')); } catch (e) {}
-      }, 400);
-    }
 
     ls.setItem = function (k, v) {
       var r = rawSet(k, v);
@@ -95,6 +95,20 @@
     } catch (e) { ls.__hsnHooked = 1; }
   } catch (e) {}
   }
+
+  /* 🔴v1168：无云存档模块的独立子框（spelling_bee / boss_hall / season_showcase）写入战绩时通知父框排期上云；
+     岛屿页自带变更通知与云存档，且首页保活岛开着时不代跑，避免双倍读库和后台轮询 */
+  try {
+    var CHILD_ONLY_RE = /^(?:sb_best_cpm|hsn_sb_coin_day|bs_hall_|hs_showcase_)/;
+    window.addEventListener('storage', function (e) {
+      if (!e || !e.key || !CHILD_ONLY_RE.test(String(e.key))) return;
+      try {
+        var wrap = document.getElementById('islandFrameWrap');
+        if (wrap && wrap.style.display === 'block') return;
+      } catch (eW) {}
+      ping(String(e.key));
+    });
+  } catch (e) {}
 
   install();
   /* DOM 就绪后再装一次 —— 那时别人（比如凭证生死簿）已经装完，

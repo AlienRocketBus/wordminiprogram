@@ -5,7 +5,7 @@
 
   // KEY remains v942 because it names the persisted journal schema. v960 accepts
   // compatible journals v942-v946 and v950-v960; skipped v947-v949 fail closed.
-  var KEY='hansen_backup_restore_journal_v942',SCHEMA=1,CURRENT_APP_VERSION=1167,MIN_JOURNAL_APP_VERSION=942;
+  var KEY='hansen_backup_restore_journal_v942',SCHEMA=1,CURRENT_APP_VERSION=1168,MIN_JOURNAL_APP_VERSION=942;
   var MAX_ITEMS=1200,MAX_VALUE=2*1024*1024,MAX_TOTAL=12*1024*1024;
   var EXACT={ttsProvider:1,voiceName:1,theme:1,themeName:1,clickSoundEnabled:1,lastIslandKey:1,lastIslandTime:1,sb_best_cpm:1,hsnViewMode:1};
   var PREFIXES=['wordIsland','hansen_','hsn_','bs_hall_','hs_showcase_'];
@@ -13,8 +13,8 @@
      防止中断恢复后启动引导误判「恢复日志含非法玩家键」锁死整站，也防止回滚误删登录/云端状态键。 */
   var KEY_CHARSET=/^[A-Za-z0-9_:\-.\u4e00-\u9fff\u3040-\u30ff\uac00-\ud7af]+$/;
   var DIAG_KEY_RE=/^hansen_(?:credtrap_|cred_shadow|cred_rescue|cred_refresh|vw_autofixed)/i;
-  var DENY=/^(?:hansen_local_progress_owner_|hansen_admin_|hansen_(?:land_)?card_temp_unlock_until$|hansen_autoOpen|hansen_bossfx_override$|hansen_snapshot_|hansen_freepass|hansen_blackbox|hsn_debug|hsn_test|hansen_auth_|hansen_cloud_state_)|(?:password|passcode|token|secret|authorization|session)/i;
-  var TRANSIENT=/(?:^|[_:\-.])(?:pending|journal|transaction|txn)(?:[_:\-.]|$)|(?:^|_)tmp(?:_|$)/i;
+  var DENY=/^(?:__hsn_|hansen_local_progress_owner_|hansen_sb_profile_owner_|hansen_pk_record_owner_|hansen_restore_asked_|hansen_friend_me_|hansen_boss_wall_seen_|hansen_sb_cid_counter_|hsn_preload_done_|hansen_admin_|hansen_(?:land_)?card_temp_unlock_until$|hansen_autoOpen|hansen_bossfx_override$|hansen_snapshot_|hansen_freepass|hansen_blackbox|hsn_debug|hsn_test|hansen_auth_|hansen_cloud_state_)|(?:password|passcode|token|secret|authorization|session)/i;
+  var TRANSIENT=/(?:^|[_:\-.])(?:pending|journal|transaction|txn|tx)(?:[_:\-.]|$)|(?:^|_)tmp(?:_|$)/i;
   function transientKey(k){return typeof k==='string'&&/^(?:wordIsland|hansen_|hsn_|bs_hall_|hs_showcase_)/.test(k)&&TRANSIENT.test(k);}
   function derivedKey(k){return typeof k==='string'&&k.length<=160&&/^hansen_vocab_[A-Za-z0-9_:\-.]*$/.test(k);}
   function supportedJournalAppVersion(v){return typeof v==='number'&&isFinite(v)&&Math.floor(v)===v&&((v>=MIN_JOURNAL_APP_VERSION&&v<=946)||(v!==961&&v!==962&&v>=950&&v<=CURRENT_APP_VERSION));}
@@ -154,7 +154,7 @@
       if(!html.parentNode&&doc.appendChild)doc.appendChild(html);
       var exported=false;
       if(exportBtn)exportBtn.onclick=function(){
-        try{var raw=localStorage.getItem(KEY)||'';var blob=new Blob([raw],{type:'application/json;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='wordminiprogram_v1167_restore_journal.json';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url);},1000);exported=true;}catch(e){alert('导出失败：'+e.message);}
+        try{var raw=localStorage.getItem(KEY)||'';var blob=new Blob([raw],{type:'application/json;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='wordminiprogram_v1168_restore_journal.json';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url);},1000);exported=true;}catch(e){alert('导出失败：'+e.message);}
       };
       if(retry)retry.onclick=function(){location.reload();};
       if(discard)discard.onclick=function(){

@@ -1,5 +1,15 @@
 # 版本记录
 
+## v1168 — 云端联机零故障极限加固 + 全屋彻底打通 + 27 岛同规格（2026-12-11）
+
+详细说明（给老师看的改动、实测结果、已知问题、真机要点）：[`版本说明/v1168.md`](版本说明/v1168.md)。
+
+- 🔴 **清零 6,904 局联机压力测试最后残留故障（`faults#28` / `sweep#663` / `sweep#939` / `sweep#942`）：** `hansen_pk_room_ui_v1065.js` 的 `resolvePending()`/`retryPending()` 遇超时或失败标 `st._settleOffline = true`，`pollResult()` 在 `pendingR` 未清空前先高额重试补齐并暂缓交卷；`hansen_pk_room_v1065.js` 的 `absorbWins()` 在 `c.sq[i]` 抬升时返回新暴露的备位胜负文档由 `loadView()` 同轮次联读，且 `view()` 对常规真分数取单调 `Math.max` 防旧副本回退。
+- 🔴 **修复「交卷后仍有待定词时点先离开」误判逃跑 + 联机任务与切号守卫：** `askQuit()` 将 `leaveRoom` 权移交给 `bgSettle`（`st._bgOwnsLeave = true`），修复 `bgSettle` 失效的 `A.state()` 切号判断为真实 `readLocal()`/`currentUser()`，并在联机胜利时推进 `sbwin` 每日任务；`leaveRoom()` 非当前房路径同步合并 `c.hs`/`c.fin`。
+- 🔴 **天梯 `_fromRoom` 错误分流、钟差私密房与并发健壮性：** `hansen_ladder_ui_v1108.js` 将终态错误与可重试错误严格分流；`findByCode()` 改用 ±30 分钟 `LIST_WINDOW_MS` 准确区分已开打钟差私密房；`joinOnce()` 先判 `guestId`；`waitForOpponent()` 钟差座位 1 秒快轮询；`submitRound()` 异常补入待定队列。
+- 🔴 **整栋房子彻底打通 + 27 座岛 100% 同规格：** 全屋 35 个 HTML 房间门廊/返回、数据/备份/云存档、主题/音量/静音与 SW 缓存全面连通——岛内大PK 补齐「👥 我的好友」(`#kFriends`)、修复 `_frame.html` 内 `boss_hall`/`season_showcase`/`land_map` 返回通道、首页 `index.html` 直挂 CloudSave/Backup/Restore、修复 27 岛次日任务 `rollDailyQuests` 漏清 `allDay` 阻断次日备份的 P0 隐患、修复资料页对象分 `NaN` 与独立页成就归零、底层夹紧 `speechSynthesis.speak` 音量、27 岛切换基础主题自动卸下钻石主题、SW 补齐首页核心脚本与字体预缓存。
+- 回归与极限压测：新增 `test_multiplayer_extreme_cloud_v1168.mjs` 与 `test_whole_house_connectivity_v1168.mjs`（27 岛 90 脚本 + 全 35 房间真机巡检），`hansen_bug_registry.py` 补录 4 条 `v1168` 看守记录，全量验证于 GitHub Actions。
+
 ## v1167 — 动画版活体 Boss 立绘 + 好莱坞全 Boss 攻击特效 2.0 + 7 武器大片特效 + 第 3 轮细节升级（2026-12-11）
 
 详细说明（给老师看的改动、实测结果、已知问题、真机要点）：[`版本说明/v1167.md`](版本说明/v1167.md)。

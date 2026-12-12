@@ -33,7 +33,14 @@
           b.style.cssText = 'position:fixed;top:10px;right:10px;z-index:2147483647;padding:7px 13px;'
             + 'border:1px solid rgba(0,0,0,.15);background:rgba(255,255,255,.94);color:#333;border-radius:18px;'
             + 'font-size:13px;font-family:"Microsoft YaHei",sans-serif;cursor:pointer;box-shadow:0 3px 12px rgba(0,0,0,.28)';
-          b.onclick = function(){ try { localStorage.setItem('hsnViewMode','mobile'); } catch(e){} try { location.reload(); } catch(e){} };
+          b.onclick = function(){
+            try { localStorage.setItem('hsnViewMode','mobile'); } catch(e){}
+            try {
+              var u = new URL(location.href);
+              if (u.searchParams.has('_vm')) { u.searchParams.delete('_vm'); location.replace(u.toString()); return; }
+            } catch(e){}
+            try { location.reload(); } catch(e){}
+          };
           document.body.appendChild(b);
         } catch(e){}
       }

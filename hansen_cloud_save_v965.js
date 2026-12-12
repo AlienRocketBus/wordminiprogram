@@ -60,6 +60,7 @@
   /* 这一层页面是不是正显示着（被藏起来的预热页面 display:none，它的定时写入不该触发上传） */
   function frameShown(){
     try{
+      if(typeof window.__hsnIslandShown === 'function' && window.__hsnIslandShown()) return false;
       var w = window, n = 0;
       while(w && w !== w.top && n++ < 6){
         var fe = w.frameElement;
@@ -303,7 +304,7 @@
            这里往下**只剩未登录时的匿名兜底**（先玩后注册的场景）。
 
            🔴v1059：下面这行原本是
-               import('./vendor_cloudbase_esm_v965.js?v=1167')
+               import('./vendor_cloudbase_esm_v965.js?v=1168')
            而 hansen_auth_v1004.js 里是不带查询串的裸路径。
            **浏览器的 ES module 缓存按完整 URL（含 ? 之后）算**——
            多这一个问号，就等于加载了两份互不相干的腾讯云 SDK，
@@ -366,6 +367,14 @@
               var topCS = window.top && window.top.HansenCloudSave;
               if (topCS && typeof topCS._app === 'function' && topCS !== window.HansenCloudSave) {
                 return topCS._app();
+              }
+              /* 🔴v1168：在 _frame.html 手机框里 window.top 是壳，顺着 parent 链找到 index.html/岛的 HansenCloudSave 复用 */
+              var wAnc = window.parent;
+              while (wAnc && wAnc !== window && wAnc !== window.top) {
+                var aCS = wAnc.HansenCloudSave;
+                if (aCS && typeof aCS._app === 'function' && aCS !== window.HansenCloudSave) return aCS._app();
+                if (wAnc === wAnc.parent) break;
+                wAnc = wAnc.parent;
               }
             } catch (e) {}
             /* 借不到就继续往下走（下面已有"已登录则复用账号实例"的防线），
@@ -590,7 +599,7 @@
       for(var i=0;i<localStorage.length;i++){ var k=localStorage.key(i); if(k) ks.push(k); }
       for(var j=0;j<ks.length;j++){
         var k2 = ks[j];
-        if(k2.indexOf('wordIsland') !== 0) continue;
+        if(k2.indexOf('wordIsland') !== 0 || k2.indexOf('_bak') >= 0) continue;
         var o = null;
         try{ o = JSON.parse(localStorage.getItem(k2) || 'null'); }catch(e){ o = null; }
         if(o && o.learned && o.learned.length) return true;
@@ -626,41 +635,18 @@
     var st = readState();
     if(!opts.force && st.lastUpAt && (Date.now() - st.lastUpAt) < SYNC_MIN_GAP)
       return Promise.resolve({ ok:false, reason:'cooldown' });
+    if (_restoring) {
+      return Promise.resolve({ ok:false, reason:'restoring-refuse-upload' });
+    }
+    /* 🔴v1154：本机空白拒绝上传；allowEmpty 只给"用户明确要求清空云端"这种操作用，自动路径永远不带它 */
+    if (!opts.allowEmpty && !localHasAnyProgress()) {
+      return Promise.resolve({ ok:false, reason:'local-empty-refuse-upload' });
+    }
     if(!(window.HansenBackup && typeof HansenBackup.exportCode === 'function'))
       return Promise.resolve({ ok:false, reason:'backup-unavailable' });
     var code;
     try{ code = HansenBackup.exportCode(); }
     catch(e){ return Promise.resolve({ ok:false, reason:'export-failed', error: friendly(e) }); }
-
-    /* 🔴v1154：**本机是空的就绝不上传 —— 这道红线以前只在登录对账里。**
-
-       用户现场原话：「我在这个账号里面的进度乱七八糟，
-       所有的东西它会自动不停地上传到云端，退出的时候也会自动上传。」
-
-       查下来是我自己造成的：
-         · v1029 立过红线"本机是空的就绝不上传"，但它**只写在 `syncOnLogin` 里**
-         · 而我 v1134 加的"数据一变 8 秒就同步"直接调 `syncNow`
-         · v1145 加的"退出前强制上传"也直接调 `syncNow`
-       **两条新路都绕过了那道红线。**
-
-       后果非常具体：在一台本机空白的手机上登录，
-       云端恢复还没跑完，任何一次写入（签到、钱包初始化、写个名字）
-       就触发同步 → **把空白盖到云端** → 用户几百个词的进度没了。
-
-       这就是"进度乱七八糟"的来源。
-
-       现在：上传前先看本机到底有没有学过的东西。
-       一个词都没有就**拒绝上传**（不是报错，是安静地跳过 ——
-       本来也没什么可传的）。
-
-       ⚠️ 例外：`allowEmpty` 只给"用户明确要求清空云端"这种操作用，
-       自动路径永远不带它。 */
-    if (_restoring) {
-      return Promise.resolve({ ok:false, reason:'restoring-refuse-upload' });
-    }
-    if (!opts.allowEmpty && !localHasAnyProgress()) {
-      return Promise.resolve({ ok:false, reason:'local-empty-refuse-upload' });
-    }
     /* 🔴审查 R2-3 / R2-4：登录对账还没做完、或者没做成，就**不许上传** ——
          · 正在登录 / 对账（慢网下要好几秒）：换账号时数据一变就排的那次上传，会把上一个人留在本机的进度传进新账号；
          · 本机这份进度的主人是别的账号：同上；
@@ -1160,8 +1146,12 @@
     cloudLearned: function(){
       return fetchWithKey(ensureKey()).then(function(got){
         var n = 0, P = (window.HansenBackup && HansenBackup.parse) ? HansenBackup.parse(got.code) : null;
-        ((P && P.items) || []).forEach(function(x){
+        var items = (P && P.items) || [];
+        var hasLand = items.some(function(x){ return x && /^wordIslandLand[1-8]$/.test(String(x.key)); });
+        items.forEach(function(x){
           if (!x || String(x.key).indexOf('wordIsland') !== 0) return;
+          var k = String(x.key);
+          if (k.indexOf('_bak') >= 0 || (hasLand && k === 'wordIslandSeason')) return;
           try { var o = JSON.parse(x.value); if (o && o.learned && o.learned.length) n += o.learned.length; } catch(e){}
         });
         return n;

@@ -343,6 +343,14 @@ REGISTRY = [
      'test_boss_cinema_v1167.mjs'),
     ('v1167', '🔴动画版动态 Boss 立绘(HansenBossAlive 28切片柔体+元素气场) 与好莱坞 Boss 攻击特效 2.0(HansenBossCinema 双层法阵/流光/高潮) 及 7 武器大片特效防回归与防晕防泄漏看守',
      'test_boss_cinema_v1167.mjs'),
+    ('v1168', '🔴交卷前后断网超 60 秒及对手抢占基础胜负位（联机压测最后 4 颗种子 faults#28 / sweep#663 / sweep#939 / sweep#942）：resolvePending 超时/异常标 _settleOffline、pollResult 持待定词先补齐后再 reportResult、absorbWins 暴露备位文档立即补抓',
+     'test_multiplayer_extreme_cloud_v1168.mjs'),
+    ('v1168', '🔴交卷后仍有待定词时点「先离开」：close() 抢先 leaveRoom 见 c.fin 为空误写 endedBy:leave 判离场并拒收后续补分，现移交 bgSettle 补齐满真分再收尾且 leaveRoom 非当前房路径同步合并 c.fin',
+     'test_multiplayer_extreme_cloud_v1168.mjs'),
+    ('v1168', '🔴HansenLadderUI._fromRoom 接可重试错误时落回首页且无取消键在后台静默重连；findByCode 遇房主钟慢误把已开打私密房报成码输错了；joinOnce 满房 status:away 误报 gone；waitForOpponent 钟差客人轮询偏慢与 submitRound 异常漏入 pendingR',
+     'test_multiplayer_extreme_cloud_v1168.mjs'),
+    ('v1168', '🔴全屋打通与 27 岛同规格：27 岛次日任务 rollDailyQuests 漏清 allDay 致次日备份与云存档报错、岛内大PK漏挂「👥 我的好友」入口、_frame.html 内 boss_hall/season_showcase/land_map 困人或误跳出壳、首页客厅缺 CloudSave/Backup/Restore、独立页主题/静音/音量/成就/小游戏分/切号清理割裂',
+     'test_whole_house_connectivity_v1168.mjs'),
 ]
 
 # CHANGELOG 里从这一版起开始要求登记（更早的版本不追溯）
