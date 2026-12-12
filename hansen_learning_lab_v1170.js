@@ -28,6 +28,8 @@
   var _backUnsub = null;
   var _lastFocusEl = null;
   var _storyTplIdx = 0;
+  var _prevBodyOverflow = '';
+  var _srsLastFeedback = '';
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (m) {
@@ -67,16 +69,19 @@
     return false;
   }
 
-  function speakText(text) {
+  function speakText(text, rate) {
     if (!text || isPageHidden() || isMuted()) return;
     try {
-      if (typeof window.speak === 'function') { window.speak(text); return; }
+      var r = (typeof rate === 'number' && isFinite(rate)) ? rate : 0.92;
+      if (r >= 0.85 && typeof window.speak === 'function') { window.speak(text); return; }
       if (window.speechSynthesis && typeof window.SpeechSynthesisUtterance === 'function') {
         window.speechSynthesis.cancel();
         var u = new SpeechSynthesisUtterance(String(text));
         u.lang = 'en-US';
-        u.rate = 0.92;
+        u.rate = r;
         window.speechSynthesis.speak(u);
+      } else if (typeof window.speak === 'function') {
+        window.speak(text);
       }
     } catch (e) {}
   }
@@ -817,11 +822,13 @@
     var st = document.createElement('style');
     st.id = 'hsnLabCssV1170';
     st.textContent = ''
-      + '#hsnLabBar{position:relative;z-index:4;max-width:560px;margin:10px auto 6px;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:0 4px}\n'
-      + '.hlab-entry{border:1.5px solid rgba(255,255,255,.22);border-radius:16px;padding:9px 6px;cursor:pointer;'
+      + '#hsnLabBar{position:relative;z-index:4;max-width:720px;width:calc(100% - 8px);box-sizing:border-box;margin:6px auto;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:0;font-family:inherit}\n'
+      + '#homeScreen #hsnLabBar{width:100%;max-width:560px;padding:0 14px;margin:0 auto 10px}\n'
+      + '.hlab-entry{border:1.5px solid rgba(255,255,255,.22);border-radius:16px;padding:9px 6px;min-height:60px;cursor:pointer;font-family:inherit;'
       + 'background:linear-gradient(145deg,rgba(15,23,42,.90),rgba(30,41,59,.88));color:#f8fafc;text-align:center;'
-      + 'display:flex;flex-direction:column;align-items:center;gap:3px;box-shadow:0 8px 20px rgba(15,23,42,.22);transition:transform .16s ease}\n'
+      + 'display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;box-shadow:0 8px 20px rgba(15,23,42,.22),inset 0 1px 0 rgba(255,255,255,.16);transition:transform .16s ease,border-color .16s ease}\n'
       + '.hlab-entry:active{transform:scale(.96)}\n'
+      + '.hlab-entry:focus-visible,.hlab-tab:focus-visible,.hlab-btn:focus-visible,.hlab-close:focus-visible{outline:2.5px solid #fde047;outline-offset:2px}\n'
       + '.hlab-entry .ico{font-size:20px;line-height:1.1}\n'
       + '.hlab-entry .nm{font-size:12px;font-weight:800;white-space:nowrap}\n'
       + '.hlab-entry .sub{font-size:10.5px;color:#93c5fd;font-weight:700}\n'
@@ -831,12 +838,17 @@
       + 'html.hsn-pal-light .hlab-entry .sub{color:#1d4ed8!important}\n'
       + 'html.hsn-pal-light .hlab-entry.urgent{background:linear-gradient(145deg,#eef2ff,#e0e7ff)!important;border-color:rgba(79,70,229,.42)!important}\n'
 
-      /* 模态弹窗 */
-      + '#hsnLabModal{position:fixed;inset:0;z-index:10050;background:rgba(2,6,23,.76);display:none;align-items:center;justify-content:center;padding:14px}\n'
+      /* 模态弹窗（含暗色变量隔离盾 + 丝滑入场动效 + iOS 底部安全区 + 防滚动穿透） */
+      + '#hsnLabModal,#hsnLabModal *,html.hsn-pal-light #hsnLabModal,html.hsn-pal-light #hsnLabModal *{--pal-ink:#f8fafc;--pal-ink-hi:#f1f5f9;--pal-ink-2:#cbd5e1;--pal-ink-3:#94a3b8;--pal-accent-text:#fef08a;--pal-surf-1:#0f172a;--pal-surf-2:#1e293b}\n'
+      + '#hsnLabModal{position:fixed;inset:0;z-index:10050;background:rgba(2,6,23,.78);display:none;align-items:center;justify-content:center;padding:12px 12px max(16px,env(safe-area-inset-bottom));box-sizing:border-box;font-family:inherit;overscroll-behavior:contain}\n'
       + '#hsnLabModal.open{display:flex}\n'
-      + '.hlab-sheet{width:100%;max-width:440px;max-height:88vh;overflow-y:auto;border-radius:24px;padding:18px 16px 20px;'
-      + 'background:linear-gradient(160deg,#0f172a,#1e293b);border:1.5px solid rgba(148,163,184,.32);color:#f8fafc;'
-      + 'box-shadow:0 24px 60px rgba(0,0,0,.55)}\n'
+      + '.hlab-sheet{width:100%;max-width:460px;max-height:88vh;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;box-sizing:border-box;border-radius:24px;padding:18px 16px max(20px,env(safe-area-inset-bottom));'
+      + 'background:linear-gradient(160deg,#0f172a,#1e293b);border:1.5px solid rgba(148,163,184,.34);color:#f8fafc;'
+      + 'box-shadow:0 24px 60px rgba(0,0,0,.58),inset 0 1px 0 rgba(255,255,255,.16);animation:hlabSheetIn .22s cubic-bezier(.22,1,.36,1)}\n'
+      + '@keyframes hlabSheetIn{from{opacity:0;transform:translateY(12px) scale(.97)}to{opacity:1;transform:none}}\n'
+      + '.hlab-prog-track{width:100%;height:7px;border-radius:999px;background:rgba(255,255,255,.12);overflow:hidden;margin:0 0 10px}\n'
+      + '.hlab-prog-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,#38bdf8,#a855f7,#34d399);transition:width .28s ease}\n'
+      + '.hlab-delta-pill{font-size:12px;font-weight:800;color:#a7f3d0;background:rgba(16,185,129,.18);border:1px solid rgba(52,211,153,.38);border-radius:10px;padding:6px 10px;margin-bottom:10px}\n'
       + '.hlab-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}\n'
       + '.hlab-title{font-size:18px;font-weight:900;color:#fef08a}\n'
       + '.hlab-close{width:36px;height:36px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.1);color:#fff;font-size:18px;font-weight:800;cursor:pointer}\n'
@@ -849,17 +861,32 @@
       + '.hlab-cn{font-size:16px;font-weight:800;color:#fde68a;margin-bottom:8px}\n'
       + '.hlab-phonics-box{margin:8px auto 4px;padding:8px 10px;border-radius:12px;background:rgba(15,23,42,.65);border:1px solid rgba(56,189,248,.28)}\n'
       + '.hlab-syl-row{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:5px;margin-bottom:5px}\n'
-      + '.hlab-syl{padding:3px 9px;border-radius:9px;border:1.5px solid #38bdf8;font-size:16px;font-weight:900;background:rgba(15,23,42,.8);transition:transform .18s ease,box-shadow .18s ease,background .18s ease}\n'
+      + '.hlab-syl{padding:4px 10px;border-radius:9px;border:1.5px solid #38bdf8;font-size:16px;font-weight:900;background:rgba(15,23,42,.8);cursor:pointer;transition:transform .18s ease,box-shadow .18s ease,background .18s ease}\n'
       + '.hlab-syl.lit{background:rgba(56,189,248,.30);transform:translateY(-3px) scale(1.10);box-shadow:0 0 14px rgba(56,189,248,.68)}\n'
-      /* 浅色主题下深色弹窗文字对比度铁盾（防止 hansen_palette 覆盖弹窗内文字色） */
+      /* 浅色主题下深色弹窗文字对比度铁盾（ID 级权重胜过 hansen_palette.js 的全局字面量覆写） */
       + 'html.hsn-pal-light .hlab-sheet{background:linear-gradient(160deg,#0f172a,#1e293b)!important;color:#f8fafc!important}\n'
+      + 'html.hsn-pal-light #hsnLabModal [style*="color:#cbd5e1"]{color:#cbd5e1!important}\n'
+      + 'html.hsn-pal-light #hsnLabModal [style*="color:#94a3b8"]{color:#94a3b8!important}\n'
+      + 'html.hsn-pal-light #hsnLabModal [style*="color:#e2e8f0"]{color:#e2e8f0!important}\n'
+      + 'html.hsn-pal-light #hsnLabModal [style*="color:#fff"]{color:#ffffff!important}\n'
+      + 'html.hsn-pal-light #hsnLabModal [style*="color:#fde68a"]{color:#fde68a!important}\n'
+      + 'html.hsn-pal-light #hsnLabModal [style*="color:#fef08a"]{color:#fef08a!important}\n'
+      + 'html.hsn-pal-light #hsnLabModal [style*="color:#fbbf24"]{color:#fbbf24!important}\n'
+      + 'html.hsn-pal-light #hsnLabModal [style*="color:#34d399"]{color:#34d399!important}\n'
+      + 'html.hsn-pal-light #hsnLabModal [style*="color:#a7f3d0"]{color:#a7f3d0!important}\n'
+      + 'html.hsn-pal-light #hsnLabModal [style*="color:#93c5fd"]{color:#93c5fd!important}\n'
+      + 'html.hsn-pal-light #hsnLabModal [style*="color:#38bdf8"]{color:#38bdf8!important}\n'
+      + 'html.hsn-pal-light #hsnLabModal [style*="color:#a78bfa"]{color:#a78bfa!important}\n'
+      + 'html.hsn-pal-light #hsnLabModal [style*="background:#0f172a"]{background:#0f172a!important}\n'
       + 'html.hsn-pal-light .hlab-sheet .hlab-title,html.hsn-pal-light .hlab-sheet .hlab-cn{color:#fef08a!important}\n'
       + 'html.hsn-pal-light .hlab-sheet .hlab-word,html.hsn-pal-light .hlab-sheet .hlab-tab.on,html.hsn-pal-light .hlab-sheet .hlab-btn,html.hsn-pal-light .hlab-sheet .hlab-close{color:#ffffff!important}\n'
       + 'html.hsn-pal-light .hlab-sheet .hlab-btn.hard{color:#0f172a!important}\n'
       + 'html.hsn-pal-light .hlab-sheet .hlab-tab,html.hsn-pal-light .hlab-sheet .hlab-hint,html.hsn-pal-light .hlab-sheet .hlab-stat .k,html.hsn-pal-light .hlab-sheet .hlab-story-line{color:#e2e8f0!important}\n'
       + 'html.hsn-pal-light .hlab-sheet .hlab-pn,html.hsn-pal-light .hlab-sheet .hlab-stat .v{color:#7dd3fc!important}\n'
       + 'html.hsn-pal-light .hlab-sheet input{background:#0f172a!important;color:#ffffff!important}\n'
-      + '@media (max-width:380px){#hsnLabBar{gap:5px}.hlab-entry{padding:8px 3px}.hlab-entry .nm{font-size:11px}.hlab-entry .sub{font-size:10px}}\n'
+      + '.hlab-tab,.hlab-btn,.hlab-close,input.hlab-in{font-family:inherit;box-sizing:border-box}\n'
+      + '@media (max-width:380px){#hsnLabBar{gap:5px}#homeScreen #hsnLabBar{padding:0 10px}.hlab-entry{padding:7px 2px;min-height:54px}.hlab-entry .nm{font-size:11px}.hlab-entry .sub{font-size:9.5px}}\n'
+      + '@media (max-width:340px){.hlab-tabs{gap:4px}.hlab-tab{font-size:10.5px;padding:6px 2px}.hlab-sheet{padding:14px 12px 18px}}\n'
       + '.hlab-dot{color:#94a3b8;font-weight:900}\n'
       + '.hlab-hint{font-size:12px;line-height:1.45;color:#cbd5e1}\n'
       + '.hlab-btn-row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:10px}\n'
@@ -926,7 +953,11 @@
     var m = document.getElementById('hsnLabModal');
     var wasOpen = !!(m && m.classList.contains('open'));
     if (m) m.classList.remove('open');
+    if (wasOpen) {
+      try { document.body.style.overflow = _prevBodyOverflow; } catch (e) {}
+    }
     refreshBarBadge();
+    try { if (window.Hansen3DStage && typeof window.Hansen3DStage.refreshPet === 'function') window.Hansen3DStage.refreshPet(); } catch (e) {}
     if (wasOpen && _lastFocusEl && typeof _lastFocusEl.focus === 'function') {
       try { _lastFocusEl.focus(); } catch (e) {}
     }
@@ -936,6 +967,7 @@
 
   function openLab(tab) {
     _lastFocusEl = document.activeElement || null;
+    _srsLastFeedback = '';
     ensureModal();
     _curTab = tab || 'srs';
     if (_curTab === 'srs') {
@@ -947,6 +979,9 @@
       _storyState = { story: buildStory(getDueWords(5)), filled: {}, bankOrder: shuffledIndices4(), feedback: '' };
     }
     var m = document.getElementById('hsnLabModal');
+    if (!m.classList.contains('open')) {
+      try { _prevBodyOverflow = document.body.style.overflow || ''; document.body.style.overflow = 'hidden'; } catch (e) {}
+    }
     m.classList.add('open');
     if (typeof window.__hsnPushBack === 'function' && !_backUnsub) {
       _backUnsub = window.__hsnPushBack(function () {
@@ -981,11 +1016,15 @@
     if (!body) return;
     var sm = srsSummary();
     if (!_srsQueue.length) _srsQueue = getDueWords(5);
+    var progPct = _srsQueue.length ? Math.round((Math.min(_srsIdx, _srsQueue.length) / _srsQueue.length) * 100) : 0;
+    var deltaBanner = _srsLastFeedback ? ('<div class="hlab-delta-pill" id="hlabSrsDelta">' + esc(_srsLastFeedback) + '</div>') : '';
     var top = '<div class="hlab-stat-grid">'
       + '<div class="hlab-stat"><div class="v">' + sm.tracked + '</div><div class="k">已追踪词数</div></div>'
       + '<div class="hlab-stat"><div class="v" style="color:#fbbf24">' + sm.due + '</div><div class="k">快忘待抢救</div></div>'
       + '<div class="hlab-stat"><div class="v" style="color:#34d399">' + sm.avgRetention + '%</div><div class="k">平均记忆率</div></div>'
-      + '</div>';
+      + '</div>'
+      + '<div class="hlab-prog-track"><div class="hlab-prog-fill" id="hlabSrsProgFill" style="width:' + progPct + '%"></div></div>'
+      + deltaBanner;
     if (_srsIdx >= _srsQueue.length) {
       bumpLabStat('rescues');
       body.innerHTML = top
@@ -995,7 +1034,7 @@
         +   '<div class="hlab-hint">FSRS 遗忘曲线已自动拉长这些词的记忆间隔，等你快忘前再来提醒你。</div>'
         +   '<div class="hlab-btn-row"><button type="button" class="hlab-btn good" id="hlabSrsMore">再来 5 个词 →</button></div>'
         + '</div>';
-      document.getElementById('hlabSrsMore').onclick = function () { _srsQueue = getDueWords(5); _srsIdx = 0; renderSrsTab(); };
+      document.getElementById('hlabSrsMore').onclick = function () { _srsLastFeedback = ''; _srsQueue = getDueWords(5); _srsIdx = 0; renderSrsTab(); };
       return;
     }
     var item = _srsQueue[_srsIdx];
@@ -1030,7 +1069,10 @@
     var rbs = body.querySelectorAll('#hlabSrsRateRow button');
     for (var r = 0; r < rbs.length; r++) {
       rbs[r].onclick = function () {
-        reviewWord(item.en, Number(this.getAttribute('data-rate')), item);
+        var rate = Number(this.getAttribute('data-rate'));
+        var updated = reviewWord(item.en, rate, item);
+        if (rate === 1) _srsLastFeedback = '🔁 「' + item.en + '」已列入重点巩固，10 分钟后再次抢救！';
+        else if (updated) _srsLastFeedback = (rate === 4 ? '⚡ 秒答！' : rate === 3 ? '✅ 记牢了！' : '🤔 已加固！') + '「' + item.en + '」下次复习安排在 ' + updated.s + ' 天后';
         _srsIdx++;
         renderSrsTab();
       };
@@ -1052,19 +1094,43 @@
       + '<div id="hlabPhonicsOut"></div>'
       + '<div class="hlab-btn-row" id="hlabPhonicsSamples" style="margin-top:10px"></div>'
       + '</div>';
+    var allPool = collectAllVocabPool();
+    var dictMap = {};
+    for (var di = 0; di < allPool.length; di++) dictMap[allPool[di].en.toLowerCase()] = allPool[di];
     function show(w) {
       var info = analyzePhonics(w);
       var out = document.getElementById('hlabPhonicsOut');
       if (!out) return;
-      out.innerHTML = phonicsChipsHtml(info.word)
+      var found = dictMap[info.word.toLowerCase()] || null;
+      var metaHtml = found
+        ? ('<div id="hlabPhonicsMeta" style="margin:2px 0 6px">'
+            + (found.pn ? '<span class="hlab-pn" style="margin-right:8px">' + esc(found.pn) + '</span>' : '')
+            + (found.cn ? '<span style="font-size:14px;font-weight:800;color:#fde68a">' + esc(found.cn) + '</span>' : '')
+            + '</div>')
+        : '';
+      out.innerHTML = metaHtml + phonicsChipsHtml(info.word)
         + '<div style="text-align:left;margin-top:8px;font-size:12.5px;color:#e2e8f0;line-height:1.6">'
         + info.hints.map(function (h) { return '<div>✦ ' + esc(h) + '</div>'; }).join('')
         + '</div>'
-        + '<div class="hlab-btn-row"><button type="button" class="hlab-btn good" id="hlabPhonicsRead">🔊 跟着音节读一遍</button></div>';
+        + '<div class="hlab-btn-row"><button type="button" class="hlab-btn good" id="hlabPhonicsRead">🔊 跟着音节读一遍</button>'
+        + '<button type="button" class="hlab-btn sec" id="hlabPhonicsSlow">🐢 慢速读</button></div>';
       document.getElementById('hlabPhonicsRead').onclick = function () {
         speakText(info.word);
         illuminateSyllables(out);
       };
+      document.getElementById('hlabPhonicsSlow').onclick = function () {
+        speakText(info.word, 0.65);
+        illuminateSyllables(out);
+      };
+      var sylChips = out.querySelectorAll('.hlab-syl');
+      for (var sc = 0; sc < sylChips.length; sc++) {
+        sylChips[sc].onclick = function () {
+          var el = this;
+          el.classList.add('lit');
+          speakText(info.word, 0.72);
+          setTimeout(function () { el.classList.remove('lit'); }, 360);
+        };
+      }
     }
     show(cur.en);
     document.getElementById('hlabPhonicsGo').onclick = function () {
@@ -1111,7 +1177,8 @@
       +   (SR ? '点下方「开始跟读」大声念出这个单词，系统实时评分' : (hasRec ? '点下方「录音对比」录下你的发音，和标准音 A/B 对比！' : '支持听标准音大声跟读打卡，同步提升记忆率'))
       + '</div>'
       + '<div class="hlab-btn-row">'
-      +   '<button type="button" class="hlab-btn sec" id="hlabSpkListen">🔊 听标准发音</button>'
+      +   '<button type="button" class="hlab-btn sec" id="hlabSpkListen">🔊 标准音</button>'
+      +   '<button type="button" class="hlab-btn sec" id="hlabSpkSlow">🐢 慢速读</button>'
       +   '<button type="button" class="hlab-btn good" id="hlabSpkStart">' + (SR ? '🎙️ 开始开口跟读' : (hasRec ? '🎙️ 录音跟读对比' : '🎙️ 我大声跟读了')) + '</button>'
       +   (SR && hasRec ? '<button type="button" class="hlab-btn sec" id="hlabSpkRec">📼 录音自听</button>' : '')
       +   '<button type="button" class="hlab-btn sec" id="hlabSpkPlayMine" style="display:none">▶️ 听我的录音</button>'
@@ -1119,6 +1186,7 @@
       + '</div>'
       + '</div>';
     document.getElementById('hlabSpkListen').onclick = function () { speakText(item.en); illuminateSyllables(body); };
+    document.getElementById('hlabSpkSlow').onclick = function () { speakText(item.en, 0.65); illuminateSyllables(body); };
     document.getElementById('hlabSpkNext').onclick = function () { _speakIdx++; renderSpeakTab(); };
     var recBtn = document.getElementById('hlabSpkRec');
     if (recBtn) recBtn.onclick = function () { startMediaRecFallback(); };
@@ -1211,9 +1279,10 @@
           bumpLabStat('speaks');
           reviewWord(item.en, best >= 85 ? 4 : best >= 65 ? 3 : 2, item);
           if (fb) {
+            var stars = best >= 85 ? '⭐⭐⭐' : (best >= 65 ? '⭐⭐' : '⭐');
             fb.textContent = best >= 85
-              ? ('🌟 太棒了！' + best + ' 分（识别到：' + heard + '）')
-              : ('👍 很接近了！' + best + ' 分（识别到：' + heard + '），再试一次冲满分！');
+              ? (stars + ' 太棒了！' + best + ' 分（识别到：' + heard + '）')
+              : (stars + ' 很接近了！' + best + ' 分（识别到：' + heard + '），点「🐢 慢速读」再冲满分！');
           }
         };
         rec.onerror = function () {
@@ -1441,7 +1510,7 @@
   }
 
   window.HansenLearningLab = {
-    version: 1171,
+    version: 1172,
     open: openLab,
     close: closeLab,
     srs: {

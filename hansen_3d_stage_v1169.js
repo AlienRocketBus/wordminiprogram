@@ -206,11 +206,13 @@
       + '.h3d-holo-card.h3d-holo-active>.h3d-holo-foil{opacity:.92}\n'
       + 'html.h3d-off .h3d-holo-foil{display:none!important}\n'
 
-      /* 首页活体互动宠物坞（严格禁用 毛玻璃滤镜，保证 v858 滚动极致丝滑） */
-      + '#hsnLivePetDock{position:relative;z-index:4;max-width:560px;margin:14px auto 4px;padding:12px 15px;border-radius:22px;'
-      + 'background:linear-gradient(135deg,rgba(15,23,42,.90),rgba(30,41,59,.88));border:1.5px solid rgba(255,255,255,.22);'
+      /* 首页活体互动宠物坞（星海冒险指挥台顶舱，严格禁用 毛玻璃滤镜，保证 v858 滚动极致丝滑） */
+      + '#hsnLivePetDock{position:relative;z-index:4;max-width:720px;width:calc(100% - 8px);box-sizing:border-box;margin:14px auto 6px;padding:12px 15px;border-radius:22px 22px 16px 16px;'
+      + 'background:linear-gradient(135deg,rgba(15,23,42,.92),rgba(30,41,59,.90) 58%,rgba(49,46,129,.86));border:1.5px solid rgba(255,255,255,.22);'
       + 'box-shadow:0 14px 32px rgba(15,23,42,.26),inset 0 1px 0 rgba(255,255,255,.22);'
-      + 'display:flex;align-items:center;gap:12px;color:#f8fafc;text-align:left}\n'
+      + 'display:flex;align-items:center;gap:12px;color:#f8fafc;text-align:left;font-family:inherit}\n'
+      + 'body.hsn-theme-only #hsn3dSkyCanvas{opacity:1}\n'
+      + '.h3d-pet-avatar-btn:focus-visible,.h3d-pill-btn:focus-visible,#hsnIslandPetCheer:focus-visible{outline:2.5px solid #fde047;outline-offset:2px}\n'
       + '.h3d-pet-avatar-btn{position:relative;flex:none;width:62px;height:62px;border-radius:18px;border:2px solid rgba(251,191,36,.65);'
       + 'background:radial-gradient(circle at 50% 35%,rgba(56,189,248,.35),rgba(15,23,42,.85));cursor:pointer;padding:0;overflow:visible;'
       + 'display:flex;align-items:center;justify-content:center;animation:h3dPetBreath 2.8s ease-in-out infinite}\n'
@@ -230,10 +232,12 @@
       + '.h3d-heart-pop{position:fixed;pointer-events:none;z-index:99999;font-size:18px;font-weight:800;will-change:transform,opacity;'
       + 'animation:h3dHeartFloat .85s ease-out forwards}\n'
 
-      /* 岛内活体宠物气泡与轻互动按钮 */
-      + '#hsnIslandPetCheer{position:relative;display:inline-flex;align-items:center;gap:6px;margin:4px auto 0;padding:4px 11px;border-radius:999px;'
-      + 'background:rgba(15,23,42,.72);border:1px solid rgba(255,255,255,.2);color:#f8fafc;font-size:12px;font-weight:700;cursor:pointer;max-width:92%;'
-      + 'box-shadow:0 6px 16px rgba(15,23,42,.22)}\n'
+      /* 岛内活体宠物独立互动胶囊条（干净挂在 .hero 下方，绝不挤进 76×76 圆形 .pet-slot） */
+      + '#hsnIslandPetCheer{position:relative;display:flex;align-items:center;justify-content:center;gap:6px;width:calc(100% - 28px);max-width:540px;box-sizing:border-box;margin:-2px auto 10px;padding:7px 14px;min-height:36px;border-radius:999px;'
+      + 'background:linear-gradient(135deg,rgba(15,23,42,.82),rgba(30,41,59,.78));border:1px solid rgba(255,255,255,.22);color:#f8fafc;font-size:12.5px;font-weight:800;font-family:inherit;cursor:pointer;'
+      + 'box-shadow:0 6px 16px rgba(15,23,42,.20);transition:transform .15s ease}\n'
+      + '#hsnIslandPetCheer:active{transform:scale(.98)}\n'
+      + '@media (max-width:360px){#hsnIslandPetCheer{width:100%;font-size:11.5px;padding:6px 10px}}\n'
       + 'html.hsn-pal-light #hsnLivePetDock{background:linear-gradient(135deg,#ffffff,#f1f5f9)!important;border-color:rgba(15,23,42,.15)!important;color:#0f172a!important}\n'
       + 'html.hsn-pal-light .h3d-pet-name,html.hsn-pal-light .h3d-pet-bubble{color:#0f172a!important}\n'
       + 'html.hsn-pal-light .h3d-pet-mood{background:#e0e7ff!important;color:#1e3a8a!important}\n'
@@ -250,7 +254,8 @@
       + 'background:radial-gradient(circle,rgba(56,189,248,.24) 0%,rgba(168,85,247,.12) 48%,transparent 72%);'
       + 'transform:perspective(560px) rotateX(74deg) scale(1);animation:h3dRingPulse 2.4s ease-in-out infinite}\n'
       + '.h3d-boss-ring::before{content:"";position:absolute;inset:18px;border-radius:50%;border:2px dashed rgba(251,191,36,.62);pointer-events:none}\n'
-      + '@media (max-width:380px){#hsnLivePetDock{padding:10px 11px;gap:9px}.h3d-pet-avatar-btn{width:52px;height:52px}.h3d-pet-avatar-btn img{width:44px;height:44px}.h3d-pill-btn{padding:5px 9px;font-size:11px}}\n'
+      + '@media (max-width:380px){#hsnLivePetDock{padding:10px 10px;gap:8px}.h3d-pet-avatar-btn{width:50px;height:50px}.h3d-pet-avatar-btn img{width:42px;height:42px}.h3d-pet-name{font-size:13px}.h3d-pet-bubble{font-size:12px}.h3d-pill-btn{padding:5px 8px;font-size:11px}}\n'
+      + '@media (max-width:340px){#hsnLivePetDock{flex-wrap:wrap}.h3d-pet-actions{flex-direction:row;width:100%;justify-content:flex-end}}\n'
       + '#h3dUltWrap{position:relative;z-index:12;max-width:340px;margin:6px auto 4px;padding:6px 12px;border-radius:14px;'
       + 'background:rgba(15,23,42,.72);border:1px solid rgba(56,189,248,.38);color:#f8fafc;display:flex;align-items:center;gap:10px;font-size:12px;font-weight:800}\n'
       + '#h3dUltTrack{flex:1;height:10px;border-radius:999px;background:rgba(255,255,255,.14);overflow:hidden}\n'
@@ -657,29 +662,46 @@
         if (r.width || r.height) spawnHearts(r.left + r.width / 2, r.top + 10);
       }, { passive: true });
     }
-    if (!document.getElementById('hsnIslandPetCheer') && hp.parentNode) {
-      var b = readBond();
-      var m = moodOf(b.pats);
-      var pill = document.createElement('button');
-      pill.type = 'button';
-      pill.id = 'hsnIslandPetCheer';
-      pill.setAttribute('aria-label', '和宠物伙伴打招呼');
-      pill.textContent = m.emoji + ' 点我摸摸宠物伙伴打气！（❤️ ' + b.pats + '）';
-      pill.addEventListener('click', function (e) {
-        e.stopPropagation();
-        petPat(pill);
-      });
-      if (hp.nextSibling) hp.parentNode.insertBefore(pill, hp.nextSibling);
-      else hp.parentNode.appendChild(pill);
+    if (!document.getElementById('hsnIslandPetCheer')) {
+      var heroCard = (typeof hp.closest === 'function' && hp.closest('.hero')) || null;
+      var hostParent = (heroCard && heroCard.parentNode) ? heroCard.parentNode : hp.parentNode;
+      if (hostParent) {
+        var b = readBond();
+        var m = moodOf(b.pats);
+        var pill = document.createElement('button');
+        pill.type = 'button';
+        pill.id = 'hsnIslandPetCheer';
+        pill.setAttribute('aria-label', '和宠物伙伴打招呼');
+        pill.textContent = m.emoji + ' 点我摸摸宠物伙伴打气！（❤️ ' + b.pats + '）';
+        pill.addEventListener('click', function (e) {
+          e.stopPropagation();
+          petPat(pill);
+        });
+        if (heroCard && heroCard.parentNode) {
+          if (heroCard.nextSibling) heroCard.parentNode.insertBefore(pill, heroCard.nextSibling);
+          else heroCard.parentNode.appendChild(pill);
+        } else if (hp.nextSibling) {
+          hp.parentNode.insertBefore(pill, hp.nextSibling);
+        } else {
+          hp.parentNode.appendChild(pill);
+        }
+      }
     }
   }
 
   /* ── 5. Boss 战 3D 纵深魔法阵 + 连击能量槽 + 终极奥义光刃 ── */
-  function ensureBossStage() {
+  function removeBossUltBar() {
+    var wrap = document.getElementById('h3dUltWrap');
+    if (wrap && wrap.parentNode) wrap.parentNode.removeChild(wrap);
+  }
+
+  function ensureBossStage(force) {
     if (pageKind() !== 'island') return;
     var bs = document.getElementById('bossScreen');
-    if (!bs || !bs.classList.contains('active')) return;
+    if (!bs || !bs.classList.contains('active')) { removeBossUltBar(); return; }
     var sp = document.getElementById('bossSprite');
+    /* 仅在真正进入 Boss 战斗（#bossSprite 已渲染）时才挂载魔法阵与能量槽，选关网格屏保持绝对清爽 */
+    if (!sp && !force) { removeBossUltBar(); return; }
     if (sp && sp.parentNode && !sp.parentNode.querySelector('.h3d-boss-ring')) {
       var ring = document.createElement('div');
       ring.className = 'h3d-boss-ring';
@@ -917,21 +939,31 @@
       }).observe(wrap, { attributes: true, attributeFilter: ['style'] });
     }
 
-    /* 仅定点监听 #bossScreen 自身 class（不监听全树 attributes，答题零开销） */
+    /* 仅定点监听 #bossScreen 自身 class 与 #bossContent 子节点（选关网格→真 Boss 战瞬间自动挂载/退回即清理） */
     var bs = document.getElementById('bossScreen');
     if (bs && typeof MutationObserver === 'function') {
       new MutationObserver(function () {
         if (bs.classList.contains('active')) {
           _combo = 0; _energy = 0;
-          ensureBossStage();
-          setTimeout(ensureBossStage, 120);
+          ensureBossStage(false);
+          setTimeout(function () { ensureBossStage(false); }, 120);
           paintUltBar();
           wrapWeaponFx();
         } else {
           _combo = 0; _energy = 0;
+          removeBossUltBar();
           if (_bossFxCanvas) _bossFxCanvas.style.display = 'none';
         }
       }).observe(bs, { attributes: true, attributeFilter: ['class'] });
+      var bc = document.getElementById('bossContent');
+      if (bc) {
+        new MutationObserver(function () {
+          if (bs.classList.contains('active')) {
+            ensureBossStage(false);
+            paintUltBar();
+          }
+        }).observe(bc, { childList: true });
+      }
     }
 
     /* 仅监听 document.body 直接子节点（#petCardViewer 挂在 body 下，零子树遍历开销） */
@@ -1001,7 +1033,7 @@
   }
 
   window.Hansen3DStage = {
-    version: 1171,
+    version: 1172,
     isEnabled: function () { return _enabled; },
     setEnabled: savePref,
     petPat: petPat,
@@ -1009,7 +1041,7 @@
     refreshPet: refreshHomePetVisual,
     getCombo: function () { return { combo: _combo, energy: _energy, ultimates: _ultCount }; },
     triggerUltimateForTest: function () {
-      ensureBossStage();
+      ensureBossStage(true);
       _combo = Math.max(_combo + 1, 4);
       _energy = 100;
       paintUltBar();
