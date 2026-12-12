@@ -228,6 +228,12 @@
       + '#hsnIslandPetCheer{position:relative;display:inline-flex;align-items:center;gap:6px;margin:4px auto 0;padding:4px 11px;border-radius:999px;'
       + 'background:rgba(15,23,42,.72);border:1px solid rgba(255,255,255,.2);color:#f8fafc;font-size:12px;font-weight:700;cursor:pointer;max-width:92%;'
       + 'box-shadow:0 6px 16px rgba(15,23,42,.22)}\n'
+      + 'html.hsn-pal-light #hsnLivePetDock{background:linear-gradient(135deg,#ffffff,#f1f5f9)!important;border-color:rgba(15,23,42,.15)!important;color:#0f172a!important}\n'
+      + 'html.hsn-pal-light .h3d-pet-name,html.hsn-pal-light .h3d-pet-bubble{color:#0f172a!important}\n'
+      + 'html.hsn-pal-light .h3d-pet-mood{background:#e0e7ff!important;color:#1e3a8a!important}\n'
+      + 'html.hsn-pal-light .h3d-pet-bond{color:#1d4ed8!important}\n'
+      + 'html.hsn-pal-light .h3d-pill-btn.sec{background:#e2e8f0!important;color:#0f172a!important;border-color:rgba(15,23,42,.14)!important}\n'
+      + 'html.hsn-pal-light #hsnIslandPetCheer{background:#ffffff!important;border-color:rgba(15,23,42,.16)!important;color:#0f172a!important}\n'
       + '.h3d-hero-alive{animation:h3dPetBreath 3s ease-in-out infinite}\n'
       + '.h3d-hero-hop{animation:h3dPetHop .48s cubic-bezier(.22,1,.36,1)}\n'
 

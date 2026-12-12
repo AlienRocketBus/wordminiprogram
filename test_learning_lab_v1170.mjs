@@ -104,7 +104,8 @@ try {
   await page.waitForSelector('#hlabSrsReveal', { timeout: 5000 });
   await page.click('#hlabSrsReveal');
   await page.click('#hlabSrsRateRow button[data-rate="3"]');
-  ok(true, '③ 首页「🧠 记忆雷达」交互抢救流程顺畅');
+  const srsStep2 = await page.locator('#hlabBody').textContent();
+  ok(/第\s*2\s*\/\s*5\s*词/.test(srsStep2 || ''), '③ 首页「🧠 记忆雷达」交互抢救打分后顺利推进到第 2 词');
 
   await page.click('.hlab-tab[data-tab="phonics"]');
   await page.fill('#hlabPhonicsInput', 'strawberry');

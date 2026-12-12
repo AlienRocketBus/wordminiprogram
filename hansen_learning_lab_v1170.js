@@ -19,6 +19,7 @@
   var STATS_KEY = 'hansen_lab_stats_v1170';
   var DAY_MS = 86400000;
   var _srsMem = null;
+  var _srsDirty = false;
   var _saveTimer = 0;
 
   function esc(s) {
@@ -238,6 +239,7 @@
   }
 
   function scheduleSaveSrs() {
+    _srsDirty = true;
     clearTimeout(_saveTimer);
     _saveTimer = setTimeout(flushSrs, 450);
   }
@@ -245,7 +247,8 @@
   function flushSrs() {
     clearTimeout(_saveTimer);
     _saveTimer = 0;
-    if (!_srsMem) return;
+    if (!_srsMem || !_srsDirty) return;
+    _srsDirty = false;
     try {
       /* 控制最大词条数防止配额膨胀（保留全部高频活跃词 <= 1500） */
       var keys = Object.keys(_srsMem);
@@ -500,6 +503,10 @@
       + '.hlab-entry .nm{font-size:12px;font-weight:800;white-space:nowrap}\n'
       + '.hlab-entry .sub{font-size:10.5px;color:#93c5fd;font-weight:700}\n'
       + '.hlab-entry.urgent{border-color:rgba(251,191,36,.65);background:linear-gradient(145deg,rgba(49,46,129,.92),rgba(30,41,59,.90))}\n'
+      + 'html.hsn-pal-light .hlab-entry{background:linear-gradient(145deg,#ffffff,#f1f5f9)!important;border-color:rgba(15,23,42,.16)!important;color:#0f172a!important;box-shadow:0 6px 16px rgba(15,23,42,.10)}\n'
+      + 'html.hsn-pal-light .hlab-entry .nm{color:#0f172a!important}\n'
+      + 'html.hsn-pal-light .hlab-entry .sub{color:#1d4ed8!important}\n'
+      + 'html.hsn-pal-light .hlab-entry.urgent{background:linear-gradient(145deg,#eef2ff,#e0e7ff)!important;border-color:rgba(79,70,229,.42)!important}\n'
 
       /* 模态弹窗 */
       + '#hsnLabModal{position:fixed;inset:0;z-index:10050;background:rgba(2,6,23,.76);display:none;align-items:center;justify-content:center;padding:14px}\n'
