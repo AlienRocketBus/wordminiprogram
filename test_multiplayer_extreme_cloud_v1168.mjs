@@ -321,7 +321,8 @@ try {
     const afterCancel = await P.eval(() => window.HansenLadderUI._runForTest());
     await t.ok(afterCancel === null, `⑥a 点「取消，回天梯」彻底停掉后台重连（_run=${JSON.stringify(afterCancel)}）`, () => explain());
 
-    /* 6b: 终态 expired 错误 → 直进重新登录屏，不发多余 listRooms */
+    /* 6b: 终态 expired 错误 → 直进重新登录屏，不发多余 listRooms / 排行榜 / 存档云请求
+       （排除独立的好友 3s 首启心跳 hansen_friends，避免受机器快慢影响） */
     const reqBefore = emu.log.length;
     await P.eval(() => {
       window.HansenLadderUI._fromRoom('rematch', '', { ok: false, kind: 'expired', expired: true, reason: '云端登录过期了' });
@@ -331,9 +332,9 @@ try {
       hasLogin: !!(document.getElementById('ldGoLogin') && document.getElementById('ldGoLogin').offsetParent !== null),
       run: window.HansenLadderUI._runForTest()
     }));
-    const reqAfter = emu.log.length;
-    await t.ok(expCheck.hasLogin && expCheck.run === null && reqAfter === reqBefore,
-      `⑥b 登录过期直进登录屏且零多余云请求（hasLogin=${expCheck.hasLogin}, deltaReq=${reqAfter - reqBefore}）`, () => explain());
+    const extraReqs = emu.log.slice(reqBefore).filter((e) => e.collection !== 'hansen_friends');
+    await t.ok(expCheck.hasLogin && expCheck.run === null && extraReqs.length === 0,
+      `⑥b 登录过期直进登录屏且零多余排位/榜单云请求（hasLogin=${expCheck.hasLogin}, deltaReq=${extraReqs.length}）`, () => explain());
     await closeAll();
   }
 
