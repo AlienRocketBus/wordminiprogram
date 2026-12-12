@@ -359,4 +359,5 @@ try {
   srv.close();
 }
 
-process.exit(t.done());
+t.summary();
+process.exit(t.failed ? 1 : 0);
