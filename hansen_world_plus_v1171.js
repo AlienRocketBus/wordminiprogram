@@ -41,6 +41,7 @@
   var _homeAnimT = 0;
   var _lastFocusEl = null;
   var _backUnsub = null;
+  var _prevBodyOverflow = '';
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (m) {
@@ -699,6 +700,25 @@
     };
   }
 
+  function drawRoundRect(ctx, x, y, w, h, r) {
+    var rad = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + rad, y);
+    ctx.arcTo(x + w, y, x + w, y + h, rad);
+    ctx.arcTo(x + w, y + h, x, y + h, rad);
+    ctx.arcTo(x, y + h, x, y, rad);
+    ctx.arcTo(x, y, x + w, y, rad);
+    ctx.closePath();
+  }
+
+  function rankTitleOf(m) {
+    var score = (m.mastered || 0) + (m.bossesBeaten || 0) * 15 + (m.coopWins || 0) * 10;
+    if (score >= 400) return '👑 星海传奇词王';
+    if (score >= 150) return '🏆 单词大冒险大师';
+    if (score >= 40) return '⚔️ 群岛荣耀勇士';
+    return '🌱 星海启航学徒';
+  }
+
   function renderReportCanvas(canvas, m) {
     if (!canvas || !canvas.getContext) return '';
     var W = 750, H = 1120;
@@ -707,28 +727,52 @@
     var ctx = canvas.getContext('2d');
 
     var bg = ctx.createLinearGradient(0, 0, 0, H);
-    bg.addColorStop(0, '#0f172a');
+    bg.addColorStop(0, '#0b1126');
     bg.addColorStop(0.5, '#1e1b4b');
     bg.addColorStop(1, '#0f172a');
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, W, H);
 
-    /* 顶部标题卡 */
-    ctx.fillStyle = 'rgba(56,189,248,0.16)';
-    ctx.fillRect(36, 30, W - 72, 148);
-    ctx.strokeStyle = 'rgba(251,191,36,0.68)';
+    /* 背景星光点缀 */
+    for (var s = 0; s < 26; s++) {
+      ctx.fillStyle = s % 2 === 0 ? 'rgba(254,240,138,0.28)' : 'rgba(125,211,252,0.26)';
+      ctx.beginPath();
+      ctx.arc((s * 97 + 41) % (W - 40) + 20, (s * 67 + 23) % 210 + 12, s % 3 === 0 ? 2.6 : 1.6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    /* 顶部圆角荣誉标题卡 */
+    drawRoundRect(ctx, 36, 28, W - 72, 162, 24);
+    var hdGrad = ctx.createLinearGradient(36, 28, W - 36, 190);
+    hdGrad.addColorStop(0, 'rgba(56,189,248,0.22)');
+    hdGrad.addColorStop(1, 'rgba(168,85,247,0.20)');
+    ctx.fillStyle = hdGrad;
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(251,191,36,0.72)';
     ctx.lineWidth = 3;
-    ctx.strokeRect(36, 30, W - 72, 148);
+    ctx.stroke();
 
     ctx.fillStyle = '#fef08a';
-    ctx.font = 'bold 40px sans-serif';
+    ctx.font = 'bold 38px sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('单词大冒险 · 学习成长周报', W / 2, 92);
-    ctx.fillStyle = '#cbd5e1';
-    ctx.font = '23px sans-serif';
-    ctx.fillText('学员：' + (m.player || '小冒险家') + '  ·  日期：' + m.date, W / 2, 142);
+    ctx.fillText('单词大冒险 · 学习成长周报', W / 2, 84);
+    ctx.fillStyle = '#e2e8f0';
+    ctx.font = '22px sans-serif';
+    ctx.fillText('学员：' + (m.player || '小冒险家') + '  ·  日期：' + m.date, W / 2, 126);
 
-    /* 6 宫格核心数据 */
+    /* 成长称号徽章胶囊 */
+    var rankTxt = rankTitleOf(m);
+    drawRoundRect(ctx, W / 2 - 140, 142, 280, 36, 18);
+    ctx.fillStyle = 'rgba(251,191,36,0.22)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(251,191,36,0.68)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.fillStyle = '#fde68a';
+    ctx.font = 'bold 20px sans-serif';
+    ctx.fillText(rankTxt, W / 2, 167);
+
+    /* 6 宫格圆角核心数据卡 */
     var cells = [
       ['📚 累计掌握词汇', m.mastered + ' 词', '#38bdf8'],
       ['🧠 科学记忆率', m.retention + '%', '#34d399'],
@@ -739,27 +783,29 @@
     ];
     for (var i = 0; i < cells.length; i++) {
       var col = i % 2, row = Math.floor(i / 2);
-      var x = 40 + col * 345, y = 202 + row * 142;
+      var x = 40 + col * 345, y = 212 + row * 138;
+      drawRoundRect(ctx, x, y, 325, 120, 18);
       ctx.fillStyle = 'rgba(255,255,255,0.08)';
-      ctx.fillRect(x, y, 325, 122);
+      ctx.fill();
       ctx.strokeStyle = 'rgba(255,255,255,0.18)';
       ctx.lineWidth = 2;
-      ctx.strokeRect(x, y, 325, 122);
+      ctx.stroke();
       ctx.textAlign = 'left';
       ctx.fillStyle = '#cbd5e1';
-      ctx.font = 'bold 22px sans-serif';
+      ctx.font = 'bold 21px sans-serif';
       ctx.fillText(cells[i][0], x + 22, y + 40);
       ctx.fillStyle = cells[i][2];
-      ctx.font = 'bold 40px sans-serif';
-      ctx.fillText(cells[i][1], x + 22, y + 96);
+      ctx.font = 'bold 39px sans-serif';
+      ctx.fillText(cells[i][1], x + 22, y + 95);
     }
 
-    /* 近 7 天学习活跃柱状图 */
+    /* 近 7 天学习活跃圆角柱状图 */
+    drawRoundRect(ctx, 40, 642, W - 80, 182, 20);
     ctx.fillStyle = 'rgba(255,255,255,0.06)';
-    ctx.fillRect(40, 642, W - 80, 178);
-    ctx.strokeStyle = 'rgba(125,211,252,0.34)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(125,211,252,0.36)';
     ctx.lineWidth = 2;
-    ctx.strokeRect(40, 642, W - 80, 178);
+    ctx.stroke();
     ctx.fillStyle = '#7dd3fc';
     ctx.font = 'bold 23px sans-serif';
     ctx.textAlign = 'left';
@@ -770,41 +816,50 @@
     var labels = ['6天前', '5天前', '4天前', '3天前', '前天', '昨天', '今天'];
     for (var b = 0; b < 7; b++) {
       var bx = 76 + b * 90;
-      var bh = Math.max(8, Math.round((d7[b] / maxV) * 82));
-      var by = 784 - bh;
-      var barG = ctx.createLinearGradient(0, by, 0, 784);
+      var bh = Math.max(10, Math.round((d7[b] / maxV) * 78));
+      var by = 786 - bh;
+      var barG = ctx.createLinearGradient(0, by, 0, 786);
       barG.addColorStop(0, b === 6 ? '#fbbf24' : '#38bdf8');
       barG.addColorStop(1, b === 6 ? '#f59e0b' : '#6366f1');
+      drawRoundRect(ctx, bx, by, 42, bh, 8);
       ctx.fillStyle = barG;
-      ctx.fillRect(bx, by, 42, bh);
+      ctx.fill();
+      if (d7[b] > 0) {
+        ctx.fillStyle = '#fef08a';
+        ctx.font = 'bold 15px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(String(d7[b]), bx + 21, by - 6);
+      }
       ctx.fillStyle = '#e2e8f0';
       ctx.font = '16px sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(labels[b], bx + 21, 806);
+      ctx.fillText(labels[b], bx + 21, 808);
     }
 
-    /* 评语与重点词提示 */
+    /* 评语与重点词提示圆角卡 */
+    drawRoundRect(ctx, 40, 842, W - 80, 184, 20);
     ctx.fillStyle = 'rgba(16,185,129,0.14)';
-    ctx.fillRect(40, 840, W - 80, 186);
-    ctx.strokeStyle = 'rgba(52,211,153,0.45)';
-    ctx.strokeRect(40, 840, W - 80, 186);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(52,211,153,0.48)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
     ctx.fillStyle = '#a7f3d0';
     ctx.font = 'bold 26px sans-serif';
     ctx.textAlign = 'left';
-    ctx.fillText('🌟 本周成长评语与重点巩固', 66, 884);
+    ctx.fillText('🌟 本周成长评语与重点巩固', 66, 886);
     ctx.fillStyle = '#f8fafc';
     ctx.font = '22px sans-serif';
     var weakTxt = (m.weakWords && m.weakWords.length)
       ? ('重点攻坚词：' + m.weakWords.map(function (w) { return w.en + '(' + (w.cn || '词') + ')'; }).join('、'))
       : (m.due > 0 ? ('当前有 ' + m.due + ' 个快忘词等待「记忆雷达」30 秒抢救') : '记忆曲线保持得非常稳健，继续每天 5 分钟！');
     var tip2 = '已参与班级杯 ' + m.cupRuns + ' 次 · 合作Boss胜 ' + m.coopWins + ' 场 · 星币 ' + m.homeStars + ' 颗';
-    ctx.fillText('• ' + weakTxt.slice(0, 34), 66, 934);
-    ctx.fillText('• ' + tip2, 66, 982);
+    ctx.fillText('• ' + weakTxt.slice(0, 34), 66, 936);
+    ctx.fillText('• ' + tip2, 66, 984);
 
     ctx.textAlign = 'center';
     ctx.fillStyle = '#94a3b8';
     ctx.font = '20px sans-serif';
-    ctx.fillText('Word Adventures · 每天 5 分钟，让孩子爱上记单词', W / 2, 1076);
+    ctx.fillText('Word Adventures · 每天 5 分钟，让孩子爱上记单词', W / 2, 1078);
 
     try { return canvas.toDataURL('image/png'); } catch (e) { return ''; }
   }
@@ -815,19 +870,24 @@
     var st = document.createElement('style');
     st.id = 'hsnWorldPlusCssV1171';
     st.textContent = ''
-      + '#hsnWorldPlusBar{position:relative;z-index:4;max-width:560px;margin:6px auto 12px;display:grid;grid-template-columns:repeat(5,1fr);gap:6px;padding:0 4px;box-sizing:border-box}\n'
-      + '.hwp-entry{border:1.5px solid rgba(255,255,255,.2);border-radius:15px;padding:8px 4px;cursor:pointer;'
+      + '#hsnWorldPlusBar{position:relative;z-index:4;max-width:720px;width:calc(100% - 8px);margin:6px auto 14px;display:grid;grid-template-columns:repeat(5,1fr);gap:6px;padding:0;box-sizing:border-box;font-family:inherit}\n'
+      + '.hwp-entry{border:1.5px solid rgba(255,255,255,.2);border-radius:14px 14px 18px 18px;padding:8px 4px;min-height:52px;cursor:pointer;font-family:inherit;'
       + 'background:linear-gradient(145deg,rgba(30,27,75,.90),rgba(15,23,42,.90));color:#f8fafc;text-align:center;'
-      + 'display:flex;flex-direction:column;align-items:center;gap:2px;box-shadow:0 8px 18px rgba(15,23,42,.22);transition:transform .16s ease}\n'
+      + 'display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;box-shadow:0 8px 18px rgba(15,23,42,.22),inset 0 1px 0 rgba(255,255,255,.15);transition:transform .16s ease}\n'
       + '.hwp-entry:active{transform:scale(.96)}\n'
+      + '.hwp-entry:focus-visible,.hwp-tab:focus-visible,.hwp-btn:focus-visible,.hwp-close:focus-visible,.hwp-bld:focus-visible{outline:2.5px solid #fde047;outline-offset:2px}\n'
       + '.hwp-entry .ico{font-size:19px;line-height:1.1}\n'
       + '.hwp-entry .nm{font-size:11px;font-weight:800;white-space:nowrap}\n'
       + 'html.hsn-pal-light .hwp-entry{background:linear-gradient(145deg,#ffffff,#f1f5f9)!important;border-color:rgba(15,23,42,.16)!important;color:#0f172a!important;box-shadow:0 6px 14px rgba(15,23,42,.10)}\n'
       + 'html.hsn-pal-light .hwp-entry .nm{color:#0f172a!important}\n'
-      + '#hsnWorldPlusModal{position:fixed;inset:0;z-index:10060;background:rgba(2,6,23,.80);display:none;align-items:center;justify-content:center;padding:12px}\n'
+      /* 浅色主题暗夜画布变量铁盾：彻底隔离 hansen_palette.js 的 [style*="color:..."] 覆写 */
+      + '#hsnWorldPlusModal,#hsnWorldPlusModal *,html.hsn-pal-light #hsnWorldPlusModal,html.hsn-pal-light #hsnWorldPlusModal *{--pal-ink:#f8fafc;--pal-ink-hi:#f1f5f9;--pal-ink-2:#cbd5e1;--pal-ink-3:#94a3b8;--pal-accent-text:#fef08a;--pal-surf-1:#0f172a;--pal-surf-2:#1e293b}\n'
+      + '#hsnWorldPlusModal{position:fixed;inset:0;z-index:10060;background:rgba(2,6,23,.80);display:none;align-items:center;justify-content:center;padding:12px 12px max(16px,env(safe-area-inset-bottom));box-sizing:border-box;font-family:inherit;overscroll-behavior:contain}\n'
       + '#hsnWorldPlusModal.open{display:flex}\n'
-      + '.hwp-sheet{width:100%;max-width:450px;max-height:90vh;overflow-y:auto;border-radius:24px;padding:16px 14px 20px;'
-      + 'background:linear-gradient(160deg,#0f172a,#1e1b4b);border:1.5px solid rgba(148,163,184,.34);color:#f8fafc;box-shadow:0 24px 60px rgba(0,0,0,.58)}\n'
+      + '.hwp-sheet{width:100%;max-width:460px;max-height:90vh;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;box-sizing:border-box;border-radius:24px;padding:16px 14px max(20px,env(safe-area-inset-bottom));'
+      + 'background:linear-gradient(160deg,#0f172a,#1e1b4b);border:1.5px solid rgba(148,163,184,.34);color:#f8fafc;box-shadow:0 24px 60px rgba(0,0,0,.58),inset 0 1px 0 rgba(255,255,255,.16);animation:hwpSheetIn .22s cubic-bezier(.22,1,.36,1)}\n'
+      + '@keyframes hwpSheetIn{from{opacity:0;transform:translateY(12px) scale(.97)}to{opacity:1;transform:none}}\n'
+      + '.hwp-tab,.hwp-btn,.hwp-close,.hwp-input,.hwp-bld{font-family:inherit;box-sizing:border-box}\n'
       + '.hwp-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}\n'
       + '.hwp-title{font-size:18px;font-weight:900;color:#fef08a}\n'
       + '.hwp-close{width:36px;height:36px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.1);color:#fff;font-size:18px;font-weight:800;cursor:pointer}\n'
@@ -849,13 +909,28 @@
       + '.hwp-bld{background:rgba(15,23,42,.72);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:9px;text-align:left;cursor:pointer;color:#f8fafc}\n'
       + '.hwp-bld.on{border-color:rgba(52,211,153,.55)}\n'
       + '.hwp-code-big{font-size:28px;font-weight:900;letter-spacing:6px;color:#fef08a;padding:10px 18px;border-radius:14px;background:rgba(15,23,42,.75);border:2px dashed rgba(251,191,36,.65);display:inline-block;margin:8px 0}\n'
-      /* 浅色主题下深色弹窗文字对比度铁盾 */
+      /* 浅色主题下深色弹窗文字对比度铁盾（ID 级权重胜过 hansen_palette.js 的全局字面量覆写） */
       + 'html.hsn-pal-light .hwp-sheet{background:linear-gradient(160deg,#0f172a,#1e1b4b)!important;color:#f8fafc!important}\n'
+      + 'html.hsn-pal-light #hsnWorldPlusModal [style*="color:#cbd5e1"]{color:#cbd5e1!important}\n'
+      + 'html.hsn-pal-light #hsnWorldPlusModal [style*="color:#94a3b8"]{color:#94a3b8!important}\n'
+      + 'html.hsn-pal-light #hsnWorldPlusModal [style*="color:#e2e8f0"]{color:#e2e8f0!important}\n'
+      + 'html.hsn-pal-light #hsnWorldPlusModal [style*="color:#fff"]{color:#ffffff!important}\n'
+      + 'html.hsn-pal-light #hsnWorldPlusModal [style*="color:#fde68a"]{color:#fde68a!important}\n'
+      + 'html.hsn-pal-light #hsnWorldPlusModal [style*="color:#fef08a"]{color:#fef08a!important}\n'
+      + 'html.hsn-pal-light #hsnWorldPlusModal [style*="color:#fbbf24"]{color:#fbbf24!important}\n'
+      + 'html.hsn-pal-light #hsnWorldPlusModal [style*="color:#34d399"]{color:#34d399!important}\n'
+      + 'html.hsn-pal-light #hsnWorldPlusModal [style*="color:#a7f3d0"]{color:#a7f3d0!important}\n'
+      + 'html.hsn-pal-light #hsnWorldPlusModal [style*="color:#93c5fd"]{color:#93c5fd!important}\n'
+      + 'html.hsn-pal-light #hsnWorldPlusModal [style*="color:#38bdf8"]{color:#38bdf8!important}\n'
+      + 'html.hsn-pal-light #hsnWorldPlusModal [style*="color:#fca5a5"]{color:#fca5a5!important}\n'
+      + 'html.hsn-pal-light #hsnWorldPlusModal [style*="color:#a78bfa"]{color:#a78bfa!important}\n'
+      + 'html.hsn-pal-light #hsnWorldPlusModal [style*="background:#0f172a"]{background:#0f172a!important}\n'
       + 'html.hsn-pal-light .hwp-sheet .hwp-title{color:#fef08a!important}\n'
       + 'html.hsn-pal-light .hwp-sheet .hwp-close,html.hsn-pal-light .hwp-sheet .hwp-btn,html.hsn-pal-light .hwp-sheet .hwp-tab.on,html.hsn-pal-light .hwp-sheet .hwp-bld{color:#ffffff!important}\n'
       + 'html.hsn-pal-light .hwp-sheet .hwp-tab{color:#cbd5e1!important}\n'
       + 'html.hsn-pal-light .hwp-sheet .hwp-input{background:#0f172a!important;color:#ffffff!important}\n'
-      + '@media (max-width:380px){#hsnWorldPlusBar{gap:4px}.hwp-entry{padding:7px 2px}.hwp-entry .nm{font-size:10.5px}}\n';
+      + '@media (max-width:380px){#hsnWorldPlusBar{gap:4px}.hwp-entry{padding:7px 2px;min-height:48px}.hwp-entry .nm{font-size:10px}}\n'
+      + '@media (max-width:340px){.hwp-tabs{gap:3px}.hwp-tab{font-size:9.5px;padding:5px 1px}.hwp-sheet{padding:14px 10px 18px}.hwp-bld-grid{grid-template-columns:1fr}}\n';
     (document.head || document.documentElement).appendChild(st);
   }
 
@@ -904,7 +979,11 @@
     _lastFocusEl = document.activeElement || null;
     ensureModal();
     _tab = tab || 'coop';
-    document.getElementById('hsnWorldPlusModal').classList.add('open');
+    var m = document.getElementById('hsnWorldPlusModal');
+    if (!m.classList.contains('open')) {
+      try { _prevBodyOverflow = document.body.style.overflow || ''; document.body.style.overflow = 'hidden'; } catch (e) {}
+    }
+    m.classList.add('open');
     if (typeof window.__hsnPushBack === 'function' && !_backUnsub) {
       _backUnsub = window.__hsnPushBack(function () {
         var mm = document.getElementById('hsnWorldPlusModal');
@@ -925,6 +1004,9 @@
     var m = document.getElementById('hsnWorldPlusModal');
     var wasOpen = !!(m && m.classList.contains('open'));
     if (m) m.classList.remove('open');
+    if (wasOpen) {
+      try { document.body.style.overflow = _prevBodyOverflow; } catch (e) {}
+    }
     if (wasOpen && _lastFocusEl && typeof _lastFocusEl.focus === 'function') {
       try { _lastFocusEl.focus(); } catch (e) {}
     }
@@ -992,6 +1074,12 @@
     if (hpt) hpt.textContent = 'Boss 血量 ' + hp + ' / ' + _coop.maxHp + '（你 ' + _coop.myDmg + ' + ' + _coop.mateName + ' ' + _coop.mateDmg + '）';
     var lg = document.getElementById('hwpCoopLog');
     if (lg) lg.textContent = _coop.log;
+    var dr = document.getElementById('hwpCoopDragon');
+    if (dr) {
+      dr.classList.remove('hwp-boss-hit');
+      void dr.offsetWidth;
+      dr.classList.add('hwp-boss-hit');
+    }
   }
 
   function startCoopCloudPoll() {
@@ -1208,11 +1296,13 @@
 
     var cur = _coop.words[_coop.idx % _coop.words.length];
     var phTip = phonicsTipOf(cur.en);
+    var hitCls = (_coop.lastHitAt && Date.now() - _coop.lastHitAt < 650) ? ' hwp-boss-hit' : '';
     body.innerHTML = '<div class="hwp-card" style="text-align:center">'
       + '<div style="display:flex;justify-content:space-between;font-size:12px;color:#93c5fd">'
       +   '<span id="hwpCoopBossBadge">' + esc(_coop.bossName) + (_coop.combo >= 2 ? (' · 🔥连击x' + _coop.combo) : '') + '</span>'
       +   '<span>' + (_coop.mode === 'cloud' ? '🌐 云端房 ' : '🤖 ') + esc(_coop.code) + '</span>'
       + '</div>'
+      + '<div id="hwpCoopDragon" class="' + hitCls.trim() + '" style="font-size:44px;line-height:1.15;margin:4px 0 2px;display:inline-block;filter:drop-shadow(0 0 14px rgba(244,114,182,.55))">🐉</div>'
       + '<div class="hwp-hp-track"><div class="hwp-hp-fill" id="hwpCoopHpFill" style="width:' + pct + '%"></div></div>'
       + '<div id="hwpCoopHpText" style="font-size:12px;color:#fde68a">Boss 血量 ' + hp + ' / ' + _coop.maxHp + '（你 ' + _coop.myDmg + ' + ' + esc(_coop.mateName) + ' ' + _coop.mateDmg + '）</div>'
       + '<div id="hwpCoopLog" style="font-size:12px;color:#a7f3d0;margin:6px 0">' + esc(_coop.log) + '</div>'
@@ -1231,6 +1321,7 @@
       if (!v) return;
       if (v === cur.en.toLowerCase()) {
         _coop.combo = (_coop.combo || 0) + 1;
+        _coop.lastHitAt = Date.now();
         if (_coop.mode === 'cloud') {
           var dmg = 120 + (_coop.combo >= 3 ? 30 : 0);
           _coop.myDmg += dmg;
@@ -1313,15 +1404,20 @@
     }
 
     var recs = readCupRecords().slice(0, 5);
+    var medals = ['🥇', '🥈', '🥉', '4️⃣', '5️⃣'];
     var recHtml = recs.length
       ? recs.map(function (r, idx) {
-        return '<div style="display:flex;justify-content:space-between;font-size:12.5px;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.08)">'
-          + '<span>#' + (idx + 1) + ' ' + esc(r.player) + '（' + esc(r.code) + '）</span>'
-          + '<b style="color:#fde68a">' + r.score + '分 · ' + r.correct + '/' + r.total + '</b></div>';
+        var acc = Math.round((r.correct / Math.max(1, r.total)) * 100);
+        return '<div style="display:flex;justify-content:space-between;align-items:center;font-size:12.5px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.08)">'
+          + '<span>' + (medals[idx] || ('#' + (idx + 1))) + ' ' + esc(r.player) + '（' + esc(r.code) + '）</span>'
+          + '<b style="color:#fde68a">' + r.score + '分 · ' + acc + '%</b></div>';
       }).join('')
       : '<div style="font-size:12px;color:#94a3b8;text-align:center">还没有班级杯赛战绩，生成口令来第一局吧！</div>';
     var lastMsg = _cup && _cup.done
-      ? '<div class="hwp-card" style="border-color:#34d399;text-align:center"><b style="color:#34d399">🎉 挑战杯完赛！得分 ' + _cup.score + ' · 答对 ' + _cup.correct + '/' + _cup.words.length + '（用时 ' + _cup.secs + ' 秒）+10星币</b></div>'
+      ? '<div class="hwp-card" style="border-color:#34d399;text-align:center">'
+          + '<b style="color:#34d399">🎉 挑战杯完赛！得分 ' + _cup.score + ' · 答对 ' + _cup.correct + '/' + _cup.words.length + '（用时 ' + _cup.secs + ' 秒）+10星币</b>'
+          + '<div class="hwp-row" style="margin-top:8px"><button type="button" class="hwp-btn sec" id="hwpCupShare" style="min-height:34px;padding:5px 12px;font-size:12px">📋 复制班级群战报</button></div>'
+        + '</div>'
       : '';
     body.innerHTML = lastMsg
       + '<div class="hwp-card">'
@@ -1345,6 +1441,16 @@
       +   '</div>'
       + '</div>'
       + '<div class="hwp-card"><div style="font-size:13px;font-weight:900;color:#cbd5e1;margin-bottom:6px">🏅 最近挑战杯领奖台</div>' + recHtml + '</div>';
+
+    var shareBtn = document.getElementById('hwpCupShare');
+    if (shareBtn && _cup && _cup.done) {
+      shareBtn.onclick = function () {
+        var acc = Math.round((_cup.correct / Math.max(1, _cup.words.length)) * 100);
+        var txt = '🏆【单词大冒险 · 班级挑战杯战报】' + (_cup.player || readPlayerName()) + ' 在赛码 ' + _cup.code + ' 中拿到 ' + _cup.score + ' 分（答对 ' + _cup.correct + '/' + _cup.words.length + '，准确率 ' + acc + '%，用时 ' + _cup.secs + ' 秒）！你也来挑战同题赛吧！';
+        copyTextReliable(txt);
+        this.textContent = '✅ 战报已复制，快发班级群！';
+      };
+    }
 
     document.getElementById('hwpCupMake').onclick = function () {
       var lv = document.getElementById('hwpCupLv').value;
@@ -1638,7 +1744,7 @@
   else boot();
 
   window.HansenWorldPlus = {
-    version: 1171,
+    version: 1172,
     open: openModal,
     close: closeModal,
     coop: {

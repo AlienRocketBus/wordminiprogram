@@ -351,6 +351,18 @@ REGISTRY = [
      'test_multiplayer_extreme_cloud_v1168.mjs'),
     ('v1168', '🔴全屋打通与 27 岛同规格：27 岛次日任务 rollDailyQuests 漏清 allDay 致次日备份与云存档报错、岛内大PK漏挂「👥 我的好友」入口、_frame.html 内 boss_hall/season_showcase/land_map 困人或误跳出壳、首页客厅缺 CloudSave/Backup/Restore、独立页主题/静音/音量/成就/小游戏分/切号清理割裂',
      'test_whole_house_connectivity_v1168.mjs'),
+    ('v1169', '🔴3D 动态沉浸宠物伙伴舞台与 Boss 全屏终极大招舞台（hansen_3d_stage_v1169.js）：首页与 27 岛实时 60fps 伙伴舞台（4 阶段 8 形态、亲密抚摸、多态情绪与后台省电休眠）及 4 类元素全屏高潮舞台（零震屏零闪屏）',
+     'test_3d_stage_v1169.mjs'),
+    ('v1170', '🔴科学学习实验室与首屏性能治理（hansen_learning_lab_v1170.js）：FSRS 间隔重复记忆引擎、自然拼读音节切分、口语跟读室与故事剧场；首屏外部词库按需延迟加载守卫（严禁在首页首屏全量阻塞加载）',
+     'test_learning_lab_v1170.mjs'),
+    ('v1170', '🔴首页首屏延迟加载合同与零阻塞守卫：确保词库大文件与非首屏渲染脚本不拖慢首页打开与空闲 CPU',
+     'test_perf_defer_v1170.mjs'),
+    ('v1171', '🔴超级拓展生态与真实双端联机合作 Boss（hansen_world_plus_v1171.js）：接入真实 CloudBase 双手机协作房间（hansen_coop_rooms）、家长海报实读 27 岛+天梯真实战绩并转微信可长按保存 img、全 27 岛 FSRS 词库初始化与词典级音节高亮、MediaRecorder 口语自听录音及缓存账本 HansenCanonical.readRO 规范',
+     'test_world_plus_v1171.mjs'),
+    ('v1171', '🔴v1171 极致完美全链路回归（含真 CloudBase SDK 双手机合作讨伐 Boss、家长周报长按存图、27 岛词库 FSRS 导入、口语录音自听与故事 5 模板）',
+     'test_perfection_v1171.mjs'),
+    ('v1172', '🔴v1172 苛刻美学/亮色对比度/人体工学 9 项精修：27 岛 #hsnIslandPetCheer 迁出 76px 圆形 .pet-slot 防压扁头像与误触弹窗、#hsnLabModal/#hsnWorldPlusModal 亮色主题深底白字高对比护盾（阻断 hansen_palette.js 全局文字变暗规则，全 9 页签达 WCAG AA）、Boss 选关界面净场不误现大招条、背景滚穿透锁定、iOS 安全区适配、FSRS 进度条与算法反馈、0.65x 慢速跟读与圆角海报/班级奖牌分享',
+     'test_aesthetics_ux_v1172.mjs'),
 ]
 
 # CHANGELOG 里从这一版起开始要求登记（更早的版本不追溯）
