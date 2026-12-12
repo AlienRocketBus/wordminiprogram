@@ -165,7 +165,7 @@ try {
   const ctxDoor = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: 'block' });
   await ctxDoor.route('**/*', r => r.request().url().startsWith(BASE) ? r.continue() : r.abort());
   await ctxDoor.addInitScript(() => {
-    try { if (!sessionStorage.getItem('__init')) { localStorage.clear(); localStorage.setItem('hansen_onboarded', '1'); localStorage.setItem('hsnViewMode', 'phone'); sessionStorage.setItem('__init', '1'); } } catch (e) {}
+    try { if (!sessionStorage.getItem('__init')) { localStorage.clear(); localStorage.setItem('hansen_onboarded', '1'); localStorage.setItem('hsnViewMode', 'mobile'); sessionStorage.setItem('__init', '1'); } } catch (e) {}
   });
   const doorPage = await ctxDoor.newPage();
   const doorErrs = [];
@@ -352,20 +352,22 @@ try {
   await deepPage.addInitScript(() => {
     localStorage.clear();
     localStorage.setItem('hansen_onboarded', '1');
-    // 种子 1：昨天 12 条任务全清 + allDay='2026-01-01'（模拟次日跨天） + 对象型小游戏最高分
+    // 种子 1：模拟昨天 12 项任务全清后次日跨天残留旧 allDay='2026-01-01'（以前会炸 HansenBackup.build）+ stats 对象型小游戏最高分
     localStorage.setItem('wordIslandAnimal', JSON.stringify({
       learned: [0, 1],
       quests: {
-        day: '2026-01-01',
+        day: '2026-12-12',
         allDay: '2026-01-01',
         list: [
-          { id: 'learn_3', type: 'learn', title: '学3个新词', goal: 3, progress: 3, claimed: true, reward: { coins: 20 } }
+          { id: 'learn3', icon: '📚', title: '学会 3 个新单词', type: 'learn', goal: 3, progress: 0, claimed: false, reward: { xp: 20, gems: 2 } }
         ]
       },
-      speedBest: { easy: 42, normal: 19 },
-      molesBest: { hard: 18 },
-      bubbleBest: { easy: 15 },
-      eagleBest: { normal: 27 }
+      stats: {
+        speedBest: { easy: 42, normal: 19 },
+        molesBest: { hard: 18 },
+        bubbleBest: { easy: 15 },
+        eagleBest: { normal: 27 }
+      }
     }));
     // 种子 2：成就钱包 + 跨岛 Boss 战绩（写在食物岛，验证动物岛也认全局）
     localStorage.setItem('hansen_wallet_ach', JSON.stringify({ claimed: ['first_word', 'streak_3'], pending: [], newones: [] }));
@@ -376,9 +378,9 @@ try {
     localStorage.setItem('hansen_pk_record_owner_v1002', 'u_test');
     localStorage.setItem('hansen_restore_asked_v1048', '1');
     localStorage.setItem('hansen_friend_me_v1164', '{"uid":"u_test"}');
-    // 种子 4：已拥有并装备一款钻石主题 + 设定 TTS 音量 0.35
+    // 种子 4：已拥有并装备一款钻石主题 + 设定全站 TTS 音量 35%
     localStorage.setItem('hansen_diamond_shop', JSON.stringify({ owned: { theme_fireworks: true }, equipped: 'theme_fireworks' }));
-    localStorage.setItem('hansen_tts_vol', '0.35');
+    localStorage.setItem('hansen_tts_volume', '35');
     // 拦截原生 speechSynthesis.speak 记录实际播放音量
     window.__ttsVolLog = [];
     try {
@@ -392,8 +394,9 @@ try {
   await deepPage.waitForFunction(() => typeof window.HansenBackup === 'object' && typeof window.HansenSbPK === 'object' && typeof window.HansenSbProfile === 'object', null, { timeout: 20000 });
   await sleep(900);
 
-  // 5a: 次日 rollDailyQuests 清空 allDay 且 HansenBackup.build() 通过 + 内部键全被隔离
+  // 5a: 次日 normalize/save 清空过期 allDay 且 HansenBackup.build() 通过 + 内部键全被隔离
   const bakRes = await deepPage.evaluate(() => {
+    if (typeof window.save === 'function') window.save();
     const saved = JSON.parse(localStorage.getItem('wordIslandAnimal') || '{}');
     let err = '', keys = [];
     try {
@@ -451,13 +454,13 @@ try {
   ok(ttsRes.length >= 2 && Math.abs(ttsRes[0].vol - 0.35) < 0.02 && ttsRes[1].vol === 0,
     'HansenTTSVolume 拦截晚设 u.volume=1.0 并夹紧到 0.35，同时保留静音预热 volume=0 ' + JSON.stringify(ttsRes));
 
-  // 5e: 设置里切基础主题自动卸下钻石主题
+  // 5e: 设置里切免费基础主题自动卸下钻石主题
   const themeRes = await deepPage.evaluate(() => {
     const before = window.HansenDiamondShop.getEquipped();
-    window.applyTheme('ocean');
+    window.applyTheme('pink');
     return { before, after: window.HansenDiamondShop.getEquipped(), bodyTheme: document.body.dataset.theme };
   });
-  ok(themeRes.before === 'theme_fireworks' && themeRes.after === null && themeRes.bodyTheme === 'ocean',
+  ok(themeRes.before === 'theme_fireworks' && themeRes.after === null && themeRes.bodyTheme === 'pink',
     '设置页选经典主题自动卸下已装备钻石主题 ' + JSON.stringify(themeRes));
 
   await ctxDeep.close();
