@@ -34,7 +34,8 @@
             "cloudbase_e2e_harness.mjs",
             "_*.py",
             "map8/**",
-            "newboss/**"
+            "newboss/**",
+            "cloudfunctions/**"
           ],
           "indexPath": "index.html",
           "errorPath": "index.html"

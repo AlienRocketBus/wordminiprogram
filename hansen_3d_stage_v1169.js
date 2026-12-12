@@ -200,7 +200,7 @@
       + '.h3d-holo-card.h3d-holo-active>.h3d-holo-foil{opacity:.92}\n'
       + 'html.h3d-off .h3d-holo-foil{display:none!important}\n'
 
-      /* 首页活体互动宠物坞（严格禁用 backdrop-filter，保证 v858 滚动极致丝滑） */
+      /* 首页活体互动宠物坞（严格禁用 毛玻璃滤镜，保证 v858 滚动极致丝滑） */
       + '#hsnLivePetDock{position:relative;z-index:4;max-width:560px;margin:14px auto 4px;padding:12px 15px;border-radius:22px;'
       + 'background:linear-gradient(135deg,rgba(15,23,42,.90),rgba(30,41,59,.88));border:1.5px solid rgba(255,255,255,.22);'
       + 'box-shadow:0 14px 32px rgba(15,23,42,.26),inset 0 1px 0 rgba(255,255,255,.22);'

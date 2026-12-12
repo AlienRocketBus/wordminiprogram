@@ -1,0 +1,998 @@
+/* hansen_learning_lab_v1170.js —— v1170 科学记忆内核：
+ *   1. FSRS / 艾宾浩斯遗忘曲线记忆雷达 + 30秒抢救快忘词冲刺
+ *   2. 自然拼读（Phonics）音节拆分 + 词根词缀联想高亮（并自动增强答错小课卡）
+ *   3. 开口跟读练音室（Web Speech 实时打分 + MediaRecorder 录音对比兜底）
+ *   4. 词串冒险微故事剧场（用刚学的 5–6 个词串成 3 句互动双语小故事）
+ *
+ * 严格遵守全站红线：
+ *   - 零 毛玻璃滤镜、零平面非零 rotate、零闪白、零震屏
+ *   - 首页在岛屿打开时零 localStorage 轮询、零后台计时器
+ *   - 岛页隐藏时零声音、零后台计时
+ *   - 存储键 hansen_srs_fsrs_v1170 / hansen_lab_stats_v1170 自动纳入全局备份与账号切换清理
+ */
+(function () {
+  'use strict';
+  if (window.__hsnLearningLabV1170) return;
+  window.__hsnLearningLabV1170 = true;
+
+  var SRS_KEY = 'hansen_srs_fsrs_v1170';
+  var STATS_KEY = 'hansen_lab_stats_v1170';
+  var DAY_MS = 86400000;
+  var _srsMem = null;
+  var _saveTimer = 0;
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (m) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m];
+    });
+  }
+
+  function isIslandFrameOpen() {
+    try {
+      var w = document.getElementById('islandFrameWrap');
+      return !!(w && w.style && w.style.display && w.style.display !== 'none');
+    } catch (e) { return false; }
+  }
+
+  function isPageHidden() {
+    try {
+      if (document.hidden || document.visibilityState === 'hidden') return true;
+      if (isIslandFrameOpen()) return true;
+      if (window.frameElement && typeof window.frameElement.getClientRects === 'function' && !window.frameElement.getClientRects().length) return true;
+    } catch (e) {}
+    return false;
+  }
+
+  function pageKind() {
+    var p = '';
+    try { p = (location.pathname || '').split('/').pop().toLowerCase(); } catch (e) {}
+    if (!p || p === 'index.html') return 'home';
+    if (p.indexOf('island_') === 0) return 'island';
+    return 'other';
+  }
+
+  function isMuted() {
+    try {
+      if (window.HansenMute && typeof window.HansenMute.isMuted === 'function' && window.HansenMute.isMuted()) return true;
+      if (localStorage.getItem('hansen_muted') === '1') return true;
+    } catch (e) {}
+    return false;
+  }
+
+  function speakText(text) {
+    if (!text || isPageHidden() || isMuted()) return;
+    try {
+      if (typeof window.speak === 'function') { window.speak(text); return; }
+      if (window.speechSynthesis && typeof window.SpeechSynthesisUtterance === 'function') {
+        window.speechSynthesis.cancel();
+        var u = new SpeechSynthesisUtterance(String(text));
+        u.lang = 'en-US';
+        u.rate = 0.92;
+        window.speechSynthesis.speak(u);
+      }
+    } catch (e) {}
+  }
+
+  /* ── 1. 自然拼读（Phonics）音节拆分 + 规则提示 ── */
+  var PREFIXES = [
+    ['un', 'un- 表示“不、相反”'],
+    ['re', 're- 表示“再一次、重新”'],
+    ['dis', 'dis- 表示“否定、分开”'],
+    ['pre', 'pre- 表示“在…之前”'],
+    ['mis', 'mis- 表示“错误地”'],
+    ['over', 'over- 表示“过度、在上方”'],
+    ['under', 'under- 表示“在下方、不足”']
+  ];
+  var SUFFIXES = [
+    ['tion', '-tion 常见名词后缀（读 /ʃən/）'],
+    ['sion', '-sion 常见名词后缀'],
+    ['ment', '-ment 表示状态或结果'],
+    ['ness', '-ness 构成抽象名词'],
+    ['ful', '-ful 表示“充满…的”'],
+    ['less', '-less 表示“没有…的”'],
+    ['able', '-able 表示“能够…的”'],
+    ['ing', '-ing 动词进行或动名词后缀'],
+    ['est', '-est 形容词最高级（最…）'],
+    ['er', '-er 表示做某事的人/物或比较级'],
+    ['ly', '-ly 副词后缀（…地）']
+  ];
+  var PATTERNS = [
+    ['ch', 'ch 常发 /tʃ/（如 chair）'],
+    ['sh', 'sh 常发 /ʃ/（如 sheep）'],
+    ['th', 'th 轻咬舌尖发 /θ/ 或 /ð/'],
+    ['ph', 'ph 组合发 /f/（如 elephant）'],
+    ['wh', 'wh 常发 /w/（如 whale）'],
+    ['ck', 'ck 组合发 /k/（如 duck）'],
+    ['ng', 'ng 鼻音发 /ŋ/（如 sing）'],
+    ['ee', 'ee 双元音发长音 /iː/'],
+    ['ea', 'ea 常见发长音 /iː/（如 peach）'],
+    ['oo', 'oo 常发 /uː/ 或 /ʊ/（如 moon/book）'],
+    ['ai', 'ai 组合常发 /eɪ/（如 rain）'],
+    ['oa', 'oa 组合常发 /əʊ/（如 boat）'],
+    ['ou', 'ou 组合常发 /aʊ/（如 house）'],
+    ['ow', 'ow 常发 /aʊ/ 或 /əʊ/'],
+    ['ar', 'ar 卷舌音 /ɑː/（如 car）'],
+    ['or', 'or 卷舌音 /ɔː/（如 fork）'],
+    ['er', 'er 常发 /ə/ 或 /ɜː/']
+  ];
+
+  function splitSyllables(word) {
+    var clean = String(word || '').trim();
+    if (!clean) return [];
+    if (clean.indexOf(' ') >= 0) {
+      return clean.split(/\s+/).reduce(function (acc, part) {
+        return acc.concat(splitSyllables(part));
+      }, []);
+    }
+    var low = clean.toLowerCase().replace(/[^a-z]/g, '');
+    if (low.length <= 4) return [clean];
+    /* 保留常见元音组合与辅音连缀，按元音核切分音节 */
+    var out = [];
+    var cur = '';
+    var vowels = 'aeiouy';
+    var clusters = /^(?:ch|sh|th|ph|wh|ck|tr|dr|br|cr|fr|gr|pr|bl|cl|fl|gl|pl|sl|sp|st|sk|sm|sn|sw|qu|ng|nk)/;
+    var vowelTeams = /^(?:ai|ay|ea|ee|ei|ey|ie|oa|oe|oi|oy|oo|ou|ow|ue|ui|au|aw)/;
+    var i = 0;
+    while (i < low.length) {
+      var rest = low.slice(i);
+      var vt = vowelTeams.exec(rest);
+      if (vt) {
+        cur += clean.slice(i, i + vt[0].length);
+        i += vt[0].length;
+      } else {
+        cur += clean[i];
+        i++;
+      }
+      /* 若当前段已包含元音，并且后面还有元音核（排除末尾静音 e） */
+      var hasV = /[aeiouy]/i.test(cur);
+      var rem = low.slice(i);
+      var remHasRealVowel = /[aeiouy]/.test(rem) && !(rem.length === 1 && rem === 'e') && !(rem.length === 2 && rem === 'es');
+      if (hasV && remHasRealVowel) {
+        /* 找后续连续辅音长度 */
+        var cMatch = /^[^aeiouy]+/.exec(rem);
+        if (cMatch) {
+          var cons = cMatch[0];
+          if (cons.length === 1) {
+            /* V-CV：辅音归下一音节 */
+            if (cur.length >= 2) { out.push(cur); cur = ''; }
+          } else if (cons.length === 2) {
+            if (clusters.test(cons)) {
+              if (cur.length >= 2) { out.push(cur); cur = ''; }
+            } else {
+              cur += clean[i]; i++;
+              out.push(cur); cur = '';
+            }
+          } else {
+            /* 3+ 辅音：保留尾部连缀到下一音节 */
+            var take = clusters.test(cons.slice(-2)) ? cons.length - 2 : cons.length - 1;
+            cur += clean.slice(i, i + take);
+            i += take;
+            out.push(cur); cur = '';
+          }
+        }
+      }
+    }
+    if (cur) {
+      if (out.length && cur.length === 1 && !/[aeiouy]/i.test(cur)) out[out.length - 1] += cur;
+      else out.push(cur);
+    }
+    return out.length ? out : [clean];
+  }
+
+  function analyzePhonics(word) {
+    var clean = String(word || '').trim();
+    var low = clean.toLowerCase();
+    var syllables = splitSyllables(clean);
+    var hints = [];
+    for (var p = 0; p < PREFIXES.length; p++) {
+      if (low.length >= PREFIXES[p][0].length + 3 && low.indexOf(PREFIXES[p][0]) === 0) {
+        hints.push(PREFIXES[p][1]);
+        break;
+      }
+    }
+    for (var s = 0; s < SUFFIXES.length; s++) {
+      var sf = SUFFIXES[s][0];
+      if (low.length >= sf.length + 3 && low.slice(-sf.length) === sf) {
+        hints.push(SUFFIXES[s][1]);
+        break;
+      }
+    }
+    if (/^[a-z]*[aeiou][^aeiouy]e$/.test(low) && low.length >= 4) {
+      hints.push('魔法尾音 e（Magic-e）：末尾 e 不发音，前面元音读字母本音');
+    }
+    for (var k = 0; k < PATTERNS.length && hints.length < 3; k++) {
+      if (low.indexOf(PATTERNS[k][0]) >= 0) hints.push(PATTERNS[k][1]);
+    }
+    if (!hints.length) {
+      hints.push(syllables.length > 1 ? ('按 ' + syllables.length + ' 个音节分块朗读，边读边拼记得最牢') : '单音节高频词，直接拼读声母+韵母最顺口');
+    }
+    return { word: clean, syllables: syllables, hints: hints.slice(0, 3) };
+  }
+
+  function phonicsChipsHtml(word) {
+    var info = analyzePhonics(word);
+    var colors = ['#38bdf8', '#a78bfa', '#34d399', '#fbbf24', '#f472b6'];
+    var chips = info.syllables.map(function (sy, idx) {
+      var c = colors[idx % colors.length];
+      return '<span class="hlab-syl" style="border-color:' + c + ';color:' + c + '">' + esc(sy) + '</span>';
+    }).join('<span class="hlab-dot">·</span>');
+    return '<div class="hlab-phonics-box">'
+      + '<div class="hlab-syl-row">' + chips + '</div>'
+      + '<div class="hlab-hint">' + esc(info.hints[0]) + '</div>'
+      + '</div>';
+  }
+
+  /* ── 2. FSRS 遗忘曲线记忆调度引擎 ── */
+  function loadSrs() {
+    if (_srsMem) return _srsMem;
+    var map = {};
+    try {
+      var raw = localStorage.getItem(SRS_KEY);
+      if (raw) {
+        var o = JSON.parse(raw);
+        if (o && typeof o === 'object' && !Array.isArray(o)) map = o;
+      }
+    } catch (e) {}
+    _srsMem = map;
+    return _srsMem;
+  }
+
+  function scheduleSaveSrs() {
+    clearTimeout(_saveTimer);
+    _saveTimer = setTimeout(flushSrs, 450);
+  }
+
+  function flushSrs() {
+    clearTimeout(_saveTimer);
+    _saveTimer = 0;
+    if (!_srsMem) return;
+    try {
+      /* 控制最大词条数防止配额膨胀（保留全部高频活跃词 <= 1500） */
+      var keys = Object.keys(_srsMem);
+      if (keys.length > 1500) {
+        keys.sort(function (a, b) { return ((_srsMem[b] && _srsMem[b].lastAt) || 0) - ((_srsMem[a] && _srsMem[a].lastAt) || 0); });
+        var slim = {};
+        for (var i = 0; i < 1500; i++) slim[keys[i]] = _srsMem[keys[i]];
+        _srsMem = slim;
+      }
+      localStorage.setItem(SRS_KEY, JSON.stringify(_srsMem));
+      if (window.__hsnChangeNotify) window.__hsnChangeNotify(SRS_KEY);
+    } catch (e) {}
+  }
+
+  function retrievability(card, nowMs) {
+    if (!card || !card.lastAt) return 0;
+    var s = Math.max(0.25, Number(card.s) || 0.5);
+    var elapsedDays = Math.max(0, ((nowMs || Date.now()) - card.lastAt) / DAY_MS);
+    return 1 / (1 + elapsedDays / (9 * s));
+  }
+
+  /* rating: 1=Again(忘了), 2=Hard(有点模糊), 3=Good(记得), 4=Easy(秒答) */
+  function reviewWord(en, rating, meta) {
+    var key = String(en || '').trim().toLowerCase();
+    if (!key || key.length > 48 || /[<>]/.test(key)) return null;
+    var map = loadSrs();
+    var now = Date.now();
+    var prev = map[key] || { s: 0.5, d: 5.0, reps: 0, lapses: 0, lastAt: 0, dueAt: now, cn: '', pn: '', island: '' };
+    var r = Math.max(1, Math.min(4, Math.floor(Number(rating) || 3)));
+    var d = Number(prev.d) || 5.0;
+    var s = Number(prev.s) || 0.5;
+    var reps = Math.floor(Number(prev.reps) || 0);
+    var lapses = Math.floor(Number(prev.lapses) || 0);
+
+    if (r === 1) {
+      d = Math.min(10, +(d + 0.85).toFixed(2));
+      s = Math.max(0.25, +(s * 0.35).toFixed(2));
+      lapses += 1;
+      /* 忘了 → 10 分钟内立刻待抢救 */
+      var dueAgain = now + 600000;
+      map[key] = {
+        en: String(en).trim(),
+        cn: (meta && meta.cn) || prev.cn || '',
+        pn: (meta && meta.pn) || prev.pn || '',
+        island: (meta && meta.island) || prev.island || '',
+        s: s, d: d, reps: reps, lapses: lapses, lastAt: now, dueAt: dueAgain
+      };
+    } else {
+      reps += 1;
+      var factor = r === 2 ? 1.25 : (r === 4 ? 2.6 : (1.75 + 0.14 * (10 - d)));
+      d = Math.max(1, Math.min(10, +(d + (r === 2 ? 0.2 : r === 4 ? -0.45 : -0.15)).toFixed(2)));
+      s = reps === 1
+        ? (r === 4 ? 4 : r === 3 ? 1.2 : 0.6)
+        : Math.min(365, +(Math.max(1, s * factor)).toFixed(2));
+      map[key] = {
+        en: String(en).trim(),
+        cn: (meta && meta.cn) || prev.cn || '',
+        pn: (meta && meta.pn) || prev.pn || '',
+        island: (meta && meta.island) || prev.island || '',
+        s: s, d: d, reps: reps, lapses: lapses, lastAt: now, dueAt: now + Math.round(s * DAY_MS)
+      };
+    }
+    scheduleSaveSrs();
+    return map[key];
+  }
+
+  function collectAllVocabPool() {
+    var out = [];
+    var seen = {};
+    function pushWord(w, island) {
+      if (!w || !w.en) return;
+      var k = String(w.en).trim().toLowerCase();
+      if (!k || seen[k]) return;
+      seen[k] = 1;
+      out.push({ en: String(w.en).trim(), cn: String(w.cn || ''), pn: String(w.pn || ''), ex: String(w.ex || ''), exCn: String(w.exCn || ''), island: island || '' });
+    }
+    if (Array.isArray(window.allW) && window.allW.length) {
+      var curKey = window.__hsnSaveKey || 'current';
+      for (var i = 0; i < window.allW.length; i++) pushWord(window.allW[i], curKey);
+    }
+    if (window.HANSEN_VOCAB_ALL && typeof window.HANSEN_VOCAB_ALL === 'object') {
+      var ks = Object.keys(window.HANSEN_VOCAB_ALL);
+      for (var j = 0; j < ks.length; j++) {
+        var arr = window.HANSEN_VOCAB_ALL[ks[j]];
+        if (Array.isArray(arr)) {
+          for (var m = 0; m < arr.length; m++) pushWord(arr[m], ks[j]);
+        }
+      }
+    }
+    if (!out.length) {
+      /* 兜底基础示例词，保证无 vocab_all.js 的单页也能打开演示 */
+      out = [
+        { en: 'elephant', cn: '大象', pn: '/ˈelɪfənt/', island: 'demo' },
+        { en: 'watermelon', cn: '西瓜', pn: '/ˈwɔːtəmelən/', island: 'demo' },
+        { en: 'adventure', cn: '冒险', pn: '/ədˈventʃə/', island: 'demo' },
+        { en: 'rainbow', cn: '彩虹', pn: '/ˈreɪnbəʊ/', island: 'demo' },
+        { en: 'butterfly', cn: '蝴蝶', pn: '/ˈbʌtəflaɪ/', island: 'demo' },
+        { en: 'wonderful', cn: '精彩的', pn: '/ˈwʌndəfl/', island: 'demo' }
+      ];
+    }
+    return out;
+  }
+
+  function getDueWords(limit) {
+    var map = loadSrs();
+    var now = Date.now();
+    var due = [];
+    var keys = Object.keys(map);
+    for (var i = 0; i < keys.length; i++) {
+      var c = map[keys[i]];
+      if (!c || !c.en) continue;
+      var R = retrievability(c, now);
+      if (c.dueAt <= now || R < 0.85) {
+        due.push({ card: c, R: R });
+      }
+    }
+    due.sort(function (a, b) { return a.R - b.R; });
+    var res = due.slice(0, limit || 5).map(function (x) {
+      return {
+        en: x.card.en, cn: x.card.cn, pn: x.card.pn, island: x.card.island,
+        R: Math.round(x.R * 100), s: x.card.s, lapses: x.card.lapses
+      };
+    });
+    /* 若当前还没积累到足够到期词，自动从词库补足新词/高频易错词供立刻练习 */
+    if (res.length < (limit || 5)) {
+      var pool = collectAllVocabPool();
+      var have = {};
+      res.forEach(function (x) { have[x.en.toLowerCase()] = 1; });
+      for (var p = 0; p < pool.length && res.length < (limit || 5); p++) {
+        var w = pool[p];
+        if (!have[w.en.toLowerCase()]) {
+          have[w.en.toLowerCase()] = 1;
+          res.push({ en: w.en, cn: w.cn, pn: w.pn, island: w.island, R: 72, s: 0.5, lapses: 0, fresh: true });
+        }
+      }
+    }
+    return res;
+  }
+
+  function srsSummary() {
+    var map = loadSrs();
+    var now = Date.now();
+    var ks = Object.keys(map);
+    var due = 0, mastered = 0, sumR = 0;
+    for (var i = 0; i < ks.length; i++) {
+      var c = map[ks[i]];
+      if (!c) continue;
+      var R = retrievability(c, now);
+      sumR += R;
+      if (c.dueAt <= now || R < 0.85) due++;
+      if ((Number(c.s) || 0) >= 7) mastered++;
+    }
+    return {
+      tracked: ks.length,
+      due: due,
+      mastered: mastered,
+      avgRetention: ks.length ? Math.round((sumR / ks.length) * 100) : 100
+    };
+  }
+
+  function readLabStats() {
+    var def = { rescues: 0, speaks: 0, stories: 0 };
+    try {
+      var o = JSON.parse(localStorage.getItem(STATS_KEY) || 'null');
+      if (o && typeof o === 'object') {
+        return {
+          rescues: Math.max(0, Math.floor(Number(o.rescues) || 0)),
+          speaks: Math.max(0, Math.floor(Number(o.speaks) || 0)),
+          stories: Math.max(0, Math.floor(Number(o.stories) || 0))
+        };
+      }
+    } catch (e) {}
+    return def;
+  }
+
+  function bumpLabStat(field) {
+    var st = readLabStats();
+    st[field] = (st[field] || 0) + 1;
+    try {
+      localStorage.setItem(STATS_KEY, JSON.stringify(st));
+      if (window.__hsnChangeNotify) window.__hsnChangeNotify(STATS_KEY);
+    } catch (e) {}
+    return st;
+  }
+
+  /* ── 3. 字符串相似度（供开口跟读打分） ── */
+  function similarityScore(target, spoken) {
+    var a = String(target || '').toLowerCase().replace(/[^a-z]/g, '');
+    var b = String(spoken || '').toLowerCase().replace(/[^a-z]/g, '');
+    if (!a || !b) return 0;
+    if (a === b) return 100;
+    if (b.indexOf(a) >= 0) return 96;
+    var m = a.length, n = b.length;
+    var dp = [];
+    for (var i = 0; i <= m; i++) {
+      dp[i] = [i];
+      for (var j = 1; j <= n; j++) dp[i][j] = i === 0 ? j : 0;
+    }
+    for (var r = 1; r <= m; r++) {
+      for (var c = 1; c <= n; c++) {
+        var cost = a[r - 1] === b[c - 1] ? 0 : 1;
+        dp[r][c] = Math.min(dp[r - 1][c] + 1, dp[r][c - 1] + 1, dp[r - 1][c - 1] + cost);
+      }
+    }
+    var dist = dp[m][n];
+    return Math.max(0, Math.round((1 - dist / Math.max(m, n)) * 100));
+  }
+
+  /* ── 4. 词串冒险微故事生成器 ── */
+  function buildStory(words) {
+    var list = (words || []).slice(0, 5);
+    while (list.length < 4) {
+      list.push({ en: 'adventure', cn: '冒险' });
+    }
+    var w0 = list[0], w1 = list[1], w2 = list[2], w3 = list[3];
+    return {
+      title: '🚀 星海单词微剧场',
+      words: list.slice(0, 4),
+      sentences: [
+        {
+          parts: ['Today I met a magical ', ' on Star Island!'],
+          answer: w0.en,
+          cn: '今天我在星海岛上遇到了一只神奇的「' + (w0.cn || w0.en) + '」！'
+        },
+        {
+          parts: ['It carried a bright ', ' and smiled near the ', '.'],
+          answer: w1.en,
+          extra: w2.en,
+          cn: '它带着闪闪发光的「' + (w1.cn || w1.en) + '」，在「' + (w2.cn || w2.en) + '」旁边冲我微笑。'
+        },
+        {
+          parts: ['Together we shouted "', '!" and unlocked the treasure chest!'],
+          answer: w3.en,
+          cn: '我们一起大喊「' + (w3.cn || w3.en) + '！」，成功打开了单词宝箱！'
+        }
+      ]
+    };
+  }
+
+  /* ── 5. 统一样式注入（严格零 毛玻璃滤镜、零平面 rotate） ── */
+  function injectStyles() {
+    if (document.getElementById('hsnLabCssV1170')) return;
+    var st = document.createElement('style');
+    st.id = 'hsnLabCssV1170';
+    st.textContent = ''
+      + '#hsnLabBar{position:relative;z-index:4;max-width:560px;margin:10px auto 6px;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:0 4px}\n'
+      + '.hlab-entry{border:1.5px solid rgba(255,255,255,.22);border-radius:16px;padding:9px 6px;cursor:pointer;'
+      + 'background:linear-gradient(145deg,rgba(15,23,42,.90),rgba(30,41,59,.88));color:#f8fafc;text-align:center;'
+      + 'display:flex;flex-direction:column;align-items:center;gap:3px;box-shadow:0 8px 20px rgba(15,23,42,.22);transition:transform .16s ease}\n'
+      + '.hlab-entry:active{transform:scale(.96)}\n'
+      + '.hlab-entry .ico{font-size:20px;line-height:1.1}\n'
+      + '.hlab-entry .nm{font-size:12px;font-weight:800;white-space:nowrap}\n'
+      + '.hlab-entry .sub{font-size:10.5px;color:#93c5fd;font-weight:700}\n'
+      + '.hlab-entry.urgent{border-color:rgba(251,191,36,.65);background:linear-gradient(145deg,rgba(49,46,129,.92),rgba(30,41,59,.90))}\n'
+
+      /* 模态弹窗 */
+      + '#hsnLabModal{position:fixed;inset:0;z-index:10050;background:rgba(2,6,23,.76);display:none;align-items:center;justify-content:center;padding:14px}\n'
+      + '#hsnLabModal.open{display:flex}\n'
+      + '.hlab-sheet{width:100%;max-width:440px;max-height:88vh;overflow-y:auto;border-radius:24px;padding:18px 16px 20px;'
+      + 'background:linear-gradient(160deg,#0f172a,#1e293b);border:1.5px solid rgba(148,163,184,.32);color:#f8fafc;'
+      + 'box-shadow:0 24px 60px rgba(0,0,0,.55)}\n'
+      + '.hlab-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}\n'
+      + '.hlab-title{font-size:18px;font-weight:900;color:#fef08a}\n'
+      + '.hlab-close{width:36px;height:36px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.1);color:#fff;font-size:18px;font-weight:800;cursor:pointer}\n'
+      + '.hlab-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:14px}\n'
+      + '.hlab-tab{border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#cbd5e1;border-radius:12px;padding:7px 4px;font-size:12px;font-weight:800;cursor:pointer}\n'
+      + '.hlab-tab.on{background:linear-gradient(135deg,#6366f1,#3b82f6);color:#fff;border-color:rgba(255,255,255,.35)}\n'
+      + '.hlab-card{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);border-radius:18px;padding:14px;margin-bottom:12px;text-align:center}\n'
+      + '.hlab-word{font-size:28px;font-weight:900;color:#fff;letter-spacing:.6px;margin:4px 0}\n'
+      + '.hlab-pn{font-size:14px;color:#93c5fd;margin-bottom:6px}\n'
+      + '.hlab-cn{font-size:16px;font-weight:800;color:#fde68a;margin-bottom:8px}\n'
+      + '.hlab-phonics-box{margin:8px auto 4px;padding:8px 10px;border-radius:12px;background:rgba(15,23,42,.65);border:1px solid rgba(56,189,248,.28)}\n'
+      + '.hlab-syl-row{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:5px;margin-bottom:5px}\n'
+      + '.hlab-syl{padding:3px 9px;border-radius:9px;border:1.5px solid #38bdf8;font-size:16px;font-weight:900;background:rgba(15,23,42,.8)}\n'
+      + '.hlab-dot{color:#94a3b8;font-weight:900}\n'
+      + '.hlab-hint{font-size:12px;line-height:1.45;color:#cbd5e1}\n'
+      + '.hlab-btn-row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:10px}\n'
+      + '.hlab-btn{min-height:42px;border:0;border-radius:13px;padding:8px 14px;font-size:13.5px;font-weight:900;cursor:pointer;color:#fff;background:linear-gradient(135deg,#3b82f6,#6366f1)}\n'
+      + '.hlab-btn.good{background:linear-gradient(135deg,#10b981,#059669)}\n'
+      + '.hlab-btn.hard{background:linear-gradient(135deg,#f59e0b,#d97706);color:#0f172a}\n'
+      + '.hlab-btn.again{background:linear-gradient(135deg,#ef4444,#dc2626)}\n'
+      + '.hlab-btn.sec{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2)}\n'
+      + '.hlab-stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}\n'
+      + '.hlab-stat{background:rgba(255,255,255,.07);border-radius:14px;padding:9px 6px;text-align:center}\n'
+      + '.hlab-stat .v{font-size:19px;font-weight:900;color:#38bdf8}\n'
+      + '.hlab-stat .k{font-size:11px;color:#cbd5e1;margin-top:2px}\n'
+      + '.hlab-wave{display:flex;align-items:flex-end;justify-content:center;gap:4px;height:36px;margin:10px auto}\n'
+      + '.hlab-wave i{display:block;width:6px;height:10px;border-radius:4px;background:#38bdf8;transition:height .15s ease}\n'
+      + '.hlab-wave.live i{animation:hlabWave .7s ease-in-out infinite alternate}\n'
+      + '.hlab-story-line{text-align:left;font-size:14.5px;line-height:1.75;padding:9px 11px;border-radius:12px;background:rgba(15,23,42,.65);margin-bottom:8px;border:1px solid rgba(255,255,255,.1)}\n'
+      + '.hlab-blank{display:inline-block;min-width:74px;padding:1px 8px;margin:0 3px;border-radius:8px;border:1.5px dashed #fbbf24;color:#fef08a;font-weight:900;text-align:center}\n'
+      + '.hlab-blank.filled{border-style:solid;border-color:#34d399;background:rgba(16,185,129,.22);color:#a7f3d0}\n'
+      + '@keyframes hlabWave{0%{height:8px}100%{height:32px}}\n';
+    (document.head || document.documentElement).appendChild(st);
+  }
+
+  /* ── 6. 交互学习实验室弹窗（4 个标签页：记忆雷达 / 自然拼读 / 开口跟读 / 词串故事） ── */
+  var _curTab = 'srs';
+  var _srsQueue = [];
+  var _srsIdx = 0;
+  var _speakIdx = 0;
+  var _storyState = null;
+
+  function ensureModal() {
+    var m = document.getElementById('hsnLabModal');
+    if (m) return m;
+    m = document.createElement('div');
+    m.id = 'hsnLabModal';
+    m.setAttribute('role', 'dialog');
+    m.setAttribute('aria-modal', 'true');
+    m.setAttribute('aria-label', '科学单词实验室');
+    m.innerHTML = '<div class="hlab-sheet">'
+      + '<div class="hlab-hd"><div class="hlab-title" id="hlabModalTitle">🧠 科学记词实验室</div>'
+      + '<button type="button" class="hlab-close" id="hlabCloseBtn" aria-label="关闭科学记词实验室">×</button></div>'
+      + '<div class="hlab-tabs">'
+      +   '<button type="button" class="hlab-tab" data-tab="srs">🧠 记忆雷达</button>'
+      +   '<button type="button" class="hlab-tab" data-tab="phonics">🔤 自然拼读</button>'
+      +   '<button type="button" class="hlab-tab" data-tab="speak">🎙️ 开口跟读</button>'
+      +   '<button type="button" class="hlab-tab" data-tab="story">📖 词串故事</button>'
+      + '</div>'
+      + '<div id="hlabBody"></div>'
+      + '</div>';
+    document.body.appendChild(m);
+    m.addEventListener('click', function (e) { if (e.target === m) closeLab(); });
+    document.getElementById('hlabCloseBtn').addEventListener('click', closeLab);
+    var tabs = m.querySelectorAll('.hlab-tab');
+    for (var i = 0; i < tabs.length; i++) {
+      tabs[i].addEventListener('click', function () { renderTab(this.getAttribute('data-tab')); });
+    }
+    return m;
+  }
+
+  function closeLab() {
+    var m = document.getElementById('hsnLabModal');
+    if (m) m.classList.remove('open');
+    refreshBarBadge();
+  }
+
+  function openLab(tab) {
+    ensureModal();
+    _curTab = tab || 'srs';
+    if (_curTab === 'srs') { _srsQueue = getDueWords(5); _srsIdx = 0; }
+    if (_curTab === 'story') { _storyState = { story: buildStory(getDueWords(5)), filled: {} }; }
+    var m = document.getElementById('hsnLabModal');
+    m.classList.add('open');
+    renderTab(_curTab);
+  }
+
+  function renderTab(tab) {
+    _curTab = tab || 'srs';
+    var m = document.getElementById('hsnLabModal');
+    if (!m) return;
+    var tabs = m.querySelectorAll('.hlab-tab');
+    for (var i = 0; i < tabs.length; i++) {
+      tabs[i].classList.toggle('on', tabs[i].getAttribute('data-tab') === _curTab);
+    }
+    if (_curTab === 'srs') renderSrsTab();
+    else if (_curTab === 'phonics') renderPhonicsTab();
+    else if (_curTab === 'speak') renderSpeakTab();
+    else if (_curTab === 'story') renderStoryTab();
+  }
+
+  function renderSrsTab() {
+    var body = document.getElementById('hlabBody');
+    if (!body) return;
+    var sm = srsSummary();
+    if (!_srsQueue.length) _srsQueue = getDueWords(5);
+    var top = '<div class="hlab-stat-grid">'
+      + '<div class="hlab-stat"><div class="v">' + sm.tracked + '</div><div class="k">已追踪词数</div></div>'
+      + '<div class="hlab-stat"><div class="v" style="color:#fbbf24">' + sm.due + '</div><div class="k">快忘待抢救</div></div>'
+      + '<div class="hlab-stat"><div class="v" style="color:#34d399">' + sm.avgRetention + '%</div><div class="k">平均记忆率</div></div>'
+      + '</div>';
+    if (_srsIdx >= _srsQueue.length) {
+      bumpLabStat('rescues');
+      body.innerHTML = top
+        + '<div class="hlab-card">'
+        +   '<div style="font-size:38px">🎉</div>'
+        +   '<div class="hlab-word" style="font-size:21px">本轮记忆抢救完成！</div>'
+        +   '<div class="hlab-hint">FSRS 遗忘曲线已自动拉长这些词的记忆间隔，等你快忘前再来提醒你。</div>'
+        +   '<div class="hlab-btn-row"><button type="button" class="hlab-btn good" id="hlabSrsMore">再来 5 个词 →</button></div>'
+        + '</div>';
+      document.getElementById('hlabSrsMore').onclick = function () { _srsQueue = getDueWords(5); _srsIdx = 0; renderSrsTab(); };
+      return;
+    }
+    var item = _srsQueue[_srsIdx];
+    body.innerHTML = top
+      + '<div class="hlab-card">'
+      +   '<div style="font-size:12px;color:#94a3b8">第 ' + (_srsIdx + 1) + ' / ' + _srsQueue.length + ' 词 · 当前记忆保鲜度 ' + item.R + '%</div>'
+      +   '<div class="hlab-word">' + esc(item.en) + '</div>'
+      +   (item.pn ? '<div class="hlab-pn">' + esc(item.pn) + '</div>' : '')
+      +   phonicsChipsHtml(item.en)
+      +   '<div id="hlabSrsAns" style="display:none;margin-top:8px"><div class="hlab-cn">' + esc(item.cn || '点击下方评分巩固记忆') + '</div></div>'
+      +   '<div class="hlab-btn-row">'
+      +     '<button type="button" class="hlab-btn sec" id="hlabSrsSpeak">🔊 听发音</button>'
+      +     '<button type="button" class="hlab-btn" id="hlabSrsReveal">👀 看中文释义</button>'
+      +   '</div>'
+      +   '<div class="hlab-btn-row" id="hlabSrsRateRow" style="display:none">'
+      +     '<button type="button" class="hlab-btn again" data-rate="1">😵 忘了</button>'
+      +     '<button type="button" class="hlab-btn hard" data-rate="2">🤔 模糊</button>'
+      +     '<button type="button" class="hlab-btn good" data-rate="3">✅ 记得</button>'
+      +     '<button type="button" class="hlab-btn" data-rate="4">⚡ 秒答</button>'
+      +   '</div>'
+      + '</div>';
+    document.getElementById('hlabSrsSpeak').onclick = function () { speakText(item.en); };
+    document.getElementById('hlabSrsReveal').onclick = function () {
+      document.getElementById('hlabSrsAns').style.display = 'block';
+      document.getElementById('hlabSrsRateRow').style.display = 'flex';
+      this.style.display = 'none';
+      speakText(item.en);
+    };
+    var rbs = body.querySelectorAll('#hlabSrsRateRow button');
+    for (var r = 0; r < rbs.length; r++) {
+      rbs[r].onclick = function () {
+        reviewWord(item.en, Number(this.getAttribute('data-rate')), item);
+        _srsIdx++;
+        renderSrsTab();
+      };
+    }
+  }
+
+  function renderPhonicsTab() {
+    var body = document.getElementById('hlabBody');
+    if (!body) return;
+    var pool = collectAllVocabPool().slice(0, 12);
+    var cur = pool[0] || { en: 'elephant', cn: '大象' };
+    body.innerHTML = '<div class="hlab-card">'
+      + '<div style="font-size:13px;color:#cbd5e1;margin-bottom:8px">输入任意英文单词，一键拆解音节与自然拼读规律：</div>'
+      + '<div style="display:flex;gap:8px;margin-bottom:10px">'
+      +   '<input id="hlabPhonicsInput" type="text" value="' + esc(cur.en) + '" maxlength="32" aria-label="输入英文单词拆音节" '
+      +     'style="flex:1;padding:10px 12px;border-radius:12px;border:1.5px solid rgba(148,163,184,.4);background:#0f172a;color:#fff;font-size:15px;font-weight:800">'
+      +   '<button type="button" class="hlab-btn" id="hlabPhonicsGo">拆解</button>'
+      + '</div>'
+      + '<div id="hlabPhonicsOut"></div>'
+      + '<div class="hlab-btn-row" id="hlabPhonicsSamples" style="margin-top:10px"></div>'
+      + '</div>';
+    function show(w) {
+      var info = analyzePhonics(w);
+      var out = document.getElementById('hlabPhonicsOut');
+      if (!out) return;
+      out.innerHTML = phonicsChipsHtml(info.word)
+        + '<div style="text-align:left;margin-top:8px;font-size:12.5px;color:#e2e8f0;line-height:1.6">'
+        + info.hints.map(function (h) { return '<div>✦ ' + esc(h) + '</div>'; }).join('')
+        + '</div>'
+        + '<div class="hlab-btn-row"><button type="button" class="hlab-btn good" id="hlabPhonicsRead">🔊 跟着音节读一遍</button></div>';
+      document.getElementById('hlabPhonicsRead').onclick = function () { speakText(info.word); };
+    }
+    show(cur.en);
+    document.getElementById('hlabPhonicsGo').onclick = function () {
+      var v = (document.getElementById('hlabPhonicsInput') || {}).value || '';
+      if (v.trim()) show(v.trim());
+    };
+    var smBox = document.getElementById('hlabPhonicsSamples');
+    pool.slice(0, 6).forEach(function (w) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'hlab-btn sec';
+      b.style.padding = '5px 10px';
+      b.style.minHeight = '34px';
+      b.style.fontSize = '12.5px';
+      b.textContent = w.en;
+      b.onclick = function () {
+        document.getElementById('hlabPhonicsInput').value = w.en;
+        show(w.en);
+        speakText(w.en);
+      };
+      smBox.appendChild(b);
+    });
+  }
+
+  function renderSpeakTab() {
+    var body = document.getElementById('hlabBody');
+    if (!body) return;
+    var pool = collectAllVocabPool();
+    var item = pool[_speakIdx % pool.length];
+    var SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+    body.innerHTML = '<div class="hlab-card">'
+      + '<div style="font-size:12px;color:#93c5fd">开口大声读出单词 · 听说读写全打通</div>'
+      + '<div class="hlab-word">' + esc(item.en) + '</div>'
+      + (item.pn ? '<div class="hlab-pn">' + esc(item.pn) + '</div>' : '')
+      + '<div class="hlab-cn">' + esc(item.cn) + '</div>'
+      + phonicsChipsHtml(item.en)
+      + '<div class="hlab-wave" id="hlabWave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>'
+      + '<div id="hlabSpeakFeedback" style="font-size:13.5px;min-height:22px;color:#fde68a;font-weight:800">'
+      +   (SR ? '点下方「开始跟读」大声念出这个单词' : '当前浏览器不支持自动语音识别，支持听标准音跟读打卡')
+      + '</div>'
+      + '<div class="hlab-btn-row">'
+      +   '<button type="button" class="hlab-btn sec" id="hlabSpkListen">🔊 听标准发音</button>'
+      +   '<button type="button" class="hlab-btn good" id="hlabSpkStart">' + (SR ? '🎙️ 开始开口跟读' : '🎙️ 我大声跟读了') + '</button>'
+      +   '<button type="button" class="hlab-btn sec" id="hlabSpkNext">换一词 →</button>'
+      + '</div>'
+      + '</div>';
+    document.getElementById('hlabSpkListen').onclick = function () { speakText(item.en); };
+    document.getElementById('hlabSpkNext').onclick = function () { _speakIdx++; renderSpeakTab(); };
+    document.getElementById('hlabSpkStart').onclick = function () {
+      var fb = document.getElementById('hlabSpeakFeedback');
+      var wv = document.getElementById('hlabWave');
+      if (!SR) {
+        bumpLabStat('speaks');
+        reviewWord(item.en, 3, item);
+        speakText(item.en);
+        if (fb) fb.textContent = '✅ 跟读打卡成功！记忆稳定度已同步提升 ⭐';
+        return;
+      }
+      try {
+        var rec = new SR();
+        rec.lang = 'en-US';
+        rec.interimResults = false;
+        rec.maxAlternatives = 3;
+        if (wv) wv.classList.add('live');
+        if (fb) fb.textContent = '🎙️ 正在聆听，请大声读出 ' + item.en + ' …';
+        rec.onresult = function (e) {
+          if (wv) wv.classList.remove('live');
+          var best = 0, heard = '';
+          for (var i = 0; i < e.results[0].length; i++) {
+            var tr = e.results[0][i].transcript || '';
+            var sc = similarityScore(item.en, tr);
+            if (sc >= best) { best = sc; heard = tr; }
+          }
+          bumpLabStat('speaks');
+          reviewWord(item.en, best >= 85 ? 4 : best >= 65 ? 3 : 2, item);
+          if (fb) {
+            fb.textContent = best >= 85
+              ? ('🌟 太棒了！' + best + ' 分（识别到：' + heard + '）')
+              : ('👍 很接近了！' + best + ' 分（识别到：' + heard + '），再试一次冲满分！');
+          }
+        };
+        rec.onerror = function () {
+          if (wv) wv.classList.remove('live');
+          if (fb) fb.textContent = '未检测到麦克风权限，可先点「听标准发音」跟读练习~';
+        };
+        rec.onend = function () { if (wv) wv.classList.remove('live'); };
+        rec.start();
+      } catch (err) {
+        if (wv) wv.classList.remove('live');
+        if (fb) fb.textContent = '当前环境未开放麦克风，可听标准音大声跟读练习~';
+      }
+    };
+  }
+
+  function renderStoryTab() {
+    var body = document.getElementById('hlabBody');
+    if (!body) return;
+    if (!_storyState) _storyState = { story: buildStory(getDueWords(5)), filled: {} };
+    var st = _storyState.story;
+    var filled = _storyState.filled;
+    var targets = [st.sentences[0].answer, st.sentences[1].answer, st.sentences[1].extra, st.sentences[2].answer];
+    var doneCount = 0;
+    for (var d = 0; d < targets.length; d++) if (filled[d]) doneCount++;
+
+    var linesHtml = st.sentences.map(function (s, idx) {
+      if (idx === 1) {
+        var b1 = filled[1] ? '<span class="hlab-blank filled">' + esc(s.answer) + '</span>' : '<span class="hlab-blank" data-slot="1">___</span>';
+        var b2 = filled[2] ? '<span class="hlab-blank filled">' + esc(s.extra) + '</span>' : '<span class="hlab-blank" data-slot="2">___</span>';
+        return '<div class="hlab-story-line">' + esc(s.parts[0]) + b1 + esc(s.parts[1]) + b2 + esc(s.parts[2])
+          + '<div style="font-size:12px;color:#94a3b8;margin-top:3px">' + esc(s.cn) + '</div></div>';
+      }
+      var slot = idx === 0 ? 0 : 3;
+      var bk = filled[slot] ? '<span class="hlab-blank filled">' + esc(s.answer) + '</span>' : '<span class="hlab-blank" data-slot="' + slot + '">___</span>';
+      return '<div class="hlab-story-line">' + esc(s.parts[0]) + bk + esc(s.parts[1])
+        + '<div style="font-size:12px;color:#94a3b8;margin-top:3px">' + esc(s.cn) + '</div></div>';
+    }).join('');
+
+    var bankHtml = targets.map(function (w, idx) {
+      var used = !!filled[idx];
+      return '<button type="button" class="hlab-btn ' + (used ? 'sec' : 'good') + '" data-pick="' + idx + '" ' + (used ? 'disabled' : '') + '>' + esc(w) + '</button>';
+    }).join('');
+
+    body.innerHTML = '<div class="hlab-card">'
+      + '<div style="font-size:15px;font-weight:900;color:#fef08a;margin-bottom:8px">' + esc(st.title) + '（' + doneCount + ' / ' + targets.length + '）</div>'
+      + linesHtml
+      + (doneCount >= targets.length
+          ? '<div style="font-size:14px;font-weight:900;color:#34d399;margin:10px 0">🎉 故事通关！这 4 个词已经全部在语境中巩固成功！</div>'
+          : '<div style="font-size:12px;color:#cbd5e1;margin:6px 0">点击下方单词卡片，按顺序填入故事空格：</div>')
+      + '<div class="hlab-btn-row" id="hlabStoryBank">' + bankHtml + '</div>'
+      + '<div class="hlab-btn-row">'
+      +   '<button type="button" class="hlab-btn sec" id="hlabStoryRead">🔊 朗读全篇故事</button>'
+      +   '<button type="button" class="hlab-btn" id="hlabStoryNew">✨ 换一组词写新故事</button>'
+      + '</div>'
+      + '</div>';
+
+    var picks = body.querySelectorAll('#hlabStoryBank button[data-pick]');
+    for (var p = 0; p < picks.length; p++) {
+      picks[p].onclick = function () {
+        var nextSlot = -1;
+        for (var k = 0; k < targets.length; k++) { if (!filled[k]) { nextSlot = k; break; } }
+        var pickedIdx = Number(this.getAttribute('data-pick'));
+        if (nextSlot >= 0 && targets[pickedIdx].toLowerCase() === targets[nextSlot].toLowerCase()) {
+          filled[nextSlot] = true;
+          speakText(targets[nextSlot]);
+          reviewWord(targets[nextSlot], 3, {});
+          var allDone = true;
+          for (var j = 0; j < targets.length; j++) if (!filled[j]) allDone = false;
+          if (allDone) bumpLabStat('stories');
+          renderStoryTab();
+        } else {
+          speakText(targets[pickedIdx]);
+        }
+      };
+    }
+    document.getElementById('hlabStoryRead').onclick = function () {
+      var full = st.sentences[0].parts[0] + st.sentences[0].answer + st.sentences[0].parts[1] + ' '
+        + st.sentences[1].parts[0] + st.sentences[1].answer + st.sentences[1].parts[1] + st.sentences[1].extra + st.sentences[1].parts[2] + ' '
+        + st.sentences[2].parts[0] + st.sentences[2].answer + st.sentences[2].parts[1];
+      speakText(full);
+    };
+    document.getElementById('hlabStoryNew').onclick = function () {
+      var pool = collectAllVocabPool();
+      var shuf = pool.slice().sort(function () { return Math.random() - 0.5; }).slice(0, 5);
+      _storyState = { story: buildStory(shuf), filled: {} };
+      renderStoryTab();
+    };
+  }
+
+  /* ── 7. 首页 & 27 岛入口栏 + 自动增强答错小课 ── */
+  function refreshBarBadge() {
+    if (isIslandFrameOpen()) return;
+    var el = document.getElementById('hlabDueSub');
+    if (!el) return;
+    var sm = srsSummary();
+    el.textContent = sm.due > 0 ? (sm.due + '词待抢救') : ('记忆率' + sm.avgRetention + '%');
+    var btn = document.getElementById('hlabEntrySrs');
+    if (btn) btn.classList.toggle('urgent', sm.due > 0);
+  }
+
+  function mountLabBar() {
+    var k = pageKind();
+    if (k !== 'home' && k !== 'island') return;
+    if (document.getElementById('hsnLabBar')) return;
+    var sm = srsSummary();
+    var bar = document.createElement('div');
+    bar.id = 'hsnLabBar';
+    bar.setAttribute('role', 'region');
+    bar.setAttribute('aria-label', '科学记词实验室');
+    bar.innerHTML = ''
+      + '<button type="button" class="hlab-entry' + (sm.due > 0 ? ' urgent' : '') + '" id="hlabEntrySrs" data-tab="srs">'
+      +   '<span class="ico">🧠</span><span class="nm">记忆雷达</span><span class="sub" id="hlabDueSub">' + (sm.due > 0 ? (sm.due + '词待抢救') : ('记忆率' + sm.avgRetention + '%')) + '</span>'
+      + '</button>'
+      + '<button type="button" class="hlab-entry" id="hlabEntryPhonics" data-tab="phonics">'
+      +   '<span class="ico">🔤</span><span class="nm">自然拼读</span><span class="sub">音节拆解</span>'
+      + '</button>'
+      + '<button type="button" class="hlab-entry" id="hlabEntrySpeak" data-tab="speak">'
+      +   '<span class="ico">🎙️</span><span class="nm">开口跟读</span><span class="sub">发音练兵</span>'
+      + '</button>'
+      + '<button type="button" class="hlab-entry" id="hlabEntryStory" data-tab="story">'
+      +   '<span class="ico">📖</span><span class="nm">词串故事</span><span class="sub">语境记词</span>'
+      + '</button>';
+
+    if (k === 'home') {
+      var islands = document.querySelector('section.islands');
+      if (islands && islands.parentNode) islands.parentNode.insertBefore(bar, islands);
+    } else {
+      var home = document.getElementById('homeScreen');
+      var grid = home && home.querySelector('.mode-grid');
+      if (grid && grid.parentNode) grid.parentNode.insertBefore(bar, grid);
+      else if (home) home.appendChild(bar);
+    }
+    var btns = bar.querySelectorAll('.hlab-entry');
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].addEventListener('click', function () { openLab(this.getAttribute('data-tab')); });
+    }
+  }
+
+  /* 自动增强答错小课：答错即写入 FSRS 遗忘曲线，并在揭晓卡里注入自然拼读音节拆分条 */
+  function hookMistakeLesson() {
+    var ml = window.HansenMistakeLesson;
+    if (!ml || ml.__hlabHooked) return;
+    ml.__hlabHooked = true;
+    if (typeof ml.miss === 'function') {
+      var origMiss = ml.miss;
+      ml.miss = function (mode, idx) {
+        try {
+          var w = Array.isArray(window.allW) && window.allW[Number(idx)];
+          if (w && w.en) reviewWord(w.en, 1, { cn: w.cn, pn: w.pn, island: window.__hsnSaveKey || '' });
+        } catch (e) {}
+        return origMiss.apply(this, arguments);
+      };
+    }
+    if (typeof ml.lesson === 'function') {
+      var origLesson = ml.lesson;
+      ml.lesson = function (idx, next, opts) {
+        var r = origLesson.apply(this, arguments);
+        try {
+          var w = Array.isArray(window.allW) && window.allW[Number(idx)];
+          var rev = document.querySelector('#hml_lesson .listen-reveal');
+          if (w && w.en && rev && !rev.querySelector('.hlab-phonics-box')) {
+            var wrap = document.createElement('div');
+            wrap.innerHTML = phonicsChipsHtml(w.en);
+            rev.appendChild(wrap.firstChild);
+          }
+        } catch (e) {}
+        return r;
+      };
+    }
+  }
+
+  /* 监听首页硬件返回：弹窗开着时先关弹窗 */
+  function setupBackAndLifecycle() {
+    var wrap = document.getElementById('islandFrameWrap');
+    if (wrap && typeof MutationObserver === 'function') {
+      new MutationObserver(function () {
+        if (!isIslandFrameOpen()) refreshBarBadge();
+      }).observe(wrap, { attributes: true, attributeFilter: ['style'] });
+    }
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') {
+        var m = document.getElementById('hsnLabModal');
+        if (m && m.classList.contains('open')) closeLab();
+      }
+    });
+  }
+
+  function boot() {
+    injectStyles();
+    mountLabBar();
+    hookMistakeLesson();
+    setupBackAndLifecycle();
+    window.addEventListener('pagehide', flushSrs);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot, { once: true });
+  } else {
+    boot();
+  }
+
+  window.HansenLearningLab = {
+    version: 1170,
+    open: openLab,
+    close: closeLab,
+    srs: {
+      review: reviewWord,
+      due: getDueWords,
+      summary: srsSummary,
+      retrievability: retrievability,
+      flush: flushSrs
+    },
+    phonics: {
+      split: splitSyllables,
+      analyze: analyzePhonics,
+      html: phonicsChipsHtml
+    },
+    speak: {
+      score: similarityScore
+    },
+    story: {
+      build: buildStory
+    },
+    stats: readLabStats
+  };
+})();

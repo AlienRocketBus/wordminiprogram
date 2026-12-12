@@ -56,6 +56,7 @@ DEPLOY_EXCLUDE_DIRS = {
     # 🔴v1164（审查 R2-3）：开发记录（工作流脚本、审查提示词、改过的代码副本、截图）不是网站的一部分 ——
     #   以前它们的 .js/.png 照样进了「可直接部署」包，传上静态托管后人人都能下载。源码包照旧带着。
     "攻坚笔记",
+    "cloudfunctions",
 }
 # 🔴v1164（审查 R2-3）：部署包里**只许出现这些顶层文件夹**（运行时的图片、音频、词库）。
 #   以后谁再往仓库里加一个记录 / 工具文件夹，打包会直接报错，而不是悄悄把它发布到网上。
@@ -793,6 +794,7 @@ def _verify_hf7_runtime_contract(entries: list[tuple[str, bytes]]) -> None:
         "1167": (("shell-221", "pages-219", "assets-219", "icons-3"), "v=1167"),
         "1168": (("shell-222", "pages-220", "assets-220", "icons-3"), "v=1168"),
         "1169": (("shell-223", "pages-221", "assets-221", "icons-3"), "v=1169"),
+        "1170": (("shell-224", "pages-222", "assets-222", "icons-3"), "v=1170"),
     }
     if version not in release_contracts:
         # The packager unit tests deliberately build tiny historical v942-v945
