@@ -335,6 +335,14 @@ REGISTRY = [
      'test_full_audit_v1166.mjs'),
     ('v1166', '🔴全应用深检④：装备商店 HP Lv11~16 锁死与 HansenToast 崩溃、Boss 特效离场滞留/管理面板 NaN、亮色背景作用域隔离与 Boss 主题开机写死不跟全局亮暗、TTS 0%→85% 音量不恢复、展示页 undefined 图与地图返回不刷状态',
      'test_full_audit_v1166.mjs'),
+    ('v1167', '🔴打 Boss 答错时，答错小课卡在第 1.1 秒固定弹出且 z-index(9991) 压在 Boss 攻击特效层(9980) 之上，直接腰斩 Lv4–Lv20/赛季/大陆所有 1.7~5.9 秒 Boss 终极大招高潮',
+     'test_boss_cinema_v1167.mjs'),
+    ('v1167', '🔴hansen_boss_lock.js 狂怒终极缩放(boss-rage-final) 误读全局 S.level 而非当前实际关卡 getBossLevel()+1，导致满级复仇 Lv1 误放大、未满级复仇 Lv20 漏放大',
+     'test_boss_cinema_v1167.mjs'),
+    ('v1167', '🔴hansen_weapon_fx.js 暴击伤害数字描边残留驼棕族 #b45309；hansen_boss_anim.js ambientTick 切后台未跳过 DOM 粒子创建',
+     'test_boss_cinema_v1167.mjs'),
+    ('v1167', '🔴动画版动态 Boss 立绘(HansenBossAlive 28切片柔体+元素气场) 与好莱坞 Boss 攻击特效 2.0(HansenBossCinema 双层法阵/流光/高潮) 及 7 武器大片特效防回归与防晕防泄漏看守',
+     'test_boss_cinema_v1167.mjs'),
 ]
 
 # CHANGELOG 里从这一版起开始要求登记（更早的版本不追溯）

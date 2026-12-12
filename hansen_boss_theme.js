@@ -384,9 +384,16 @@
         + (on ? '<div style="font-size:10px;font-weight:800;color:#bbf7d0;text-shadow:0 1px 3px rgba(0,0,0,.95)">使用中</div>' : '')
         + '</div>';
     }
+    var aliveOn = true;
+    try { aliveOn = localStorage.getItem('hansen_boss_alive_on') !== '0'; } catch (e) { aliveOn = true; }
     h += '</div><div style="font-size:11px;color:var(--pal-ink-2,#cbd5e1);margin-top:8px">'
       + (c === 'cinema' ? '⚠️ 电影场景很花, 会盖住 boss 立绘 —— 想让 boss 更突出就选「深空」或「晨曦」'
                         : '现在打Boss的背景是干净的幕布, boss 立绘和文字都很突出 ✅')
+      + '</div>'
+      + '<div style="margin-top:12px;padding-top:10px;border-top:1px solid rgba(148,163,184,.25);display:flex;align-items:center;justify-content:space-between;gap:10px">'
+      + '<div style="min-width:0"><div style="font-size:13px;font-weight:800;color:var(--pal-ink,#f8fafc)">🎬 Boss 动态立绘（动画版）</div>'
+      + '<div style="font-size:11px;color:var(--pal-ink-2,#cbd5e1);margin-top:2px">战斗时 Boss 会呼吸、衣焰律动、出招扑击与受击反馈</div></div>'
+      + '<button type="button" id="hsnBossAliveBtn" style="flex-shrink:0;min-height:44px;min-width:74px;padding:0 14px;border-radius:12px;border:none;cursor:pointer;font-size:13px;font-weight:900;color:#fff;background:' + (aliveOn ? '#15803d' : '#475569') + '">' + (aliveOn ? '已开启' : '已关闭') + '</button>'
       + '</div>';
     box.innerHTML = h;
     var sws = box.querySelectorAll('.hsn-bt-sw');
@@ -399,6 +406,15 @@
           }
         };
       })(THEMES[j].id);
+    }
+    var ab = document.getElementById('hsnBossAliveBtn');
+    if (ab) {
+      ab.onclick = function () {
+        var next = true;
+        try { next = localStorage.getItem('hansen_boss_alive_on') === '0'; localStorage.setItem('hansen_boss_alive_on', next ? '1' : '0'); } catch (e) { }
+        try { if (window.HansenBossAlive && typeof window.HansenBossAlive.setEnabled === 'function') window.HansenBossAlive.setEnabled(next); } catch (e) { }
+        try { renderPicker(); } catch (e) { }
+      };
     }
   }
 

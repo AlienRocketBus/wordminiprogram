@@ -36,7 +36,7 @@
 
 // hansen_boss_upgrade.js v152 (双保险覆盖原 cFall/lvlIn keyframes, 防止旧动画名残留)
 // v143v: 顶部立即导出版本号到 window, 不依赖 init() (诊断页面用)
-window.__HBU_VERSION__ = 'v1166';
+window.__HBU_VERSION__ = 'v1167';
 window.__HBU_LOADED_AT__ = Date.now();
 
 // Boss 战升级: 难度递增 (答错伤害 + 倒计时) + 最后 Boss 全词覆盖 + 半血惩罚 + 高奖励
@@ -1223,11 +1223,11 @@ window.__HBU_LOADED_AT__ = Date.now();
     var origNextBossQ = window.nextBossQ;  // v143p
     var origTriggerBossRage = window.triggerBossRage;  // v158
     
-    // v158: Lv20 终极 boss 狂暴时 scale 1.30 (其他 boss 默认 1.12)
+    // v158: Lv20 终极 boss 狂暴时 scale 1.30 (其他 boss 默认 1.12); 🔴v1167: 按当前实际对战关卡 getBossLevel()+1 判定，防复仇低关误放大或复仇Lv20漏放大
     if(typeof origTriggerBossRage === 'function'){
       window.triggerBossRage = function(){
         var ret = origTriggerBossRage.apply(this, arguments);
-        var level = (window.S && window.S.level) || 0;
+        var level = getBossLevel() + 1;
         if(level >= 20){
           // 多次尝试 (origTriggerBossRage 可能延迟给 sprite 加 boss-rage 类)
           var tries = 0;
@@ -1984,7 +1984,7 @@ window.__HBU_LOADED_AT__ = Date.now();
     // 🔴 BUG #10 关联: 下面这行 HBU_RUNTIME_VERSION 由 build.py 自动同步, 不要手改!
     // 手改会和 __HBU_VERSION__ / cache buster 形成"版本号打架"(check.html 误报)。
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    window.HBU_RUNTIME_VERSION = 'v1166';
+    window.HBU_RUNTIME_VERSION = 'v1167';
     setTimeout(function(){
       try {
         var versions = new Set();

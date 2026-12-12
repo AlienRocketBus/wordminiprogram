@@ -223,7 +223,7 @@
     setTimeout(function(){ if(e.parentNode) e.remove(); }, 1650);
   }
   function ambientTick(){
-    try { var s = sprite(); if(s && s.offsetParent !== null){ ensureAura(); if(Math.random() < 0.75) spawnEmber(); } else { rageVignetteOff(); } } catch(e){}
+    try { if(document.hidden) return; var s = sprite(); if(s && s.offsetParent !== null){ ensureAura(); if(Math.random() < 0.75) spawnEmber(); } else { rageVignetteOff(); } } catch(e){}
   }
 
   function epicDeath(){
