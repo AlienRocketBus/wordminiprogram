@@ -200,7 +200,7 @@
       + '.h3d-holo-card.h3d-holo-active>.h3d-holo-foil{opacity:.92}\n'
       + 'html.h3d-off .h3d-holo-foil{display:none!important}\n'
 
-      /* 首页活体互动宠物坞（严格禁用 backdrop-filter，保证 v858 滚动极致丝滑） */
+      /* 首页活体互动宠物坞（严格禁用 毛玻璃滤镜，保证 v858 滚动极致丝滑） */
       + '#hsnLivePetDock{position:relative;z-index:4;max-width:560px;margin:14px auto 4px;padding:12px 15px;border-radius:22px;'
       + 'background:linear-gradient(135deg,rgba(15,23,42,.90),rgba(30,41,59,.88));border:1.5px solid rgba(255,255,255,.22);'
       + 'box-shadow:0 14px 32px rgba(15,23,42,.26),inset 0 1px 0 rgba(255,255,255,.22);'
@@ -228,6 +228,12 @@
       + '#hsnIslandPetCheer{position:relative;display:inline-flex;align-items:center;gap:6px;margin:4px auto 0;padding:4px 11px;border-radius:999px;'
       + 'background:rgba(15,23,42,.72);border:1px solid rgba(255,255,255,.2);color:#f8fafc;font-size:12px;font-weight:700;cursor:pointer;max-width:92%;'
       + 'box-shadow:0 6px 16px rgba(15,23,42,.22)}\n'
+      + 'html.hsn-pal-light #hsnLivePetDock{background:linear-gradient(135deg,#ffffff,#f1f5f9)!important;border-color:rgba(15,23,42,.15)!important;color:#0f172a!important}\n'
+      + 'html.hsn-pal-light .h3d-pet-name,html.hsn-pal-light .h3d-pet-bubble{color:#0f172a!important}\n'
+      + 'html.hsn-pal-light .h3d-pet-mood{background:#e0e7ff!important;color:#1e3a8a!important}\n'
+      + 'html.hsn-pal-light .h3d-pet-bond{color:#1d4ed8!important}\n'
+      + 'html.hsn-pal-light .h3d-pill-btn.sec{background:#e2e8f0!important;color:#0f172a!important;border-color:rgba(15,23,42,.14)!important}\n'
+      + 'html.hsn-pal-light #hsnIslandPetCheer{background:#ffffff!important;border-color:rgba(15,23,42,.16)!important;color:#0f172a!important}\n'
       + '.h3d-hero-alive{animation:h3dPetBreath 3s ease-in-out infinite}\n'
       + '.h3d-hero-hop{animation:h3dPetHop .48s cubic-bezier(.22,1,.36,1)}\n'
 
