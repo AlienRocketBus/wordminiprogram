@@ -181,9 +181,10 @@
   }
   function paint(inner) {
     var el = host();
+    var wasOn = el.classList.contains('on');
     el.innerHTML = '<div class="ld_wrap">' + inner + '</div>';
     el.classList.add('on');
-    a11yOn(el, close);
+    if (!wasOn || !_a11y) a11yOn(el, close);
   }
   function close() {
     try { setTimeout(refreshEntry, 60); } catch (e) {}
@@ -366,12 +367,13 @@
       + '</div>'
     );
 
-    /* v1156: 异步把榜填上 —— 拿不到就安静降级，天梯照常能用 */
-    renderBoard();
-
     if (q('ldX')) q('ldX').onclick = close;
     if (q('ldGo')) q('ldGo').onclick = function () { if (tapOk()) startMatching(); };
-    if (opts.autoStart) startMatching();
+    /* 🔴v1166：autoStart（结算页「再来一局」/ 救援屏「重新找对手」）直接进匹配，不白发一次会被立刻盖掉的排行榜请求 */
+    if (opts.autoStart) { startMatching(); return; }
+
+    /* v1156: 异步把榜填上 —— 拿不到就安静降级，天梯照常能用 */
+    renderBoard();
   }
 
   function kv(k, v, sub) {
@@ -384,17 +386,21 @@
   function hiRow(h) {
     var w = h.result === 'win', d = h.result === 'draw';
     var ago = timeAgo(Date.now() - (h.at || 0));
+    var myS = Number(h.my) || 0, ocS = Number(h.oc) || 0, dl = Number(h.delta) || 0;
     return '<div class="ld_hi">'
       + '<span class="' + (w ? 'ld_w' : (d ? '' : 'ld_l')) + '">'
       +   (w ? '胜' : (d ? '平' : '负')) + '</span>'
       + '<span style="flex:1;margin:0 10px;color:var(--hpk-btn2-txt);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'
       +   esc(h.opp || '对手') + '</span>'
-      + '<span style="color:var(--hpk-faint);font-size:12px;margin-right:8px">' + h.my + ':' + h.oc + '</span>'
-      + (h.ranked && h.delta
-          ? '<span style="color:' + (h.delta > 0 ? 'var(--hpk-ok)' : 'var(--hpk-bad)') + ';font-size:12.5px;width:42px;text-align:right">'
-            + (h.delta > 0 ? '+' : '') + h.delta + '</span>'
-          : '<span style="color:var(--hpk-faint);font-size:11.5px;width:42px;text-align:right">不计分</span>')
-      + '<span style="color:var(--hpk-faint);font-size:11px;width:52px;text-align:right">' + ago + '</span>'
+      + '<span style="color:var(--hpk-faint);font-size:12px;margin-right:8px;white-space:nowrap">' + myS + ':' + ocS + '</span>'
+      + (h.ranked
+          ? (dl
+              ? '<span style="color:' + (dl > 0 ? 'var(--hpk-ok)' : 'var(--hpk-bad)') + ';font-size:12.5px;min-width:44px;flex:none;white-space:nowrap;text-align:right">'
+                + (dl > 0 ? '+' : '') + dl + '</span>'
+              : '<span style="color:var(--hpk-dim);font-size:11.5px;min-width:44px;flex:none;white-space:nowrap;text-align:right">'
+                + (h.result === 'lose' ? '🛡保底' : '±0') + '</span>')
+          : '<span style="color:var(--hpk-faint);font-size:11.5px;min-width:44px;flex:none;white-space:nowrap;text-align:right">不计分</span>')
+      + '<span style="color:var(--hpk-faint);font-size:11px;width:52px;flex:none;white-space:nowrap;text-align:right">' + ago + '</span>'
       + '</div>';
   }
 
@@ -475,13 +481,16 @@
     } catch (e) { return ''; }
   }
 
+  var _boardSeq = 0;
   function renderBoard() {
     var box = q('ldBoard');
     if (!box) return;
     var B = window.HansenLadderBoard;
     if (!B) { box.textContent = '排行榜还没就绪'; return; }
+    var seq = ++_boardSeq;
 
     B.fetchTop().then(function (r) {
+      if (seq !== _boardSeq) return;
       var box2 = q('ldBoard');
       if (!box2) return;                     /* 用户已经关掉了 */
       /* 🔴v1156：**"没人上榜"和"拿不到榜"是两回事。**
@@ -599,6 +608,7 @@
          否则第 21 名看到的是一个和自己无关的榜 */
       if (!r.myRank && B.myRoughRank) {
         B.myRoughRank().then(function (m) {
+          if (seq !== _boardSeq) return;
           var box3 = q('ldBoard');
           if (!box3 || !m || !m.ok) return;
           /* 🔴v1156：**和上面的榜之间要有分隔。**
@@ -622,6 +632,7 @@
         })['catch'](function () {});
       }
     })['catch'](function () {
+      if (seq !== _boardSeq) return;
       var box4 = q('ldBoard');
       if (box4) box4.textContent = '暂时看不到排行榜';
     });
@@ -671,6 +682,7 @@
     run.stop = true;
     if (run.timer) { clearTimeout(run.timer); run.timer = null; }
     if (run.clock) { clearInterval(run.clock); run.clock = null; }
+    if (run.onVis) { try { document.removeEventListener('visibilitychange', run.onVis); } catch (e) {} run.onVis = null; }
   }
   function later(run, ms) {
     if (run.stop) return;
@@ -768,7 +780,20 @@
        上一次断网攒下的 3 次失败会让这一次第一下就跳「连不上网络」。 */
     _netFail = 0; _lastReason = '';
     var run = _run = { stop: false, t0: Number(o.keepT0) || Date.now(), netFail: 0, sessT0: 0, busy: false,
-                       sm: sm, note: '', noteAt: 0, timer: null, clock: null, tried: {}, kinds: [] };
+                       sm: sm, note: '', noteAt: 0, timer: null, clock: null, onVis: null, tried: {}, kinds: [] };
+    /* 🔴v1166：iOS 微信切后台立刻冻结定时器，必须用 visibilitychange 及时记下 hidAt 并在切回时扣除或停排 */
+    run.onVis = function () {
+      if (run.stop) return;
+      if (document.visibilityState === 'hidden') {
+        if (!run.hidAt) run.hidAt = Date.now();
+      } else if (run.hidAt) {
+        var away = Date.now() - run.hidAt;
+        run.hidAt = 0;
+        if (away > 30000) { stopRun(); open({ note: '你切出去太久，先停下了。回来点「开始排位」再找对手。' }); return; }
+        if (away > 0) run.t0 += away;
+      }
+    };
+    try { document.addEventListener('visibilitychange', run.onVis); } catch (e) {}
     _cancel = function () { stopRun(); };
     /* v1155: 上哨 —— 接下来这一串如果哪一步废了，看门狗会把人救出来 */
     try { if (window.HansenPkWatchdog) HansenPkWatchdog.arm('排位'); } catch (e) {}
@@ -790,6 +815,8 @@
       var away = Date.now() - run.hidAt;
       run.hidAt = 0;
       if (away > 30000) { stopRun(); open({ note: '你切出去太久，先停下了。回来点「开始排位」再找对手。' }); return; }
+      /* 🔴v1166：短暂切出去几秒~29 秒不算「已找对手的时间」—— 以前不扣除，一回来就跳过找房直接自己开房 */
+      if (away > 0) run.t0 += away;
     }
     var waited = Math.round((Date.now() - run.t0) / 1000);
     S().listRooms().then(function (lr) {
@@ -813,8 +840,9 @@
       var fit = rooms.filter(function (r) {
         if (r.mode !== 'A') return false;
         if (run.tried[r._id]) return false;               /* 这一次匹配里已经试过、没进去的 */
+        /* 🔴v1166：自由房开抢答赛时 hostRating 故意写 0，不能被天梯排位配进来（幼蜂段位分低时以前会被配进去） */
         var raw = Number(r.hostRating);
-        if (!isFinite(raw)) raw = 1000;
+        if (!isFinite(raw) || raw <= 0) return false;
         var rr = Math.max(0, Math.min(4000, raw));      /* 夹到合理区间 */
         var gap = Math.abs(rr - sm.rating);
         if (gap > band * 2) return false;               /* 差太远：谎报也没用 */
@@ -1132,15 +1160,18 @@
   function fromRoom(how, text, r) {
     try {
       if (how === 'home' || (r && r.cancelled)) { stopRun(); open({ note: text || '' }); return; }
-      open();
-      startMatching();
-      var run = _run;
-      if (!run) return;
       if (r && r.ok === false && !roomProblem(r)) {
-        /* 断网 / 登录过期 / 云端设置：按原因分流（不先去列房，免得先闪一下「正在找」） */
-        onFail(run, r);
+        /* 🔴v1166：断网 / 登录过期 / 云端设置直接分流错误页，不再先 startMatching() 闪屏并发起多余 listRooms */
+        stopRun();
+        open({ autoStart: false });
+        var dummyRun = { stop: false, t0: Date.now(), netFail: 0, sessT0: 0, busy: false, sm: R().summary(), tried: {}, kinds: [] };
+        _run = dummyRun;
+        onFail(dummyRun, r);
         return;
       }
+      open({ autoStart: true });
+      var run = _run;
+      if (!run) return;
       var t = text || ((r && r.ok === false) ? failNote(r) : '');
       if (t) note(run, t);
     } catch (e) {}
@@ -1178,6 +1209,13 @@
       var line = (t.emoji || '🐝') + ' ' + (t.name || '工蜂') + ' · ' + sm.rating + ' 分';
       if (sm.streak >= 2) line += ' · 🔥 ' + sm.streak + ' 连胜';
       d.textContent = line + '　已打 ' + sm.total + ' 局 · 胜率 ' + sm.winRate + '%';
+    } catch (e) {}
+    /* 🔴v1166：岛屿页上的拼写大PK屏（#hsn_pk_screen）关掉天梯后同步刷新段位与胜率 */
+    try {
+      var pkSc = document.getElementById('hsn_pk_screen');
+      if (pkSc && pkSc.classList.contains('on') && window.HansenSbPK && typeof HansenSbPK._render === 'function') {
+        HansenSbPK._render();
+      }
     } catch (e) {}
   }
 

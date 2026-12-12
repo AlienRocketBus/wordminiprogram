@@ -34,35 +34,46 @@
   
   // ─── 战力分计算 ─────────────────────────────
   // 战力分 = combo*10 + boss*50 + (各 game best 求和)*5 + streak*20 + xp 总和*0.5
+  function numBest(v){
+    if(typeof v === 'number') return isFinite(v) ? Math.max(0, v) : 0;
+    if(v && typeof v === 'object'){
+      var best = 0;
+      Object.keys(v).forEach(function(dk){ var n = Number(v[dk]); if(isFinite(n) && n > best) best = n; });
+      return best;
+    }
+    var n2 = Number(v); return isFinite(n2) ? Math.max(0, n2) : 0;
+  }
   function calcPower(){
     var totalPower = 0;
     var detail = {combo:0, boss:0, gameBest:0, streak:0, xp:0};
     
     try {
       Object.keys(localStorage).forEach(function(k){
-        if(!k.startsWith('wordIsland')) return;
+        if(!k.startsWith('wordIsland') || /_bak$|_backup$|_tmp$/i.test(k)) return;
         var s = JSON.parse(localStorage.getItem(k) || '{}');
-        if(!s) return;
+        if(!s || typeof s !== 'object') return;
         
         // combo
-        var maxCombo = (s.stats && s.stats.maxCombo) || 0;
+        var maxCombo = Number((s.stats && s.stats.maxCombo) || 0) || 0;
         detail.combo += maxCombo * 10;
         
         // boss 击败次数
-        var bossBeaten = (s.stats && s.stats.bossBeaten) || 0;
+        var bossBeaten = Number((s.stats && s.stats.bossBeaten) || 0) || 0;
         detail.boss += bossBeaten * 50;
         
-        // 各游戏 best
+        // 各游戏 best (兼容数值与 {easy,medium,hard} 对象)
         var stats = s.stats || {};
-        ['bubbleBest','molesBest','fishBest','speedBest','eagleBest'].forEach(function(k){
-          detail.gameBest += (stats[k] || 0) * 5;
+        ['bubbleBest','molesBest','fishBest','speedBest','eagleBest'].forEach(function(gk){
+          detail.gameBest += numBest(stats[gk]) * 5;
         });
         
         // streak 取最大
-        if((s.streak || 0) > 0) detail.streak = Math.max(detail.streak, s.streak * 20);
+        var stk = Number(s.streak || 0) || 0;
+        if(stk > 0) detail.streak = Math.max(detail.streak, stk * 20);
         
         // xp
-        detail.xp += Math.floor((s.totalXP || s.xp || 0) * 0.5);
+        var xpv = Number(s.totalXP || s.xp || 0) || 0;
+        detail.xp += Math.floor(xpv * 0.5);
       });
     } catch(e){}
     
@@ -227,27 +238,26 @@
     '</div>';
     document.body.appendChild(mask);
 
-    // 🛡️ 三重保险, 永远关得掉
+    // 🛡️ 三重保险, 永远关得掉（统一清掉 ESC 监听，防止泄漏）
+    var closeMilestone = function(){
+      try { mask.remove(); } catch(e){}
+      document.removeEventListener('keydown', escHandler);
+    };
+    var escHandler = function(e){
+      if(e.key === 'Escape' || e.keyCode === 27){ closeMilestone(); }
+    };
     // 1) 主关法: 闭包持有 mask 引用, 直接 remove (最稳)
     var btn = mask.querySelector('#hanMilestoneClaim');
     if(btn){
-      btn.addEventListener('click', function(){
-        try { mask.remove(); } catch(e){}
-      });
+      btn.addEventListener('click', closeMilestone);
     }
     // 2) 兜底 1: 点击遮罩空白也能关 (0.5s 后才生效, 避免误触)
     setTimeout(function(){
       mask.addEventListener('click', function(e){
-        if(e.target === mask){ try { mask.remove(); } catch(e2){} }
+        if(e.target === mask){ closeMilestone(); }
       });
     }, 500);
     // 3) 兜底 2: ESC 键关闭 (PC 用户)
-    var escHandler = function(e){
-      if(e.key === 'Escape' || e.keyCode === 27){
-        try { mask.remove(); } catch(e2){}
-        document.removeEventListener('keydown', escHandler);
-      }
-    };
     document.addEventListener('keydown', escHandler);
 
     // 动画 + 音效
@@ -463,18 +473,18 @@
       '</div>';
     
     document.body.appendChild(mask);
-    // 🛡️ v235: 排行榜✕按钮改用闭包绑定, 不靠 closest 字符串选择器 (BUG #11 同款防护)
+    // 🛡️ v235: 排行榜✕按钮改用闭包绑定, 不靠 closest 字符串选择器 (BUG #11 同款防护，统一清掉 ESC 监听)
+    var closeRank = function(){
+      try{ mask.remove(); }catch(e){}
+      document.removeEventListener('keydown', rankEsc);
+    };
+    var rankEsc = function(e){
+      if(e.key === 'Escape' || e.keyCode === 27){ closeRank(); }
+    };
     var rankCloseBtn = mask.querySelector('#hanRankClose');
     if(rankCloseBtn){
-      rankCloseBtn.addEventListener('click', function(){ try{ mask.remove(); }catch(e){} });
+      rankCloseBtn.addEventListener('click', closeRank);
     }
-    // ESC 兜底
-    var rankEsc = function(e){
-      if(e.key === 'Escape' || e.keyCode === 27){
-        try{ mask.remove(); }catch(e2){}
-        document.removeEventListener('keydown', rankEsc);
-      }
-    };
     document.addEventListener('keydown', rankEsc);
   }
   

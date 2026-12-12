@@ -55,26 +55,28 @@
   /* 当前屏幕上的对战/天梯内容（空字符串 = 什么都没有） */
   function currentScreen() {
     try {
-      var w = document.querySelector('.pr_wrap') || document.querySelector('.ld_wrap');
-      if (!w) return '';
-      /* 🔴v1156：**别只认父元素的 `.on` 类。**
-
-         原来写成"父元素没有 on 就当没画" —— 判据太依赖具体的 DOM 结构：
-         对战屏挂在哪一层、外面包了几层，改版时随时会变，
-         而看门狗一旦看不见屏幕，**它就什么都不救了** ——
-         比没有看门狗更糟，因为你以为有防线。
-
-         改为看"它到底显示出来没有"：
-         优先用 offsetParent（最直接的"在页面上可见"判据），
-         拿不到再退回看 .on 类。 */
-      var visible = true;
-      try {
-        if (w.offsetParent === null) {
-          var host = w.parentElement;
-          visible = !!(host && host.classList && host.classList.contains('on'));
+      /* 🔴v1166：同时查 .pr_wrap 和 .ld_wrap，挑**真正在屏幕上可见的那一个**（对战屏优先）。
+         以前写 `querySelector('.pr_wrap') || querySelector('.ld_wrap')`：
+         只要孩子先进过一次公开房间再关掉（.pr_wrap 留在 DOM 里、display:none），
+         之后进天梯排位点「开始排位」，这里仍命中隐藏的 .pr_wrap → 判成「什么都没画」，
+         6 秒后看门狗就把「这一步没能打开」盖在正在正常找对手的天梯屏上。 */
+      var sels = ['.pr_wrap', '.ld_wrap'], w = null;
+      for (var s = 0; s < sels.length && !w; s++) {
+        var list = document.querySelectorAll(sels[s]);
+        for (var i = 0; i < list.length; i++) {
+          var cand = list[i];
+          if (!cand) continue;
+          var vis = true;
+          try {
+            if (cand.offsetParent === null) {
+              var host = cand.parentElement;
+              vis = !!(host && host.classList && host.classList.contains('on'));
+            }
+          } catch (e) { vis = true; }
+          if (vis) { w = cand; break; }
         }
-      } catch (e) { visible = true; }
-      if (!visible) return '';
+      }
+      if (!w) return '';
       return ((w.innerText || w.textContent || '')).replace(/\s+/g, ' ').trim();
     } catch (e) { return ''; }
   }
@@ -171,7 +173,13 @@
          改法：后台时**不刷新计时、也不做救援**（省电的目的达到了），
          但把状态原样留着 —— 用户切回来第一次 tick 就能算出真实的
          「已经僵了多久」，该救就救。 */
-      if (document.visibilityState === 'hidden') { return; }
+      /* 🔴v1163/v1166：后台不刷新计时也不做救援，切回可见时给一次 3 秒宽限防与 UI 计时器竞态误报 */
+      if (document.visibilityState === 'hidden') { _wasHidden = true; return; }
+      if (_wasHidden) {
+        _wasHidden = false;
+        _lastPaintAt = Math.max(_lastPaintAt, Date.now() - FROZEN_MS + 3500);
+        return;
+      }
 
       var now = Date.now();
       var scr = currentScreen();
@@ -197,6 +205,17 @@
 
       var still = now - _lastPaintAt;
 
+      /* 🔴v1166：对战屏上有「对手：正在拼…」文字，必须先判 onBattle() 再判 isWaiting ——
+         否则 25 秒僵住救援永远被 isWaiting 提前 return 屏蔽。 */
+      if (onBattle() && FROZEN_RE.test(scr)) {
+        if (still > FROZEN_MS) {
+          rescue('这一局卡住了',
+                 '界面已经 25 秒没有任何变化。<br>多半是网络断了或者对手那边出了问题。');
+          _lastPaintAt = now;
+        }
+        return;
+      }
+
       /* 等待类界面给更长的上限 —— 它本来就该长时间不变 */
       var isWaiting = /正在找对手|等对手进来|等对手交卷|正在拼/.test(scr);
       if (isWaiting) {
@@ -207,16 +226,10 @@
         }
         return;
       }
-
-      /* 对战界面里有倒计时，正常情况下每秒都在变 —— 25 秒不变就是僵了 */
-      if (onBattle() && FROZEN_RE.test(scr) && still > FROZEN_MS) {
-        rescue('这一局卡住了',
-               '界面已经 25 秒没有任何变化。<br>多半是网络断了或者对手那边出了问题。');
-        _lastPaintAt = now;
-      }
     } catch (e) {}
   }
 
+  var _wasHidden = false;
   var _timer = null;
   try { _timer = setInterval(tick, 2000); } catch (e) {}
 
@@ -286,10 +299,13 @@
         var scr = currentScreen();
         if (!scr) return false;
         var still = Date.now() - _lastPaintAt;
+        if (onBattle() && FROZEN_RE.test(scr)) {
+          return still > FROZEN_MS;
+        }
         if (/正在找对手|等对手进来|等对手交卷|正在拼/.test(scr)) {
           return still > WAIT_MS;
         }
-        return onBattle() && FROZEN_RE.test(scr) && still > FROZEN_MS;
+        return false;
       } catch (e) { return false; }
     },
     _tickForTest: tick,

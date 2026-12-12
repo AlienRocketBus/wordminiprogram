@@ -297,6 +297,22 @@
   }
   var _bgOnly = false;   /* v1091: 仅后台自动行为置为 true */
 
+  /* 🔴v1166：在 _frame.html 手机框模式下，window.top 是 _frame.html（没有 HansenAuth），
+     沿 parent 链往上找最外层带 HansenAuth 的同源祖先（即 index.html）；单元测试只设 top 时兜底 top。 */
+  function ancestorAuth() {
+    var found = null, w = window, d = 0;
+    try {
+      while (w && w.parent && w.parent !== w && d++ < 6) {
+        w = w.parent;
+        if (w.HansenAuth && w.HansenAuth !== window.HansenAuth) found = w.HansenAuth;
+      }
+      if (!found && window.top && window.top !== window && window.top.HansenAuth && window.top.HansenAuth !== window.HansenAuth) {
+        found = window.top.HansenAuth;
+      }
+    } catch (e) {}
+    return found;
+  }
+
   function app() {
     if (_app) return Promise.resolve(_app);
     var c = cfg();
@@ -346,10 +362,10 @@
     var _inFrame = false;
     try { _inFrame = (window.top !== window.self); } catch (e) { _inFrame = true; }
     if (_inFrame) {
-      /* 同源时直接借用顶层的实例 —— 一个实例，不会并发刷新 */
+      /* 同源时直接借用外层已有的实例 —— 一个实例，不会并发刷新 */
       try {
-        var topA = window.top && window.top.HansenAuth;
-        if (topA && typeof topA._app === 'function' && topA !== window.HansenAuth) {
+        var topA = ancestorAuth();
+        if (topA && typeof topA._app === 'function') {
           return topA._app();
         }
       } catch (e) {}
@@ -402,8 +418,8 @@
       if (_auth && a === _app) return _auth;
       if (_authCached && _authFor === a) return _authCached;
       try {
-        var topA = window.top && window.top.HansenAuth;
-        if (topA && topA !== window.HansenAuth && typeof topA._authObj === 'function') {
+        var topA = ancestorAuth();
+        if (topA && typeof topA._authObj === 'function') {
           var t = topA._authObj();
           if (t) { _authFor = a; _authCached = t; return t; }
         }
@@ -458,7 +474,7 @@
     /* v1164：我们自己写的中文提示（friendly 且含汉字）原样给人看，别再截断或改写；
        _readable 包过的英文原话仍往下翻译 */
     if (err && err.friendly && /[\u4e00-\u9fff]/.test(String(err.message || ''))) return String(err.message);
-    var m = String((err && (err.message || err.error_description || err.code)) || err || '');
+    var m = errText(err);
     if (/domain|origin|not.*allow|403/i.test(m)) return '这个网址还没加进安全域名白名单（控制台改完要等约 10 分钟生效）';
     /* 🔴v1009: 原正则过宽, 把注册参数错误也误报成"验证码不对", 误导排查。
        只认真正的验证码错误, 其余保留原文 + 提示可反馈。 */
@@ -535,8 +551,15 @@
          所以先确认 credentials_ 真的在、轨迹记下返回值形状，才写"已登录"；
          否则抛「登录未真正完成」。手机号和用户名登录共用 credentialsCheck 这一处判据。 */
       credentialsCheck(res, '手机号登录');
-      /* 审查 AUTH-4：上一个人用用户名登录过的话，username 还在记录里 —— 换成手机号登录要清掉 */
-      writeLocal({ verificationId: '', method: 'phone', phone: st.pendingPhone, username: '', legacyUser: '', signedAt: Date.now() });
+      /* 审查 AUTH-4 / v1166：若换了新手机号，清掉旧 uid 与 SDK user_info 缓存，避免网络抖动时读回旧号 uid */
+      var prevP = readLocal();
+      var switchedP = !!(prevP.uid && (prevP.method !== 'phone' || (prevP.phone && prevP.phone !== st.pendingPhone)));
+      if (switchedP) {
+        try { var c0 = cfg(); if (c0 && c0.envId) localStorage.removeItem('user_info_' + c0.envId); } catch (eU) {}
+      }
+      var patchP = { verificationId: '', method: 'phone', phone: st.pendingPhone, username: '', legacyUser: '', signedAt: Date.now() };
+      if (switchedP) patchP.uid = '';
+      writeLocal(patchP);
       return afterSignIn();
     });
   }
@@ -565,9 +588,15 @@
          响应缺 expires_in 时 SDK 删了凭证照样 resolve，界面说已登录、云端却没会话。
          和手机号登录用同一处判据。 */
       credentialsCheck(res, '用户名登录');
-      /* 🔴审查 AUTH-4：**上一个账号的手机号要清掉。** 以前只写了用户名，手机号还是上一个人的 ——
-         云存档按手机号认人，于是用户名账号读写的是上一个人的存档，面板上也显示着他的手机号。 */
-      writeLocal({ method: 'password', username: u, phone: '', pendingPhone: '', verificationId: '', legacyUser: '', signedAt: Date.now() });
+      /* 🔴审查 AUTH-4 / v1166：上一个账号的手机号要清掉；若换了新用户名，同时清旧 uid 与 SDK user_info 缓存 */
+      var prevU = readLocal();
+      var switchedU = !!(prevU.uid && (prevU.method !== 'password' || (prevU.username && prevU.username !== u)));
+      if (switchedU) {
+        try { var c1 = cfg(); if (c1 && c1.envId) localStorage.removeItem('user_info_' + c1.envId); } catch (eU2) {}
+      }
+      var patchU = { method: 'password', username: u, phone: '', pendingPhone: '', verificationId: '', legacyUser: '', signedAt: Date.now() };
+      if (switchedU) patchU.uid = '';
+      writeLocal(patchU);
       return afterSignIn();
     }));
   }
@@ -674,6 +703,8 @@
     }).catch(function () { return null; }).then(function () {
       writeLocal({ method: '', signedAt: 0, uid: '', phone: '', username: '', pendingPhone: '', verificationId: '' });
       credGuardReset();
+      try { if (window.HansenCloudSave && HansenCloudSave.resetApp) HansenCloudSave.resetApp(); } catch (e) {}
+      try { document.dispatchEvent(new CustomEvent('hsn-auth-changed', { detail: { signedOut: true } })); } catch (e) {}
       return { ok: true };
     });
   }
@@ -683,10 +714,9 @@
     return currentUserAsync().then(function (u) {
       var uid = u && u.uid;
       if (!uid) {
-        /* 🔴v1012: 读不到 uid **不等于登录失败**——签入这一步已经成功了。
-           以前在这里直接判失败，用户看到「登录状态异常」，实际账号已注册好。
-           这里标记为已登录，竞赛 ID 留待下次进入时补发。 */
+        /* 🔴v1012/v1166: 读不到 uid 不判登录失败，但仍置待对账标记防止在拿到 uid 前误上传 */
         writeLocal({ signedAt: Date.now() });
+        setNotReconciled('pending');
         return { ok: true, uid: '', cid: 0, pendingId: true };
       }
       writeLocal({ uid: uid });
@@ -941,8 +971,17 @@
     return { ok: true };
   }
   function setNotReconciled(uid) {
-    try { var CS = window.HansenCloudSave; if (CS && CS.setReconcileState) CS.setReconcileState(uid || ''); } catch (e) {}
-    if (uid) laterMark();   /* 这一次对账刚失败 —— 也算「试过一次」，20 秒内不再试 */
+    var val = uid || '';
+    try { var CS = window.HansenCloudSave; if (CS && CS.setReconcileState) CS.setReconcileState(val); } catch (e) {}
+    /* 🔴v1166：首页等没加载 HansenCloudSave 的页面也要直写 cloud_state，避免进岛前被绕过对账直接上传 */
+    try {
+      var st = JSON.parse(localStorage.getItem('hansen_cloud_state_v965') || '{}') || {};
+      if (st.notReconciled !== val) {
+        st.notReconciled = val;
+        localStorage.setItem('hansen_cloud_state_v965', JSON.stringify(st));
+      }
+    } catch (e2) {}
+    if (val) laterMark();   /* 这一次对账刚失败 —— 也算「试过一次」，20 秒内不再试 */
   }
   /* 登录时没对上账的，过一会儿再对一次（最多每 20 秒一次；对战中不打扰）。
      对上了：云端那份恢复到本机（要刷新页面才生效 —— 和登录时一样）、或者本机这份传上去
@@ -1011,8 +1050,9 @@
 
   function syncOnLogin() {
     var CS = window.HansenCloudSave;
-    if (!CS || typeof CS.accountCloudInfo !== 'function')
+    if (!CS || typeof CS.accountCloudInfo !== 'function') {
       return Promise.resolve({ ok: false, reason: 'cloudsave-unavailable' });
+    }
     return CS.accountCloudInfo().then(function (info) {
       var hasLocal = localHasProgress();
       var local = localProgressSize();
@@ -1053,6 +1093,27 @@
          设备B(全新、无进度)先登录时若上传空档，
          设备A 之后登录就会看到"云端有档"，一旦选错就全丢了。 */
       if (!hasCloud && !hasLocal) {
+        if (foreign) {
+          /* 🔴v1166（第二轮核检 P0）：本机进度属于上一个账号而当前新号云端为空 ——
+             先通过 HansenBackup 原子清成本机空档再归属新号并重载，绝不把旧号进度标成新号并上传污染新号云档。 */
+          try {
+            var BK = window.HansenBackup;
+            if (BK && typeof BK.restore === 'function') {
+              var appV = (typeof BK.appVersion === 'function') ? BK.appVersion() : 1166;
+              BK.restore({
+                kind: 'full-player-data', schema: BK.schema || 'hansen-full-backup',
+                schemaVersion: BK.schemaVersion || 1, appVersion: appV,
+                createdAt: new Date().toISOString(), items: [], checksum: 'fnv1a32-811c9dc5'
+              });
+              markLocalOwner(uidNow);
+              setNotReconciled('');
+              return { ok: true, action: 'cleared-foreign', clearedForeign: true, needReload: true };
+            }
+          } catch (eCle) {}
+          setNotReconciled(uidNow);
+          reconcileLater();
+          return { ok: true, action: 'foreign-pending-clear', skipped: true };
+        }
         markLocalOwner(uidNow);   /* v1144: 对账完成才算归他 */
         setNotReconciled('');
         return { ok: true, action: 'nothing-to-sync' };
@@ -1643,7 +1704,11 @@
       }
       return { ok: false, expired: false, definite: false, notReady: true,
                kind: /未配置/.test(t) ? 'config' : (netLike(t) ? 'network' : 'session'), reason: t };
-    }).then(function (r) {
+    });
+    /* 🔴v1166：把 settled 提到 core 之外，防止 10 秒超时已判「网络太慢」后晚到的 core 回调仍把用户清退 */
+    var settled = false;
+    var core2 = core.then(function (r) {
+      if (settled) return r;
       _lastOkAt = r.ok ? Date.now() : 0;
       if (!r.ok && r.definite) {
         /* 🔴v1063 竞态防线（保留）：刚登录 60 秒内**绝不清本地标记**，只拒绝本次操作。 */
@@ -1655,7 +1720,6 @@
 
     /* 整个探测限时：SDK 的刷新请求没有超时，网卡住时以前会一直转圈 */
     return new Promise(function (resolve) {
-      var settled = false;
       var cancel = timeoutAfter(SESSION_TIMEOUT_MS, function () {
         if (settled) return;
         settled = true; _lastOkAt = 0;
@@ -1665,7 +1729,7 @@
           reason: '连接云端超时（' + (SESSION_TIMEOUT_MS / 1000) + ' 秒没有回应），网络可能太慢，请稍后再试'
         });
       });
-      core.then(function (r) {
+      core2.then(function (r) {
         if (settled) return;
         settled = true; cancel(); resolve(r);
       }, function (e) {
@@ -1814,8 +1878,14 @@
     friendly: friendly,
     sendPhoneCode: _readable(sendPhoneCode),
     loginByPhoneCode: _readable(loginByPhoneCode),
-    loginByPassword: loginByPassword,
+    loginByPassword: _readable(loginByPassword),
     registerByPassword: registerByPassword,
+    onOwnRestore: function () {
+      try {
+        var u = (readLocal() || {}).uid || '';
+        if (u && isSignedIn()) { markLocalOwner(u); setNotReconciled(''); }
+      } catch (e) {}
+    },
     normUsername: normUsername,
     mailOfUsername: mailOfUsername,
     signOut: signOut,

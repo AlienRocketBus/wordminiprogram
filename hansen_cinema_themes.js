@@ -59,8 +59,8 @@
   function loop(t){
     if(!running||!ctx||!scene){ raf=0; return; }
     if(reduceMotion()){ raf=0; drawStatic(); return; }
+    if(document.hidden){ raf=0; return; }
     raf=requestAnimationFrame(loop);
-    if(document.hidden) return;
     var dt=Math.min(50,(t-lastT)||16.7); lastT=t;
     try{ scene.draw(dt,t); }catch(e){}
   }
@@ -71,7 +71,7 @@
     scene=maker(); if(scene.rebuild)scene.rebuild();
     curTheme=themeId; running=true; lastT=performance.now();
     if(reduceMotion()) drawStatic();
-    else if(!raf) raf=requestAnimationFrame(loop);
+    else if(!document.hidden && !raf) raf=requestAnimationFrame(loop);
     return true;
   }
   function stop(){
@@ -94,11 +94,20 @@
     if(reduceMotion()){
       if(raf){ cancelAnimationFrame(raf); raf=0; }
       drawStatic();
-    }else if(!raf){
+    }else if(!document.hidden && !raf){
       lastT=performance.now();
       raf=requestAnimationFrame(loop);
     }
   }
+  document.addEventListener('visibilitychange',function(){
+    if(!running) return;
+    if(document.hidden){
+      if(raf){ cancelAnimationFrame(raf); raf=0; }
+    }else if(!reduceMotion() && !raf){
+      lastT=performance.now();
+      raf=requestAnimationFrame(loop);
+    }
+  });
   try{
     if(motionQuery&&motionQuery.addEventListener) motionQuery.addEventListener('change',motionChanged);
     else if(motionQuery&&motionQuery.addListener) motionQuery.addListener(motionChanged);
@@ -265,7 +274,7 @@
       ctx.fillStyle='#fff3c4';
       ctx.beginPath();ctx.arc(x,y,s*.22,0,6.2832);ctx.fill();
       for(var sp2=0;sp2<6;sp2++){
-        ctx.fillStyle='rgba('+pick(RB)+',.95)';
+        ctx.fillStyle='rgba('+RB[(sp2+((cd.ph*10)|0))%RB.length]+',.95)';
         var a=sp2*1.05+cd.ph;
         ctx.beginPath();ctx.arc(x+Math.cos(a)*s*.38,y-s*.05+Math.sin(a)*s*.3,s*.05,0,6.2832);ctx.fill();
       }
@@ -335,9 +344,9 @@
       }
       for(var r2=0;r2<8;r2++){var a=r2*(6.2832/8)+.39;rays.push({c:Math.cos(a),s:Math.sin(a),ph:rnd(0,6.28)});}
     }
-    function drawBalloon(B,t){
+    function drawBalloon(B,dt,t){
       var bx=(B.x+Math.sin(t*.0004*B.sw+B.ph)*.015)*W, by=B.y*H, s=B.s*Math.min(W,H);
-      B.y+=B.vy*16; if(B.y<.1||B.y>.88)B.vy*=-1;
+      B.y+=B.vy*dt; if(B.y<.1||B.y>.88)B.vy*=-1;
       // 球体(竖条纹: 主体+两条侧带)
       ctx.fillStyle=B.col[0];
       ctx.beginPath();ctx.ellipse(bx,by,s,s*1.18,0,0,6.2832);ctx.fill();
@@ -411,7 +420,7 @@
         }
       }
       // 热气球
-      for(var b4=0;b4<balloons.length;b4++)drawBalloon(balloons[b4],t);
+      for(var b4=0;b4<balloons.length;b4++)drawBalloon(balloons[b4],dt,t);
       // 小鸟群(双弧扇翅)
       if(now>=nextBirds){
         var dirB=Math.random()<.5?1:-1, by0=rnd(.18,.5), n2=3+(Math.random()*3|0);
@@ -451,8 +460,8 @@
       for(var w2=0;w2<6;w2++)weeds.push({x:rnd(.03,.97),h:rnd(.1,.2),ph:rnd(0,6.28),sw:rnd(.6,1.2),col:pick(['#2e9e63','#3bb273','#57c785'])});
       corals=[{x:.12,c:'#ff7eb0'},{x:.3,c:'#ff9e45'},{x:.72,c:'#ba68c8'},{x:.9,c:'#ff7eb0'}];
     }
-    function drawFish(f,t){
-      f.p+=f.dir*f.v*16;
+    function drawFish(f,dt,t){
+      f.p+=f.dir*f.v*dt;
       if(f.dir>0&&f.p>1.15)f.p=-.15; if(f.dir<0&&f.p<-.15)f.p=1.15;
       var fx=f.p*W, fy=(f.y0+Math.sin(f.p*f.fr+f.ph)*f.amp)*H, s=f.s*Math.min(W,H), d=f.dir;
       var tk=Math.sin(t*.012+f.ph)*.3;
@@ -470,7 +479,7 @@
       ctx.fillStyle='rgba(255,255,255,.85)';
       ctx.beginPath();ctx.arc(fx+d*s*.58,fy-s*.15,Math.max(.6,s*.04),0,6.2832);ctx.fill();
     }
-    function drawWhale2(t){
+    function drawWhale2(dt,t){
       var w2=whale, s=w2.s, d=w2.dir;
       var cx=w2.p*W, cy=(w2.y0+Math.sin(t*.0004+w2.ph)*.02)*H;
       var tail=Math.sin(t*.004+w2.ph)*s*.22;
@@ -495,7 +504,7 @@
       ctx.beginPath();ctx.arc(cx+d*s*.62,cy-s*.1,Math.max(1.6,s*.05),0,6.2832);ctx.fill();
       ctx.strokeStyle='#243042';ctx.lineWidth=Math.max(1.2,s*.035);
       ctx.beginPath();ctx.arc(cx+d*s*.55,cy+s*.06,s*.13,d>0?.3:2.4,d>0?1.2:3.0);ctx.stroke();
-      w2.spout-=16;
+      w2.spout-=dt;
       if(w2.spout<=0){ w2.spout=rnd(2400,4200);
         for(var q=0;q<4;q++)bubbles.push({x:(cx+d*s*.5)/W,y:(cy-s*.55)/H,r:rnd(1.6,3.2),v:rnd(.00012,.0002),ph:rnd(0,6.28)});
         if(bubbles.length>34)bubbles.splice(0,bubbles.length-34);
@@ -524,10 +533,10 @@
       if(whale){
         whale.p+=whale.dir*whale.v*dt;
         if((whale.dir>0&&whale.p>1.45)||(whale.dir<0&&whale.p<-.45)){whale=null;nextWhale=now+rnd(10000,16000);}
-        else drawWhale2(t);
+        else drawWhale2(dt,t);
       }
       // 鱼群
-      for(var f2=0;f2<fishes.length;f2++)drawFish(fishes[f2],t);
+      for(var f2=0;f2<fishes.length;f2++)drawFish(fishes[f2],dt,t);
       // 气泡
       for(var b2=0;b2<bubbles.length;b2++){
         var bb=bubbles[b2];bb.y-=bb.v*dt;var wob=Math.sin(t*.0012+bb.ph)*.004;
@@ -732,7 +741,7 @@
   // ============================================================
   function makeBgImage(src, fallbackStops){
     var img=new Image(), ready=false, fb=null;
-    img.onload=function(){ ready=true; };
+    img.onload=function(){ ready=true; if(running && reduceMotion()) drawStatic(); };
     img.onerror=function(){ ready=false; };
     img.src=src;
     return {
@@ -748,7 +757,7 @@
   }
   // ☁️ 云朵梦境工厂
   function sceneCloudDream(){
-    var bg=makeBgImage('themes/cloud_dream.jpg?v=1165',[[0,'#8a87d8'],[.4,'#b9a7e8'],[.75,'#f3c8e0'],[1,'#ffe2c9']]);
+    var bg=makeBgImage('themes/cloud_dream.jpg?v=1166',[[0,'#8a87d8'],[.4,'#b9a7e8'],[.75,'#f3c8e0'],[1,'#ffe2c9']]);
     var bubbles=[], stars=[], dust=[], zzz=[], meteors=[];
     var nextZ=performance.now()+2200, nextShow=performance.now()+5000;
     var EDGE=['255,170,210','170,210,255','255,220,150','205,170,255'];
@@ -832,7 +841,7 @@
   }
   // 🍦 彩虹甜心岛
   function sceneRainbowSweet(){
-    var bg=makeBgImage('themes/rainbow_sweet.jpg?v=1165',[[0,'#63c4f5'],[.42,'#a4ddf7'],[.7,'#ffd9ec'],[1,'#ffe9b8']]);
+    var bg=makeBgImage('themes/rainbow_sweet.jpg?v=1166',[[0,'#63c4f5'],[.42,'#a4ddf7'],[.7,'#ffd9ec'],[1,'#ffe9b8']]);
     var candies=[], jellies=[], sparks=[], erupt=[];
     var nextShow=performance.now()+4500, glowT=-1;
     var CCOL=[['255,99,132','255,205,210'],['255,183,77','255,236,179'],['129,199,132','220,245,222'],['100,181,246','205,232,255'],['186,104,200','235,210,245'],['255,138,216','255,222,240']];
@@ -1029,27 +1038,27 @@
   }
 
   var SCENES={
-    theme_photo_cloudhug:function(){return sceneThemed('themes/photo_cloudhug.jpg?v=1165',[[0,'#131321'],[1,'#664D56']],[{kind:'bokeh',n:5,motion:'drift',s:[.04,.08],col:'255,210,235',a:[.12,.26]},{kind:'star',n:9,motion:'twinkle',s:[.005,.011],col:'255,240,255',a:[.4,.75]}],{arche:'bloom',origin:[.42,.4],el:'heart',cols:['255,175,205','255,200,225','255,150,190'],n:16,flash:'255,190,215',every:[6000,9000]});},
-    theme_photo_horsespa:function(){return sceneThemed('themes/photo_horsespa.jpg?v=1165',[[0,'#222F41'],[1,'#161315']],[{kind:'bokeh',n:5,motion:'drift',s:[.04,.08],col:'200,235,255',a:[.12,.26]},{kind:'star',n:9,motion:'twinkle',s:[.005,.011],col:'255,235,200',a:[.4,.75]}],{arche:'erupt',origin:[.6,.8],el:'bubble',col:'205,235,255',n:22,flash:'210,235,255',every:[5500,8500]});},
-    theme_photo_beastworld:function(){return sceneThemed('themes/photo_beastworld.jpg?v=1165',[[0,'#1F2442'],[1,'#141D2E']],[{kind:'bokeh',n:5,motion:'drift',s:[.04,.08],col:'160,185,255',a:[.12,.26]},{kind:'star',n:9,motion:'twinkle',s:[.005,.011],col:'210,225,255',a:[.4,.75]},{kind:'rune',n:4,motion:'wander',s:[.016,.028],col:'195,180,255',a:[.35,.6]}],{arche:'summon',origin:[.5,.46],cols:['185,215,255','205,185,255','175,235,255'],n:5,flash:'185,210,255',every:[6500,9500]});},
-    theme_photo_balloonbay:function(){return sceneThemed('themes/photo_balloonbay.jpg?v=1165',[[0,'#596089'],[1,'#B99394']],[{kind:'bokeh',n:5,motion:'drift',s:[.04,.08],col:'255,225,180',a:[.12,.26]},{kind:'star',n:9,motion:'twinkle',s:[.005,.011],col:'255,255,230',a:[.4,.75]}],{arche:'launch',origin:[.48,.56],el:'balloon',cols:['255,140,140','255,200,120','140,200,255','200,150,255','150,220,160'],n:3,flash:'255,225,180',every:[6500,9500]});},
-    theme_photo_starcollect:function(){return sceneThemed('themes/photo_starcollect.jpg?v=1165',[[0,'#262235'],[1,'#513736']],[{kind:'bokeh',n:5,motion:'drift',s:[.04,.08],col:'220,225,255',a:[.12,.26]},{kind:'star',n:9,motion:'twinkle',s:[.005,.011],col:'255,250,220',a:[.4,.75]}],{arche:'converge',origin:[.4,.42],el:'star',col:'255,248,210',n:18,flash:'255,250,215',every:[6000,9000]});},
-    theme_photo_flyingisle:function(){return sceneThemed('themes/photo_flyingisle.jpg?v=1165',[[0,'#121C3D'],[1,'#644E6B']],[{kind:'bokeh',n:5,motion:'drift',s:[.04,.08],col:'200,220,255',a:[.12,.26]},{kind:'star',n:9,motion:'twinkle',s:[.005,.011],col:'210,225,255',a:[.4,.75]}],{arche:'warp',cols:['210,230,255','255,245,210','200,255,235'],n:16,every:[4500,7000]});},
-    theme_photo_storybook:function(){return sceneThemed('themes/photo_storybook.jpg?v=1165',[[0,'#434960'],[1,'#2D263A']],[{kind:'bokeh',n:5,motion:'drift',s:[.04,.08],col:'255,235,200',a:[.12,.26]},{kind:'star',n:9,motion:'twinkle',s:[.005,.011],col:'255,245,210',a:[.4,.75]},{kind:'firefly',n:7,motion:'wander',s:[.004,.008],a:[.5,.9]}],{arche:'flutter',origin:[.45,.62],el:'page',col:'255,248,225',n:9,flash:'255,245,215',every:[6500,9500]});},
-    theme_photo_stardustfarm:function(){return sceneThemed('themes/photo_stardustfarm.jpg?v=1165',[[0,'#9C6F3F'],[1,'#644B47']],[{kind:'bokeh',n:5,motion:'drift',s:[.04,.08],col:'255,225,150',a:[.12,.26]},{kind:'star',n:9,motion:'twinkle',s:[.005,.011],col:'255,240,200',a:[.4,.75]}],{arche:'erupt',origin:[.5,.32],el:'seed',col:'200,255,180',n:22,flash:'205,255,185',every:[5500,8500]});},
-    theme_photo_memoryrepair:function(){return sceneThemed('themes/photo_memoryrepair.jpg?v=1165',[[0,'#080B18'],[1,'#2E2014']],[{kind:'bokeh',n:5,motion:'drift',s:[.04,.08],col:'175,160,255',a:[.12,.26]},{kind:'star',n:9,motion:'twinkle',s:[.005,.011],col:'210,200,255',a:[.4,.75]}],{arche:'converge',origin:[.5,.42],el:'shard',col:'195,205,255',n:14,flash:'205,205,255',every:[6500,9500]});},
-    theme_photo_jamhouse:function(){return sceneThemed('themes/photo_jamhouse.jpg?v=1165',[[0,'#9E8E8A'],[1,'#846351']],[{kind:'bokeh',n:5,motion:'drift',s:[.04,.08],col:'255,200,180',a:[.12,.26]},{kind:'star',n:9,motion:'twinkle',s:[.005,.011],col:'255,225,180',a:[.4,.75]}],{arche:'erupt',origin:[.5,.44],el:'berry',cols:['220,60,90','180,40,120','230,90,60'],n:18,flash:'255,180,120',every:[6000,9000]});},
-    theme_photo_dessertshop:function(){return sceneThemed('themes/photo_dessertshop.jpg?v=1165',[[0,'#292645'],[1,'#5B4E43']],[{kind:'bokeh',n:5,motion:'drift',s:[.04,.08],col:'255,205,210',a:[.12,.26]},{kind:'star',n:9,motion:'twinkle',s:[.005,.011],col:'255,230,200',a:[.4,.75]}],{arche:'burst',origin:[.5,.45],els:['cake','lolli','macaron','donut','candy'],cols:['255,120,170','255,90,140','255,180,90','255,225,110','120,210,160','120,190,255','190,140,250','235,130,90'],n:13,flash:'255,210,150',flashR:.2,every:[4500,7500]});},
-    theme_photo_fairytown:function(){return sceneThemed('themes/photo_fairytown.jpg?v=1165',[[0,'#060C22'],[1,'#674140']],[{kind:'bokeh',n:5,motion:'drift',s:[.04,.08],col:'255,210,230',a:[.12,.26]},{kind:'star',n:9,motion:'twinkle',s:[.005,.011],col:'255,245,210',a:[.4,.75]},{kind:'firefly',n:7,motion:'wander',s:[.004,.008],a:[.5,.9]}],{arche:'bloom',origin:[.42,.27],el:'petal',cols:['255,190,210','255,210,170','230,190,255'],n:20,flash:'255,210,230',every:[5500,8500]});},
-    theme_photo_goodnight:function(){return sceneThemed('themes/photo_goodnight.jpg?v=1165',[[0,'#0E0E29'],[1,'#2A2742']],[{kind:'bokeh',n:5,motion:'drift',s:[.04,.08],col:'200,210,255',a:[.12,.26]},{kind:'star',n:9,motion:'twinkle',s:[.005,.011],col:'220,225,255',a:[.4,.75]},{kind:'zzz',n:3,motion:'rise',s:[.024,.038],v:[.00003,.00005],col:'205,215,255',a:[.4,.7]}],{arche:'stream',origin:[.45,.58],el:'note',col:'212,222,255',n:11,flash:'210,220,255',every:[6000,9000]});},
-    theme_photo_dreamcleanse:function(){return sceneThemed('themes/photo_dreamcleanse.jpg?v=1165',[[0,'#373E4B'],[1,'#62585A']],[{kind:'bokeh',n:5,motion:'drift',s:[.04,.08],col:'190,235,245',a:[.12,.26]},{kind:'star',n:9,motion:'twinkle',s:[.005,.011],col:'210,245,255',a:[.4,.75]}],{arche:'flare',origin:[.42,.66],col:'190,240,250',n:14,flash:'200,242,250',every:[5500,8500]});},
-    theme_photo_carworkshop:function(){return sceneThemed('themes/photo_carworkshop.jpg?v=1165',[[0,'#403A4A'],[1,'#82685F']],[{kind:'bokeh',n:5,motion:'drift',s:[.04,.08],col:'255,210,150',a:[.12,.26]},{kind:'star',n:9,motion:'twinkle',s:[.005,.011],col:'255,225,170',a:[.4,.75]},{kind:'gear',n:4,motion:'wander',s:[.018,.03],col:'172,178,192',a:[.3,.55]}],{arche:'erupt',origin:[.5,.3],el:'spark',col:'255,210,130',n:26,flash:'255,210,130',every:[5000,8000]});},
-    theme_photo_honeyshop:function(){return sceneThemed('themes/photo_honeyshop.jpg?v=1165',[[0,'#764114'],[1,'#6B451F']],[{kind:'bokeh',n:5,motion:'drift',s:[.04,.08],col:'255,215,130',a:[.12,.26]},{kind:'star',n:9,motion:'twinkle',s:[.005,.011],col:'255,225,140',a:[.4,.75]},{kind:'bee',n:4,motion:'wander',s:[.012,.02],a:[.55,.85]}],{arche:'pour',origin:[.8,.5],el:'honey',col:'255,200,70',n:22,flash:'255,215,130',every:[5500,8500]});},
-    theme_photo_sunweave:function(){return sceneThemed('themes/photo_sunweave.jpg?v=1165',[[0,'#807682'],[1,'#5B4F4D']],[{kind:'bokeh',n:5,motion:'drift',s:[.04,.08],col:'255,225,160',a:[.12,.26]},{kind:'star',n:9,motion:'twinkle',s:[.005,.011],col:'255,235,190',a:[.4,.75]}],{arche:'rays',origin:[.5,.13],el:'yarn',cols:['255,180,140','255,205,120','255,160,180'],n:10,flash:'255,225,150',every:[6000,9000]});},
-    theme_photo_magicschool:function(){return sceneThemed('themes/photo_magicschool.jpg?v=1165',[[0,'#05102B'],[1,'#20223A']],[{kind:'bokeh',n:5,motion:'drift',s:[.04,.08],col:'200,190,255',a:[.12,.26]},{kind:'star',n:9,motion:'twinkle',s:[.005,.011],col:'210,210,255',a:[.4,.75]},{kind:'rune',n:4,motion:'wander',s:[.016,.028],col:'195,180,255',a:[.35,.6]}],{arche:'flare',origin:[.45,.1],col:'205,195,255',n:16,flash:'210,200,255',every:[5500,8500]});},
+    theme_photo_cloudhug:function(){return sceneThemed('themes/photo_cloudhug.jpg?v=1166',[[0,'#131321'],[1,'#664D56']],[{kind:'bokeh',n:5,motion:'drift',s:[.04,.08],col:'255,210,235',a:[.12,.26]},{kind:'star',n:9,motion:'twinkle',s:[.005,.011],col:'255,240,255',a:[.4,.75]}],{arche:'bloom',origin:[.42,.4],el:'heart',cols:['255,175,205','255,200,225','255,150,190'],n:16,flash:'255,190,215',every:[6000,9000]});},
+    theme_photo_horsespa:function(){return sceneThemed('themes/photo_horsespa.jpg?v=1166',[[0,'#222F41'],[1,'#161315']],[{kind:'bokeh',n:5,motion:'drift',s:[.04,.08],col:'200,235,255',a:[.12,.26]},{kind:'star',n:9,motion:'twinkle',s:[.005,.011],col:'255,235,200',a:[.4,.75]}],{arche:'erupt',origin:[.6,.8],el:'bubble',col:'205,235,255',n:22,flash:'210,235,255',every:[5500,8500]});},
+    theme_photo_beastworld:function(){return sceneThemed('themes/photo_beastworld.jpg?v=1166',[[0,'#1F2442'],[1,'#141D2E']],[{kind:'bokeh',n:5,motion:'drift',s:[.04,.08],col:'160,185,255',a:[.12,.26]},{kind:'star',n:9,motion:'twinkle',s:[.005,.011],col:'210,225,255',a:[.4,.75]},{kind:'rune',n:4,motion:'wander',s:[.016,.028],col:'195,180,255',a:[.35,.6]}],{arche:'summon',origin:[.5,.46],cols:['185,215,255','205,185,255','175,235,255'],n:5,flash:'185,210,255',every:[6500,9500]});},
+    theme_photo_balloonbay:function(){return sceneThemed('themes/photo_balloonbay.jpg?v=1166',[[0,'#596089'],[1,'#B99394']],[{kind:'bokeh',n:5,motion:'drift',s:[.04,.08],col:'255,225,180',a:[.12,.26]},{kind:'star',n:9,motion:'twinkle',s:[.005,.011],col:'255,255,230',a:[.4,.75]}],{arche:'launch',origin:[.48,.56],el:'balloon',cols:['255,140,140','255,200,120','140,200,255','200,150,255','150,220,160'],n:3,flash:'255,225,180',every:[6500,9500]});},
+    theme_photo_starcollect:function(){return sceneThemed('themes/photo_starcollect.jpg?v=1166',[[0,'#262235'],[1,'#513736']],[{kind:'bokeh',n:5,motion:'drift',s:[.04,.08],col:'220,225,255',a:[.12,.26]},{kind:'star',n:9,motion:'twinkle',s:[.005,.011],col:'255,250,220',a:[.4,.75]}],{arche:'converge',origin:[.4,.42],el:'star',col:'255,248,210',n:18,flash:'255,250,215',every:[6000,9000]});},
+    theme_photo_flyingisle:function(){return sceneThemed('themes/photo_flyingisle.jpg?v=1166',[[0,'#121C3D'],[1,'#644E6B']],[{kind:'bokeh',n:5,motion:'drift',s:[.04,.08],col:'200,220,255',a:[.12,.26]},{kind:'star',n:9,motion:'twinkle',s:[.005,.011],col:'210,225,255',a:[.4,.75]}],{arche:'warp',cols:['210,230,255','255,245,210','200,255,235'],n:16,every:[4500,7000]});},
+    theme_photo_storybook:function(){return sceneThemed('themes/photo_storybook.jpg?v=1166',[[0,'#434960'],[1,'#2D263A']],[{kind:'bokeh',n:5,motion:'drift',s:[.04,.08],col:'255,235,200',a:[.12,.26]},{kind:'star',n:9,motion:'twinkle',s:[.005,.011],col:'255,245,210',a:[.4,.75]},{kind:'firefly',n:7,motion:'wander',s:[.004,.008],a:[.5,.9]}],{arche:'flutter',origin:[.45,.62],el:'page',col:'255,248,225',n:9,flash:'255,245,215',every:[6500,9500]});},
+    theme_photo_stardustfarm:function(){return sceneThemed('themes/photo_stardustfarm.jpg?v=1166',[[0,'#9C6F3F'],[1,'#644B47']],[{kind:'bokeh',n:5,motion:'drift',s:[.04,.08],col:'255,225,150',a:[.12,.26]},{kind:'star',n:9,motion:'twinkle',s:[.005,.011],col:'255,240,200',a:[.4,.75]}],{arche:'erupt',origin:[.5,.32],el:'seed',col:'200,255,180',n:22,flash:'205,255,185',every:[5500,8500]});},
+    theme_photo_memoryrepair:function(){return sceneThemed('themes/photo_memoryrepair.jpg?v=1166',[[0,'#080B18'],[1,'#2E2014']],[{kind:'bokeh',n:5,motion:'drift',s:[.04,.08],col:'175,160,255',a:[.12,.26]},{kind:'star',n:9,motion:'twinkle',s:[.005,.011],col:'210,200,255',a:[.4,.75]}],{arche:'converge',origin:[.5,.42],el:'shard',col:'195,205,255',n:14,flash:'205,205,255',every:[6500,9500]});},
+    theme_photo_jamhouse:function(){return sceneThemed('themes/photo_jamhouse.jpg?v=1166',[[0,'#9E8E8A'],[1,'#846351']],[{kind:'bokeh',n:5,motion:'drift',s:[.04,.08],col:'255,200,180',a:[.12,.26]},{kind:'star',n:9,motion:'twinkle',s:[.005,.011],col:'255,225,180',a:[.4,.75]}],{arche:'erupt',origin:[.5,.44],el:'berry',cols:['220,60,90','180,40,120','230,90,60'],n:18,flash:'255,180,120',every:[6000,9000]});},
+    theme_photo_dessertshop:function(){return sceneThemed('themes/photo_dessertshop.jpg?v=1166',[[0,'#292645'],[1,'#5B4E43']],[{kind:'bokeh',n:5,motion:'drift',s:[.04,.08],col:'255,205,210',a:[.12,.26]},{kind:'star',n:9,motion:'twinkle',s:[.005,.011],col:'255,230,200',a:[.4,.75]}],{arche:'burst',origin:[.5,.45],els:['cake','lolli','macaron','donut','candy'],cols:['255,120,170','255,90,140','255,180,90','255,225,110','120,210,160','120,190,255','190,140,250','235,130,90'],n:13,flash:'255,210,150',flashR:.2,every:[4500,7500]});},
+    theme_photo_fairytown:function(){return sceneThemed('themes/photo_fairytown.jpg?v=1166',[[0,'#060C22'],[1,'#674140']],[{kind:'bokeh',n:5,motion:'drift',s:[.04,.08],col:'255,210,230',a:[.12,.26]},{kind:'star',n:9,motion:'twinkle',s:[.005,.011],col:'255,245,210',a:[.4,.75]},{kind:'firefly',n:7,motion:'wander',s:[.004,.008],a:[.5,.9]}],{arche:'bloom',origin:[.42,.27],el:'petal',cols:['255,190,210','255,210,170','230,190,255'],n:20,flash:'255,210,230',every:[5500,8500]});},
+    theme_photo_goodnight:function(){return sceneThemed('themes/photo_goodnight.jpg?v=1166',[[0,'#0E0E29'],[1,'#2A2742']],[{kind:'bokeh',n:5,motion:'drift',s:[.04,.08],col:'200,210,255',a:[.12,.26]},{kind:'star',n:9,motion:'twinkle',s:[.005,.011],col:'220,225,255',a:[.4,.75]},{kind:'zzz',n:3,motion:'rise',s:[.024,.038],v:[.00003,.00005],col:'205,215,255',a:[.4,.7]}],{arche:'stream',origin:[.45,.58],el:'note',col:'212,222,255',n:11,flash:'210,220,255',every:[6000,9000]});},
+    theme_photo_dreamcleanse:function(){return sceneThemed('themes/photo_dreamcleanse.jpg?v=1166',[[0,'#373E4B'],[1,'#62585A']],[{kind:'bokeh',n:5,motion:'drift',s:[.04,.08],col:'190,235,245',a:[.12,.26]},{kind:'star',n:9,motion:'twinkle',s:[.005,.011],col:'210,245,255',a:[.4,.75]}],{arche:'flare',origin:[.42,.66],col:'190,240,250',n:14,flash:'200,242,250',every:[5500,8500]});},
+    theme_photo_carworkshop:function(){return sceneThemed('themes/photo_carworkshop.jpg?v=1166',[[0,'#403A4A'],[1,'#82685F']],[{kind:'bokeh',n:5,motion:'drift',s:[.04,.08],col:'255,210,150',a:[.12,.26]},{kind:'star',n:9,motion:'twinkle',s:[.005,.011],col:'255,225,170',a:[.4,.75]},{kind:'gear',n:4,motion:'wander',s:[.018,.03],col:'172,178,192',a:[.3,.55]}],{arche:'erupt',origin:[.5,.3],el:'spark',col:'255,210,130',n:26,flash:'255,210,130',every:[5000,8000]});},
+    theme_photo_honeyshop:function(){return sceneThemed('themes/photo_honeyshop.jpg?v=1166',[[0,'#764114'],[1,'#6B451F']],[{kind:'bokeh',n:5,motion:'drift',s:[.04,.08],col:'255,215,130',a:[.12,.26]},{kind:'star',n:9,motion:'twinkle',s:[.005,.011],col:'255,225,140',a:[.4,.75]},{kind:'bee',n:4,motion:'wander',s:[.012,.02],a:[.55,.85]}],{arche:'pour',origin:[.8,.5],el:'honey',col:'255,200,70',n:22,flash:'255,215,130',every:[5500,8500]});},
+    theme_photo_sunweave:function(){return sceneThemed('themes/photo_sunweave.jpg?v=1166',[[0,'#807682'],[1,'#5B4F4D']],[{kind:'bokeh',n:5,motion:'drift',s:[.04,.08],col:'255,225,160',a:[.12,.26]},{kind:'star',n:9,motion:'twinkle',s:[.005,.011],col:'255,235,190',a:[.4,.75]}],{arche:'rays',origin:[.5,.13],el:'yarn',cols:['255,180,140','255,205,120','255,160,180'],n:10,flash:'255,225,150',every:[6000,9000]});},
+    theme_photo_magicschool:function(){return sceneThemed('themes/photo_magicschool.jpg?v=1166',[[0,'#05102B'],[1,'#20223A']],[{kind:'bokeh',n:5,motion:'drift',s:[.04,.08],col:'200,190,255',a:[.12,.26]},{kind:'star',n:9,motion:'twinkle',s:[.005,.011],col:'210,210,255',a:[.4,.75]},{kind:'rune',n:4,motion:'wander',s:[.016,.028],col:'195,180,255',a:[.35,.6]}],{arche:'flare',origin:[.45,.1],col:'205,195,255',n:16,flash:'210,200,255',every:[5500,8500]});},
     theme_clouddream:sceneCloudDream,
     theme_rainbowsweet:sceneRainbowSweet,
-    theme_zombiedance:function(){return sceneThemed('themes/zombie_dance.jpg?v=1165',[[0,'#0a0a24'],[.5,'#181043'],[1,'#0a2026']],[{kind:'bokeh',n:5,motion:'drift',s:[.05,.09],col:'150,255,190',a:[.1,.24]},{kind:'star',n:10,motion:'twinkle',s:[.005,.011],col:'200,230,255',a:[.4,.75]},{kind:'firefly',n:6,motion:'wander',s:[.004,.008],a:[.5,.9]},{kind:'note',n:4,motion:'rise',s:[.016,.024],col:'255,240,170',v:[.00002,.00004],a:[.3,.55]}],{arche:'spiral',origin:[.5,.44],el:'note',cols:['255,235,140','170,255,200','200,170,255','255,170,210','120,235,255'],n:20,flash:'190,255,220',flashR:.26,every:[4800,7600],turns:2.3,maxR:.34});},
+    theme_zombiedance:function(){return sceneThemed('themes/zombie_dance.jpg?v=1166',[[0,'#0a0a24'],[.5,'#181043'],[1,'#0a2026']],[{kind:'bokeh',n:5,motion:'drift',s:[.05,.09],col:'150,255,190',a:[.1,.24]},{kind:'star',n:10,motion:'twinkle',s:[.005,.011],col:'200,230,255',a:[.4,.75]},{kind:'firefly',n:6,motion:'wander',s:[.004,.008],a:[.5,.9]},{kind:'note',n:4,motion:'rise',s:[.016,.024],col:'255,240,170',v:[.00002,.00004],a:[.3,.55]}],{arche:'spiral',origin:[.5,.44],el:'note',cols:['255,235,140','170,255,200','200,170,255','255,170,210','120,235,255'],n:20,flash:'190,255,220',flashR:.26,every:[4800,7600],turns:2.3,maxR:.34});},
     theme_fireworks:sceneFireworks,
     theme_candyland:sceneCandy,
     theme_balloon:sceneBalloon,

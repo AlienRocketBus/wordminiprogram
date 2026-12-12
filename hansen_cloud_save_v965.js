@@ -218,7 +218,7 @@
         return { exists:true, updatedAt: row.updatedAt || pl.ts || 0,
                  appVersion: pl.appVersion || '', iv: String(pl.iv || '') };
       })
-      .catch(function(e){ return { exists:null, reason:String(e && e.message || e) }; });
+      .catch(function(e){ return { exists:null, reason: friendly(e) }; });
   }
 
   /* ---------- 加密信封（零知识） ---------- */
@@ -303,7 +303,7 @@
            这里往下**只剩未登录时的匿名兜底**（先玩后注册的场景）。
 
            🔴v1059：下面这行原本是
-               import('./vendor_cloudbase_esm_v965.js?v=1165')
+               import('./vendor_cloudbase_esm_v965.js?v=1166')
            而 hansen_auth_v1004.js 里是不带查询串的裸路径。
            **浏览器的 ES module 缓存按完整 URL（含 ? 之后）算**——
            多这一个问号，就等于加载了两份互不相干的腾讯云 SDK，
@@ -696,8 +696,8 @@
     }
     writeState({ upLock: { h: h, k: key, at: Date.now() } });
     _busy = true;
-    /* v1146: 把这一次记下来，force 的调用方要能排在它后面 */
-    var run = docIdOf(key).then(function(targetId){
+    /* v1146: 把这一次记下来，force 的调用方要能排在它后面；v1166：包在 Promise.resolve 里，避免同步异常把 _busy 永远锁死 */
+    var run = Promise.resolve().then(function(){ return docIdOf(key); }).then(function(targetId){
       /* 🔴v1164（审查 SE-4）：force 只是「不管冷却、排在前一次后面」，**内容没变照样跳过** ——
          以前 force 一律真写：切一次后台传 9 次、每 8 秒整份重传一次。
          地址变了（换了账号 / 算法）照样重写（v1039 的教训：地址没变才算没变）。
@@ -811,6 +811,12 @@
                    migratedFrom: i > 0 ? i : 0 };
         }).catch(function () { return attempt(i + 1); });
       }).catch(function (e) {
+        /* v1166：会话过期、云端权限/网络类错误立刻抛出，不再继续盲试 6~8 个历史地址把真正原因盖掉 */
+        var em = String((e && e.message) || e || '');
+        if (e && (e.sessionDead || e.expired || e.notReady || e.cloud ||
+            /network|timeout|Failed to fetch|会话|过期|未登录|权限/i.test(em))) {
+          throw e;
+        }
         if (i + 1 < cands.length) return attempt(i + 1);
         throw e;
       });
@@ -855,8 +861,16 @@
       try{ r = HansenBackup.restore(parsed); }
       catch(e1){ r = HansenBackup.restore(got.code); }   // 兼容字符串签名
       /* 恢复完本机 = 云端那一份：记下它的内容指纹、地址和 iv（之后没改过就不用再传；下次登录认得出「云端还是这份」） */
-      writeState({ key: got.key, lastHash: syncHash(got.code), lastUpAt: Date.now(), enabled: true,
-                   lastIv: got.iv || '', lastDocId: got.docId || readState().lastDocId || '' });
+      var _patch = { lastHash: syncHash(got.code), lastUpAt: Date.now(), enabled: true,
+                     lastIv: got.iv || '', lastDocId: got.docId || readState().lastDocId || '' };
+      if (!accountUid()) _patch.key = got.key;
+      writeState(_patch);
+      try {
+        if (accountUid() && normalizeKey(inputKey) === normalizeKey(ensureKey())
+            && window.HansenAuth && typeof HansenAuth.onOwnRestore === 'function') {
+          HansenAuth.onOwnRestore();
+        }
+      } catch (eOwn) {}
       renderCard();
       return { ok:true, result:r };
     }).then(_done, _fail);
@@ -950,7 +964,7 @@
         el.style.cssText = 'margin:0 0 14px;padding:12px 14px;border-radius:14px;border:1px solid #38bdf855;background:linear-gradient(135deg,#0c4a6e33,#07304a33);color:#e2e8f0;font-size:13px;line-height:1.9';
         host.insertBefore(el, host.firstChild);
       }
-      var st = readState(), key = st.key ? prettyKey(st.key) : '';
+      var st = readState(), activeKey = ensureKey(), key = activeKey ? prettyKey(activeKey) : '';
       function statusHtml(){
         var p2 = provider(), s2 = readState();
         if(!p2) return '<span style="color:#fbbf24">待开通</span> · 按《云存档开通指南》4 步完成后自动点亮';
@@ -978,8 +992,8 @@
         + '<div id="hsnCloudMsg" style="margin-top:6px;font-size:12px;color:#94a3b8;min-height:16px"></div>';
       function msg(t, ok){ var m=document.getElementById('hsnCloudMsg'); if(m){ m.textContent=t; m.style.color = ok===false?'#f87171':(ok?'#34d399':'#94a3b8'); } }
       var kEl = document.getElementById('hsnCloudKey');
-      function reveal(){ _revealed = true; ensureKey(); renderCard();
-        try{ navigator.clipboard && navigator.clipboard.writeText(prettyKey(readState().key)); }catch(e){} }
+      function reveal(){ _revealed = true; var k = ensureKey(); renderCard();
+        try{ navigator.clipboard && navigator.clipboard.writeText(prettyKey(k)); }catch(e){} }
       kEl.onclick = reveal;
       kEl.onkeydown = function(ev){ if(ev.key==='Enter'||ev.key===' '){ ev.preventDefault(); reveal(); } };
       document.getElementById('hsnCloudSync').onclick = function(){

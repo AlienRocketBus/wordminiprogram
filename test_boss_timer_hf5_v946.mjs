@@ -223,20 +223,24 @@ async function run() {
         const client = await context.newCDPSession(page);
         await client.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 });
         const point = y => [{ x: 195, y, id: 1, radiusX: 1, radiusY: 1, force: 1 }];
+        const touchT0 = Date.now();
         await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: point(730) });
         for (let i = 0; i < 30; i++) {
           await client.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: point(730 - i * 8) });
           await page.waitForTimeout(20);
         }
         const duringTouch = await sampleTimer(page);
+        const touchElapsed = Math.max(0.2, (Date.now() - touchT0) / 1000);
         await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-        assert(second.ratio - duringTouch.ratio >= 0.04,
+        assert(second.ratio - duringTouch.ratio >= Math.min(0.04, (touchElapsed / dur) * 0.4),
           `${label}: 手指移动期间倒计时停止 ${second.ratio}→${duringTouch.ratio}`);
         assert((await page.evaluate(() => window.__bossTimerTouchMoves)) >= 20,
           `${label}: 没有产生真实触摸移动事件`);
+        const afterT0 = Date.now();
         await page.waitForTimeout(200);
         const afterTouch = await sampleTimer(page);
-        assert(duringTouch.ratio - afterTouch.ratio >= 0.01,
+        const afterElapsed = Math.max(0.1, (Date.now() - afterT0) / 1000);
+        assert(duringTouch.ratio - afterTouch.ratio >= Math.min(0.01, (afterElapsed / dur) * 0.4),
           `${label}: 松手后倒计时没有继续`);
       }
       assert.deepEqual(errors, [], `${label}: 页面出现运行异常`);

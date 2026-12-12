@@ -7,6 +7,8 @@
  * 依赖（均已随岛屿页加载）：HansenSbProfile / HansenSbLadder / HansenAuth / HansenAuthUI
  */
 (function () {
+  'use strict';
+  if (window.HansenSbPK) return;
 
   /* 🔴v1156：**「XX 模块未加载，请刷新页面」这句话对孩子毫无意义。**
      他不知道什么是"模块"，不知道为什么刷新能解决，也不一定知道怎么刷新。
@@ -20,8 +22,6 @@
     } catch (e) {}
     try { alert(what + '还在准备中，等一两秒再点一次'); } catch (e) {}
   }
-  'use strict';
-  if (window.HansenSbPK) return;
 
   var ID = 'hsn_pk_screen';
 
@@ -116,7 +116,7 @@
       + '<div><div class="k_h1">⚔️ 拼写大PK</div><div class="k_sub">和真人比拼写，不是机器人</div></div></div>';
 
     /* 身份条 */
-    h += '<div class="k_me" id="kMe"><span class="k_ava">' + (p.avatar || '🐝') + '</span><div style="min-width:0;flex:1">'
+    h += '<div class="k_me" id="kMe"><span class="k_ava">' + esc(p.avatar || '🐝') + '</span><div style="min-width:0;flex:1">'
       + (p.name ? '<div class="k_nm">' + esc(p.name) + '</div>'
                 : '<div class="k_nm" style="opacity:.7">点这里设置名字</div>')
       /* 🔴v1129：**没有竞赛 ID 时不要显示「No.---」。**
@@ -189,21 +189,29 @@
       } catch (e) {}
     };
     if (q('kPull')) q('kPull').onclick = function () {
-      var btn = this; btn.disabled = true; btn.textContent = '正在恢复…';
+      var btn = this;
+      var resetBtn = function () { btn.disabled = false; btn.textContent = '☁️ 从云端恢复进度'; };
+      btn.disabled = true; btn.textContent = '正在恢复…';
       try {
-        if (!window.HansenCloudRestore) { notReadyOr('云端恢复'); btn.disabled = false; return; }
+        if (!window.HansenCloudRestore) { notReadyOr('云端恢复'); resetBtn(); return; }
         HansenCloudRestore.now().then(function (r) {
           /* 🔴v1059: 复用恢复模块的统一报错（会话过期时会引导重新登录），
              不再直接 alert 一个 [object Object] 的死路。 */
-          if (!r.ok) {
+          if (!r || !r.ok) {
             try {
-              if (typeof HansenCloudRestore.reportFail === 'function') HansenCloudRestore.reportFail(r);
-              else alert('恢复没成功：' + ((window.HBErrText ? HBErrText(r.reason) : r.reason) || '未知原因'));
+              if (r && r.reason === 'cancelled') { /* 用户自己点了取消 */ }
+              else if (typeof HansenCloudRestore.reportFail === 'function') HansenCloudRestore.reportFail(r);
+              else alert('恢复没成功：' + ((window.HBErrText ? HBErrText(r && r.reason) : (r && r.reason)) || '未知原因'));
             } catch (e) {}
-            btn.disabled = false; btn.textContent = '☁️ 从云端恢复进度';
+            resetBtn();
           }
+        }, function (e) {
+          try {
+            if (typeof HansenCloudRestore.reportFail === 'function') HansenCloudRestore.reportFail({ ok: false, reason: String((e && e.message) || e || '恢复异常') });
+          } catch (e2) {}
+          resetBtn();
         });
-      } catch (e) { btn.disabled = false; }
+      } catch (e) { resetBtn(); }
     };
     if (q('kReg')) q('kReg').onclick = function () {
       try { if (window.HansenAuthUI) HansenAuthUI.open(); } catch (e) {}
@@ -358,14 +366,20 @@
   function close() {
     var el = document.getElementById(ID);
     if (el) el.classList.remove('on');
+    var ask = document.getElementById('kNameAsk');
+    if (ask) ask.style.display = 'none';
   }
 
-  /* 登录状态变化时即时刷新 */
+  /* 登录状态、战绩或资料变化时即时刷新 */
   try {
-    document.addEventListener('hsn-auth-changed', function () {
+    var _reRender = function () {
       var el = document.getElementById(ID);
       if (el && el.classList.contains('on')) render();
-    });
+    };
+    document.addEventListener('hsn-auth-changed', _reRender);
+    document.addEventListener('hsn-pk-record-changed', _reRender);
+    document.addEventListener('hsn-profile-reset', _reRender);
+    document.addEventListener('hsn-profile-changed', _reRender);
   } catch (e) {}
 
   window.HansenSbPK = { open: open, close: close, _render: render };

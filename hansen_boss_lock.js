@@ -36,7 +36,7 @@
 
 // hansen_boss_upgrade.js v152 (双保险覆盖原 cFall/lvlIn keyframes, 防止旧动画名残留)
 // v143v: 顶部立即导出版本号到 window, 不依赖 init() (诊断页面用)
-window.__HBU_VERSION__ = 'v1165';
+window.__HBU_VERSION__ = 'v1166';
 window.__HBU_LOADED_AT__ = Date.now();
 
 // Boss 战升级: 难度递增 (答错伤害 + 倒计时) + 最后 Boss 全词覆盖 + 半血惩罚 + 高奖励
@@ -341,10 +341,17 @@ window.__HBU_LOADED_AT__ = Date.now();
     {wrongExtra:99,  timeLimit:8,  askAll:true,  rewardMult:5.0, intro:'⚠️ 终极: 全岛词 + 8 秒 + 答错半血!'},
   ];
   
-  // 当前 boss 等级 (用 window.S.level 算)
+  // 当前 boss 等级 (与 applyChapterMode 一致：优先 Land 关卡序 / 复仇关卡 / 玩家进度)
   function getBossLevel(){
     try {
-      var lvl = Math.max(0, (window.S && window.S.level || 1) - 1);
+      if(/island_land[1-8]\.html/.test(location.pathname||'') && window._s1Idx != null){
+        var lvLand = Math.max(1, Math.min(20, ((window._s1Idx|0)+1)*4));
+        return Math.min(lvLand - 1, bossConfig.length - 1);
+      }
+      var raw = (window._hansenRebattleLv != null && window._hansenRebattleLv >= 1)
+        ? (window._hansenRebattleLv | 0)
+        : ((window.S && window.S.level) || 1);
+      var lvl = Math.max(0, raw - 1);
       return Math.min(lvl, bossConfig.length - 1);
     } catch(e){ return 0; }
   }
@@ -362,6 +369,8 @@ window.__HBU_LOADED_AT__ = Date.now();
   }
   
   var timerInterval = null;
+  var _btsSubmitTimer = null;  // v1166: 220ms 打字自动交卷定时器(退格/切题/停战时取消)
+  var _initTries = 0;
   var timerToken = 0;  // v165: 每次 clearTimer/startTimer 自增, 验证 fire 时 token 匹配, 防上题 timer 在新题面误触发
   var pollInterval = null;
   // 🛡️ HOLE #1/#2 修复 (v235): 给每场 boss 战一个唯一 token, 战斗结束后 token++
@@ -580,9 +589,9 @@ window.__HBU_LOADED_AT__ = Date.now();
       '<div class="boss-answer-primary" style="font-size:18px;font-weight:900;color:#fbbf24;margin-bottom:5px;text-shadow:0 0 12px rgba(251,191,36,0.4)">' + esc(w.cn || '') + '</div>' +
       '<div class="boss-answer-kicker" style="font-size:10px;color:#cbd5e1;margin-bottom:2px">补全英文 (缺 ' + holeLen + ' 个字母):</div>' +
       '<div id="bsfBox" class="boss-answer-box" style="font-size:18px;font-weight:900;letter-spacing:2px;color:#fff;font-family:Consolas,monospace;background:rgba(15,23,42,0.85);padding:5px 12px;border-radius:9px;border:2px solid #6366f1;display:inline-block">' + 
-      prefix + 
+      esc(prefix) + 
       '<span id="bsfHole" class="boss-answer-hole" style="color:#1e293b;background:#fbbf24;padding:0 5px;border-radius:4px;margin:0 2px">' + new Array(holeLen + 1).join('_') + '</span>' + 
-      suffix + '</div>';
+      esc(suffix) + '</div>';
     bs.innerHTML = '';
     // v324: 存下来, 答完后在框里把空缺补成正确字母 (对=白色 / 错=红色)
     window._bsfPrefix = prefix; window._bsfHole = hole; window._bsfSuffix = suffix;
@@ -596,7 +605,7 @@ window.__HBU_LOADED_AT__ = Date.now();
     bo.style.gridTemplateColumns = 'repeat(2, 1fr)';
     bo.style.gap = '5px';
     bo.innerHTML = choices.map(function(c, i){
-      return '<div class="boss-opt boss-answer-choice" onclick="bossAnswer(' + i + ')" style="font-size:15px;font-weight:900;letter-spacing:2px;font-family:Consolas,monospace;color:#fbbf24;text-align:center;padding:7px 6px">' + c + '</div>';
+      return '<div class="boss-opt boss-answer-choice" onclick="bossAnswer(' + i + ')" style="font-size:15px;font-weight:900;letter-spacing:2px;font-family:Consolas,monospace;color:#fbbf24;text-align:center;padding:7px 6px">' + esc(c) + '</div>';
     }).join('');
     bo.dataset.done = '';
     
@@ -745,6 +754,7 @@ window.__HBU_LOADED_AT__ = Date.now();
     if(!bq || !bs || !bo) return;
 
     window._hansenTypingSubmitting = false;
+    if(_btsSubmitTimer){ clearTimeout(_btsSubmitTimer); _btsSubmitTimer = null; }
     _btsTyped = '';
 
     // 紧凑布局: 给 arena 加 class (缩小 boss 图 + 收紧间距, 让 slot+键盘 一屏放下)
@@ -757,11 +767,12 @@ window.__HBU_LOADED_AT__ = Date.now();
     bs.innerHTML = '';
 
     var target = (w.en || '').toLowerCase();
-    var targetLetters = target.replace(/ /g, '').length;
+    var targetLetters = target.replace(/[^a-z]/g, '').length;
 
     var slotsHtml = '';
     target.split('').forEach(function(ch, i){
       if(ch === ' ') slotsHtml += '<div class="bts-slot space" id="btsSlot'+i+'"></div>';
+      else if(!/[a-z]/.test(ch)) slotsHtml += '<div class="bts-slot filled" id="btsSlot'+i+'" style="border-bottom-color:transparent">'+esc(ch)+'</div>';
       else slotsHtml += '<div class="bts-slot" id="btsSlot'+i+'"></div>';
     });
 
@@ -783,6 +794,7 @@ window.__HBU_LOADED_AT__ = Date.now();
         var el = document.getElementById('btsSlot'+i);
         if(!el) continue;
         if(target[i] === ' '){ el.textContent = ' '; continue; }
+        if(!/[a-z]/.test(target[i])){ el.textContent = target[i]; el.classList.add('filled'); continue; }
         if(idx < _btsTyped.length){ el.textContent = _btsTyped[idx]; el.classList.add('filled'); }
         else { el.textContent = ''; el.classList.remove('filled'); }
         idx++;
@@ -794,23 +806,30 @@ window.__HBU_LOADED_AT__ = Date.now();
       _btsTyped += l;
       fillSlots();
       try { if(window.playBeep) window.playBeep(700 + _btsTyped.length * 40, 0.04); } catch(e){}
-      if(_btsTyped.length >= targetLetters){ setTimeout(function(){ submitTyping(); }, 220); }
+      if(_btsTyped.length >= targetLetters){
+        if(_btsSubmitTimer){ clearTimeout(_btsSubmitTimer); }
+        _btsSubmitTimer = setTimeout(function(){ _btsSubmitTimer = null; submitTyping(); }, 220);
+      }
     }
     function btsDel(){
       if(bo.dataset.done) return;
+      if(_btsSubmitTimer){ clearTimeout(_btsSubmitTimer); _btsSubmitTimer = null; }
       if(_btsTyped.length === 0) return;
       _btsTyped = _btsTyped.slice(0, -1);
       fillSlots();
     }
     function btsHint(){
       if(bo.dataset.done) return;
-      var ns = target.replace(/ /g, '');
+      var ns = target.replace(/[^a-z]/g, '');
       if(_btsTyped.length < ns.length){
         _btsTyped += ns[_btsTyped.length];
         fillSlots();
         var h = document.getElementById('btsHint');
         if(h){ h.textContent = '\ud83d\udca1 \u5df2\u586b\u5165\u4e00\u4e2a\u5b57\u6bcd'; setTimeout(function(){ if(h) h.textContent = ''; }, 1200); }
-        if(_btsTyped.length >= targetLetters){ setTimeout(function(){ submitTyping(); }, 220); }
+        if(_btsTyped.length >= targetLetters){
+          if(_btsSubmitTimer){ clearTimeout(_btsSubmitTimer); }
+          _btsSubmitTimer = setTimeout(function(){ _btsSubmitTimer = null; submitTyping(); }, 220);
+        }
       }
     }
 
@@ -844,8 +863,9 @@ window.__HBU_LOADED_AT__ = Date.now();
     if(window._hansenTypingSubmitting) return;
     window._hansenTypingSubmitting = true;
 
+    if(_btsSubmitTimer){ clearTimeout(_btsSubmitTimer); _btsSubmitTimer = null; }
     var userInput = (_btsTyped || '').toLowerCase().trim();
-    var correctEn = (w.en || '').toLowerCase().replace(/ /g, '').trim();
+    var correctEn = (w.en || '').toLowerCase().replace(/[^a-z]/g, '').trim();
     var isRight = userInput === correctEn;
 
     // 让原 bossAnswer 走通: 假装"点了第 0 个", _bossCorrectIdx 决定对错
@@ -1193,7 +1213,7 @@ window.__HBU_LOADED_AT__ = Date.now();
     }
     
     if(typeof window.startBoss === 'undefined' || typeof window.bossAnswer === 'undefined'){
-      setTimeout(init, 100);
+      if(++_initTries < 100) setTimeout(init, 100);
       return;
     }
     
@@ -1817,6 +1837,7 @@ window.__HBU_LOADED_AT__ = Date.now();
           var sessTok2 = bossSessionToken;
           setTimeout(function(){
             if(sessTok2 !== bossSessionToken) return;
+            try { var hl = document.getElementById('hml_lesson'); if(hl) hl.remove(); } catch(e){}
             window.bossDefeat();
           }, 1200);
         }
@@ -1825,6 +1846,8 @@ window.__HBU_LOADED_AT__ = Date.now();
     
     window.stopBoss = function(){
       hideTimer();
+      if(_btsSubmitTimer){ clearTimeout(_btsSubmitTimer); _btsSubmitTimer = null; }
+      if(window._btsKeyHandler){ try { document.removeEventListener('keydown', window._btsKeyHandler); } catch(e){} window._btsKeyHandler = null; }
       // 🛡️ v235: token 自增, 让所有"延迟胜利/失败"的 setTimeout 失效
       bossSessionToken++;
       // 🛡️ v236: 重置 nextBossQ 去重锁 (下场 boss 战要能立即开第一题)
@@ -1834,7 +1857,6 @@ window.__HBU_LOADED_AT__ = Date.now();
       window._bossWord = null;
       window._bossCorrectIdx = null;
       // v167: 清掉 200ms 轮询, 防止切换岛/回主页后还在跑
-      if(pollInterval){ clearInterval(pollInterval); pollInterval = null; }
       if(pollInterval){ clearInterval(pollInterval); pollInterval = null; }
       // 🔴 BUG#62 (v490): 清掉空白看门狗周期(切岛/回主页/战斗结束后不再空跑)
       if(_bossQWdInterval){ clearInterval(_bossQWdInterval); _bossQWdInterval = null; }
@@ -1962,7 +1984,7 @@ window.__HBU_LOADED_AT__ = Date.now();
     // 🔴 BUG #10 关联: 下面这行 HBU_RUNTIME_VERSION 由 build.py 自动同步, 不要手改!
     // 手改会和 __HBU_VERSION__ / cache buster 形成"版本号打架"(check.html 误报)。
     // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-    window.HBU_RUNTIME_VERSION = 'v1165';
+    window.HBU_RUNTIME_VERSION = 'v1166';
     setTimeout(function(){
       try {
         var versions = new Set();

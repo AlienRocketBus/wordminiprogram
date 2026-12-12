@@ -201,40 +201,62 @@
     if (typeof fetch === 'function') {
       var rawFetch = window.fetch;
       window.fetch = function (input) {
+        var callArgs = Array.prototype.slice.call(arguments);
         var u = (typeof input === 'string') ? input : ((input && input.url) || '');
-        var isRefresh = /\/auth\/v1\/token/i.test(String(u));
+        var isTokenUrl = /\/auth\/v1\/token/i.test(String(u));
+        var isRefresh = isTokenUrl;
+        /* 🔴v1166：只把真正刷令牌的 grant_type=refresh_token 当作刷新请求（别拦登录/密码换票） */
+        if (isTokenUrl && callArgs[1] && callArgs[1].body) {
+          try {
+            var pb = JSON.parse(String(callArgs[1].body));
+            if (pb && pb.grant_type && pb.grant_type !== 'refresh_token') isRefresh = false;
+          } catch (e0) {}
+        }
+        var runReal = function () {
+          var p = rawFetch.apply(window, callArgs);
+          if (isRefresh) {
+            p.then(function (r) {
+              releaseLock();
+              try {
+                if (r && r.status >= 400) {
+                  /* 刷新失败 → SDK 马上就会删凭证，抢在它前面备份、随后救回 */
+                  setTimeout(function () { rescue('刷新失败 HTTP ' + r.status); }, 300);
+                  setTimeout(function () { rescue('刷新失败 HTTP ' + r.status); }, 1500);
+                } else if (r && r.status >= 200 && r.status < 300) {
+                  var dead = '';
+                  try { var b0 = callArgs[1] && callArgs[1].body; dead = (b0 && JSON.parse(String(b0)).refresh_token) || ''; } catch (e4) {}
+                  try { r.clone().json().then(function (j) { keepFresh(j, dead); }, function () {}); } catch (e3) {}
+                  [30, 120, 300, 800, 1600, 3000].forEach(function (ms) { setTimeout(backup, ms); });
+                }
+              } catch (e) {}
+              return r;
+            })['catch'](function () { releaseLock(); });
+          }
+          return p;
+        };
         if (isRefresh) {
           if (!acquireLock()) {
-            /* 别的页面正在刷新 —— 等它一下，然后用它刷出来的结果，
-               而不是自己也发一次（那正是 invalid_grant 的来源）。 */
+            /* 别的页面正在刷新 —— 等它一下，优先直接用它刚刷好的新凭证，
+               实在没新凭证再带完整 callArgs（含 method/headers/body）发一次，不再丢掉 init 参数。 */
+            var deadTok = '';
+            try { var b1 = callArgs[1] && callArgs[1].body; deadTok = (b1 && JSON.parse(String(b1)).refresh_token) || ''; } catch (e5) {}
             return new Promise(function (res) { setTimeout(res, 1200); })
-              .then(function () { return rawFetch.apply(window, arguments); }.bind(this, input));
+              .then(function () {
+                try {
+                  var ck = credKey();
+                  var freshStr = ck ? String(ls(rawGet, ck) || '') : '';
+                  if (freshStr.length > 50 && typeof Response === 'function') {
+                    var fo = JSON.parse(freshStr);
+                    if (fo && fo.access_token && (!deadTok || (fo.refresh_token && fo.refresh_token !== deadTok))) {
+                      return new Response(freshStr, { status: 200, headers: { 'content-type': 'application/json' } });
+                    }
+                  }
+                } catch (e6) {}
+                return runReal();
+              });
           }
         }
-        var arguments0 = arguments;
-        var p = rawFetch.apply(this, arguments);
-        if (isRefresh) {
-          p.then(function (r) {
-            releaseLock();
-            try {
-              if (r && r.status >= 400) {
-                /* 刷新失败 → SDK 马上就会删凭证，抢在它前面备份、随后救回 */
-                setTimeout(function () { rescue('刷新失败 HTTP ' + r.status); }, 300);
-                setTimeout(function () { rescue('刷新失败 HTTP ' + r.status); }, 1500);
-              } else if (r && r.status >= 200 && r.status < 300) {
-                /* 🔴v1164（审查 AUTH-5）：刷新成功 = 换到了新的 refresh_token，旧的那张从此作废。
-                   马上备份（以前要等 3 秒一次的巡查）—— 影子里留的要是旧的那张，另一个页面同时刷新失败、
-                   SDK 把凭证删掉时，救回来的就是一张作废的票，两个页面一起被判「登录过期」。 */
-                var dead = '';
-                try { var b0 = arguments0[1] && arguments0[1].body; dead = (b0 && JSON.parse(String(b0)).refresh_token) || ''; } catch (e4) {}
-                try { r.clone().json().then(function (j) { keepFresh(j, dead); }, function () {}); } catch (e3) {}
-                [30, 120, 300, 800, 1600, 3000].forEach(function (ms) { setTimeout(backup, ms); });
-              }
-            } catch (e) {}
-            return r;
-          })['catch'](function () { releaseLock(); });
-        }
-        return p;
+        return runReal();
       };
     }
   } catch (e) {}

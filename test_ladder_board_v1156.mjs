@@ -264,7 +264,8 @@ async function open(seedBoard) {
      '★ **记住是从哪来的** —— ' +
      '排位打完点「再来一局」原来跳到「公开房间列表」，' +
      '而他刚才是从天梯来的，想要的是再排一局，不是自己去列表里挑');
-  ok(/HansenLadderUI\.open\(\)[\s\S]{0,300}ldGo/.test(code),
+  /* 🔴v1166：改为直传 autoStart:true（不再靠 260ms 延时模拟点 #ldGo，避免被防连点吞掉或白拉一次榜） */
+  ok(/HansenLadderUI\.open\(\s*\{\s*autoStart:\s*true\s*\}\s*\)/.test(code),
      '★ 从天梯来的「再来一局」直接开始找下一个对手 —— ' +
      '他点这个按钮就是这个意思');
 }

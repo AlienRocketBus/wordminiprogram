@@ -233,7 +233,9 @@
       // 先清掉旧的流光层 + 场景层
       var oldLayers=document.querySelectorAll('.hsn-dia-aurora-layer,.hsn-dia-stars,.hsn-dia-scene');
       for(var i=0;i<oldLayers.length;i++){ oldLayers[i].parentNode && oldLayers[i].parentNode.removeChild(oldLayers[i]); }
-      if(!themeId){ body.style.backgroundColor=''; body.style.removeProperty('--hsn-dia-bg'); body.classList.remove('hsn-dia-on'); return; }  // 没装备 = 默认背景·摘掉钻石标记+基色变量→恢复免费主题背景渐变+飞行元素
+      if(!themeId){
+        body.style.backgroundColor=''; body.style.removeProperty('--hsn-dia-bg'); body.classList.remove('hsn-dia-on');
+      } else {
       var g = THEME_GRAD[themeId]; if(!g) return;
       // 套用 (themeId 已含 theme_ 前缀, class 直接用 hsn-dia-<themeId>)
       body.className = (body.className + ' hsn-dia-' + themeId).trim();
@@ -244,6 +246,7 @@
       body.style.backgroundColor=g.bg;
       body.style.setProperty('--hsn-dia-bg', g.bg);   // 🔴 v732(Hansen): 把钻石主题基色喂给 CSS·body.hsn-dia-on{background:var(--hsn-dia-bg)!important} 据此中和免费主题背景渐变(否则浅色免费主题渐变从半透明极光层底下透出·背景串台)
       try{ if(window.HansenCinema)window.HansenCinema.apply(themeId); }catch(e1){}   /* 🎬 v540: IMAX/画廊主题由影院引擎接管大场面(非影院 id 内部自动忽略)。🗑️v743: 原 buildScene(流光6主题专属场景)已随流光主题删除 */
+      }
     }catch(e){ try{console.warn('[DiaTheme]',e);}catch(_){} }
     // 🔴 v716(Hansen): 主题在岛(iframe)里切换/试用后, 顶层主页(index.html 世界地图)也要同步生效。
     //   SPA 架构下岛跑在 index.html 的 iframe 里, applyTheme 只应用到了 iframe 自己的 body; 之前主页与岛主题割裂(尤其
@@ -321,7 +324,7 @@
                 '<button class="dia-btn buy" onclick="window.__hsnDiaBuy(\''+it.id+'\')">💎 '+it.price+'</button>'; }
       var imax=(series==='imax');
       h+='<div class="dia-item'+(imax?' dia-item-imax':'')+'">'+
-           '<div class="dia-preview dia-prev-'+it.id+'"'+(it.img?(' style="background-image:url(\''+it.img+'?v=1165\');background-size:cover;background-position:center"'):'')+'>'+(imax?'<span class="dia-imax-badge">IMAX</span>':'')+(it.img?'':('<span class="dia-prev-emoji">'+it.emoji+'</span>'))+'</div>'+
+           '<div class="dia-preview dia-prev-'+it.id+'"'+(it.img?(' style="background-image:url(\''+it.img+'?v=1166\');background-size:cover;background-position:center"'):'')+'>'+(imax?'<span class="dia-imax-badge">IMAX</span>':'')+(it.img?'':('<span class="dia-prev-emoji">'+it.emoji+'</span>'))+'</div>'+
            '<div class="dia-info"><div class="dia-name">'+it.name+(owned?' <span class="owned-tag">已拥有</span>':'')+'</div>'+
            '<div class="dia-desc">'+it.desc+'</div></div>'+
            '<div class="dia-action">'+btn+'</div>'+
@@ -555,7 +558,10 @@
     if(!silent){ applyTheme(_read().equipped); }
   }
   window.__hsnDiaStopTrial = function(){ endTrial(false); shopToast('已结束试用'); };
-  window.__hsnDiaBuyFromTrial = function(id){ endTrial(true); window.__hsnDiaBuy(id); };
+  window.__hsnDiaBuyFromTrial = function(id){
+    window.__hsnDiaBuy(id);
+    if(window.HansenDiamondShop && HansenDiamondShop.isOwned(id)){ endTrial(true); }
+  };
 
   function shopToast(msg){
     var t=document.createElement('div'); t.className='dia-toast'; t.textContent=msg;
@@ -587,13 +593,14 @@
     '.dia-btn.use{background:linear-gradient(90deg,#7c3aed,#6d28d9);color:#fff}'+
     '.dia-btn.equipped{background:#334155;color:#22d3ee;cursor:default}'+
     '.dia-unequip{background:rgba(71,85,105,.5);color:#cbd5e1;border:1px solid #475569;border-radius:10px;padding:8px 20px;font-size:13px;cursor:pointer;font-family:inherit}'+
-    '.dia-soon{font-size:13px;color:#64748b;line-height:1.8;background:rgba(30,41,59,.3);padding:14px;border-radius:12px;text-align:center}+\n    /* 🎬 v540 IMAX 系列卡片 */'+
+    '.dia-soon{font-size:13px;color:#64748b;line-height:1.8;background:rgba(30,41,59,.3);padding:14px;border-radius:12px;text-align:center}'+
+    '/* 🎬 v540 IMAX 系列卡片 */'+
     '.dia-imax-tip{font-size:11.5px;color:#c4b5fd;background:rgba(124,58,237,.12);border:1px solid rgba(167,139,250,.3);border-radius:10px;padding:8px 11px;line-height:1.6;margin:0 0 10px}'+
     '.dia-item-imax{border:1.5px solid rgba(251,191,36,.55)!important;box-shadow:0 0 14px rgba(251,191,36,.18),inset 0 1px 0 rgba(255,255,255,.06)}'+
     '.dia-imax-badge{position:absolute;top:4px;left:4px;font-size:8px;font-weight:900;letter-spacing:1px;color:#1a1206;background:linear-gradient(135deg,#fde68a,#f59e0b);padding:1.5px 5px;border-radius:5px;box-shadow:0 1px 4px rgba(0,0,0,.4)}'+
-    '.dia-prev-theme_clouddream{background:url(themes/cloud_dream.jpg?v=1165) center 28%/cover}'+
-    '.dia-prev-theme_rainbowsweet{background:url(themes/rainbow_sweet.jpg?v=1165) center 22%/cover}'+
-    '.dia-prev-theme_zombiedance{background:url(themes/zombie_dance.jpg?v=1165) center 42%/cover}'+
+    '.dia-prev-theme_clouddream{background:url(themes/cloud_dream.jpg?v=1166) center 28%/cover}'+
+    '.dia-prev-theme_rainbowsweet{background:url(themes/rainbow_sweet.jpg?v=1166) center 22%/cover}'+
+    '.dia-prev-theme_zombiedance{background:url(themes/zombie_dance.jpg?v=1166) center 42%/cover}'+
     '.dia-prev-theme_fireworks{background:linear-gradient(160deg,#5b3fc4,#ff6b9d)}'+
     '.dia-prev-theme_candyland{background:linear-gradient(160deg,#7ec8ff,#ffb3d1)}'+
     '.dia-prev-theme_balloon{background:linear-gradient(160deg,#41b8f5,#ffe680)}'+

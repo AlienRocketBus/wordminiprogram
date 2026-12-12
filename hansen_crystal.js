@@ -569,9 +569,19 @@
     try{
       if(requests.length&&window.HansenGems&&typeof HansenGems.awardStates==='function')rewardMap=HansenGems.awardStates(requests)||{};
     }catch(e){rewardMap={};}
+    var _rawAwards=null;
     items.forEach(function(item){
       if(!item.done)return;
       var status=rewardMap[item.rewardSource];
+      if(status&&status.state==='legacy'){
+        if(_rawAwards===null){
+          try{var _ra=JSON.parse(localStorage.getItem('hansen_gem_awards_v942')||'null');_rawAwards=(_ra&&typeof _ra==='object'&&!Array.isArray(_ra))?_ra:{};}catch(e){_rawAwards={};}
+        }
+        var starRec=_rawAwards[starSource(a.id,item.canonicalIndex,MAX_LV)];
+        if(starRec&&typeof starRec==='object'&&Number(starRec.amount)>0&&!starRec.migrated){
+          status={state:'paid',amount:MAX_LV,at:starRec.at||status.at||null};
+        }
+      }
       item.reward=(status&&typeof status==='object')?status:{state:'blocked',amount:null,at:null};
     });
     return {ok:true,ref:String(requested||''),id:a.id,offset:a.offset,length:a.length,words:a.words,rules:rules(),boosted:boosted,boostMinutes:boostMinutes,items:items};

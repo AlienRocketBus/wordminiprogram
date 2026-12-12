@@ -100,7 +100,10 @@
     var my = clamp(num(opts.myRating, 1000), RATING_MIN, RATING_MAX);
     var opp = clamp(num(opts.oppRating, 1000), RATING_MIN, RATING_MAX);
     var won = !!opts.won;
-    var K = kFactor(opts.gamesPlayed, opts.placed !== false);
+    /* 🔴v1166：战绩模块传的是 games，算法里原来只读 gamesPlayed —— 导致打满 20 局 K 值仍卡死在 40，
+       从没按设计递减到 32 / 24。兼容两个字段名，老调用方和新调用方都能正确递减。 */
+    var gp = (opts.gamesPlayed != null) ? opts.gamesPlayed : opts.games;
+    var K = kFactor(gp, opts.placed !== false);
     var E = expectedScore(my, opp);
 
     var raw = won ? (K * (1 - E)) : (K * (0 - E) * LOSS_DAMPING);

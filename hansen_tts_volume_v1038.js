@@ -37,7 +37,8 @@
     } catch (e) { return DEFAULT; }
   }
   function writePct(p) {
-    var n = clamp(parseInt(p, 10) || 0, 0, 100);
+    var parsed = parseInt(p, 10);
+    var n = isFinite(parsed) ? clamp(parsed, 0, 100) : DEFAULT;
     try { localStorage.setItem(KEY, String(n)); } catch (e) {}
     return n;
   }
@@ -72,7 +73,7 @@
       var U = window.SpeechSynthesisUtterance;
       if (U && !U.__hsnVolPatched) {
         var Wrapped = function (text) {
-          var u = new U(text);
+          var u = arguments.length ? new U(text) : new U();
           try {
             /* 只在调用方没有显式设过音量时接管。
                判据：新建的 utterance 默认 volume 恰为 1；
@@ -94,8 +95,13 @@
         var origPlay = proto.play;
         proto.play = function () {
           try {
-            /* 音量恰为 0 的多为静音预热，尊重原意不动它 */
-            if (this.volume !== 0) this.volume = calib(true);
+            var v = calib(true);
+            /* 音量恰为 0 的多为静音预热，尊重原意不动它；
+               但如果是之前由本模块按 0% 调低到 0 的复用音频元素，音量调回 >0 时必须恢复。 */
+            if (this.volume !== 0 || this.__hsnVolZeroed) {
+              this.volume = v;
+              this.__hsnVolZeroed = (v === 0);
+            }
           } catch (e) {}
           return origPlay.apply(this, arguments);
         };

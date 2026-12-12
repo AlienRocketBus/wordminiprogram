@@ -59,15 +59,16 @@
         '--pk-txt:#e8eefc;--pk-dim:#a9b4c7;--pk-faint:#7c879b;' +
         /* 🔴v1156 语义色 —— 别在代码里写死颜色：
            换主题时写死的那几个会突兀地留在原地。 */
-        '--pk-good:#4ade80;--pk-warn:#fb923c;--pk-bad:#f87171;' +
+        '--pk-good:#4ade80;--pk-warn:#fbbf24;--pk-bad:#f87171;' +
         /* v1156: 升段提示用的强调紫 —— 别写死在代码里 */
-        '--pk-accent:#c4b5fd;--pk-chip:#3730a3;--pk-chip-txt:#e8eefc;' +
-        '--pk-in-bg:#0b1020;--pk-in-line:#334155;--pk-btn2:#1f2937;' +
-        '--pk-ok:#34d399;--pk-bad:#f87171;--pk-warn:#fbbf24;--pk-hint:#93c5fd;' +
+        '--pk-accent:#c4b5fd;--pk-chip:#3730a3;--pk-chip-txt:#e8eefc;--pk-sel-bg:#1e1b4b;' +
+        '--pk-in-bg:#0b1220;--pk-in-line:#334155;--pk-btn2:#1f2937;' +
+        '--pk-ok:#34d399;--pk-hint:#93c5fd;' +
         '--pk-kb-bg:#1e293b;--pk-key-bg:#334155;--pk-key-fg:#f1f5f9;' +
         '--pk-key-act:#475569;--pk-key-alt:#1e293b}' +
       'html.hsn-pal-light:root, html.hsn-pal-light{--pk-bg:#f4f6fb;--pk-card:#ffffff;--pk-line:#e3e7ee;' +
         '--pk-txt:#0f172a;--pk-dim:#4b5563;--pk-faint:#6b7280;' +
+        '--pk-good:#15803d;--pk-accent:#6d28d9;--pk-chip:#e0e7ff;--pk-chip-txt:#3730a3;--pk-sel-bg:#eef2ff;' +
         '--pk-in-bg:#f9fafb;--pk-in-line:#cbd5e1;--pk-btn2:#eef1f6;' +
         '--pk-ok:#047857;--pk-bad:#b91c1c;--pk-warn:#b45309;--pk-hint:#1d4ed8;' +
         '--pk-kb-bg:#d1d5db;--pk-key-bg:#ffffff;--pk-key-fg:#111827;' +
@@ -96,20 +97,20 @@
       + '}'
       + 'html .pr_key{flex:1 1 0;min-width:27px;max-width:38px;height:46px;border:0;border-radius:6px;'
       +   'background:var(--pk-key-bg);color:var(--pk-key-fg)!important;font-size:19px;'
-      +   'font-weight:600;cursor:pointer;box-shadow:0 1px 0 rgba(0,0,0,.25)}'
+      +   'font-weight:600;cursor:pointer;touch-action:manipulation;box-shadow:0 1px 0 rgba(0,0,0,.25)}'
       + 'html .pr_key:active{transform:scale(.94);background:var(--pk-key-act)}'
       + 'html .pr_key.pr_del{flex:0 0 auto;max-width:none;width:56px;'
       +   'background:var(--pk-key-alt);font-size:20px}'
       + '#' + ID + '.on{display:block}'
       + '#' + ID + ' .pr_wrap{max-width:520px;margin:0 auto;padding:14px 14px 40px}'
       + '#' + ID + ' .pr_top{display:flex;align-items:center;gap:10px;margin-bottom:14px}'
-      + '#' + ID + ' .pr_back{background:#1e293b;border:1px solid var(--pk-in-line);color:var(--pk-txt);border-radius:10px;'
+      + '#' + ID + ' .pr_back{background:var(--pk-btn2);border:1px solid var(--pk-in-line);color:var(--pk-txt);border-radius:10px;'
       + 'padding:11px 14px;min-height:44px;font-size:15px;cursor:pointer}'
       + '#' + ID + ' .pr_h{font-size:19px;font-weight:700}'
-      + '#' + ID + ' .pr_btn{width:100%;border:0;border-radius:14px;padding:14px;font-size:16px;font-weight:700;'
+      + '#' + ID + ' .pr_btn, #prQuitAsk .pr_btn{width:100%;border:0;border-radius:14px;padding:14px;font-size:16px;font-weight:700;'
       + 'color:#fff;background:linear-gradient(135deg,#4f46e5,#6366f1);cursor:pointer;margin-bottom:12px}'
-      + '#' + ID + ' .pr_btn2{background:transparent;border:1px solid rgba(255,255,255,.22);color:var(--pk-dim);font-weight:600}/* v1156: 次要动作不该比主要动作更亮 —— 原来是亮蓝渐变，比「再来一局」还抢眼，用户一眼先看到的是「离开」而不是「再玩一局」 */'
-      + '#' + ID + ' .pr_room{display:flex;align-items:center;gap:10px;background:#1e293b;border:1px solid var(--pk-in-line);'
+      + '#' + ID + ' .pr_btn2, #prQuitAsk .pr_btn2{background:transparent;border:1px solid var(--pk-in-line);color:var(--pk-dim);font-weight:600}/* v1156/v1166: 次要动作跟随主题边框色，且 #prQuitAsk 挂在 body 下同样生效 */'
+      + '#' + ID + ' .pr_room{display:flex;align-items:center;gap:10px;background:var(--pk-card);border:1px solid var(--pk-in-line);'
       + 'border-radius:12px;padding:12px;margin-bottom:10px}'
       + '#' + ID + ' .pr_room .n{flex:1;min-width:0}'
       + '#' + ID + ' .pr_room .n b{display:block;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'
@@ -127,7 +128,7 @@
       + '#' + ID + ' .pr_word{font-size:34px;font-weight:800;text-align:center;letter-spacing:2px;margin:22px 0 18px}'
       + '#' + ID + ' .pr_cn{text-align:center;color:var(--pk-dim);margin-bottom:18px}'
       + '#' + ID + ' .pr_in{width:100%;box-sizing:border-box;padding:14px;font-size:19px;border-radius:12px;'
-      + 'border:2px solid var(--pk-in-line);background:#0b1220;color:var(--pk-txt);text-align:center;letter-spacing:2px}'
+      + 'border:2px solid var(--pk-in-line);background:var(--pk-in-bg);color:var(--pk-txt);text-align:center;letter-spacing:2px}'
       + '#' + ID + ' .pr_pg{text-align:center;color:var(--pk-dim);font-size:13px;margin-top:12px}'
       + '#' + ID + ' .pr_res{text-align:center;font-size:26px;font-weight:800;margin:26px 0 10px}';
     document.head.appendChild(s);
@@ -153,6 +154,7 @@
 
   function close() {
     stopKb();
+    try { if (window.speechSynthesis && speechSynthesis.cancel) speechSynthesis.cancel(); } catch (e) {}
     stopPoll();
     _lobbySeq++;
     /* 🔴审查 R2-UI-1 / T1：正在开房时离开（返回键、关掉、回首页）—— 开房那一下回来时不许再画「等对手进来」，
@@ -173,7 +175,9 @@
     /* v1164：正在等房主确认的那次进房也要撤掉（数据层会收回座位） */
     cancelJoin();
     try { if (S()) S().stopHeartbeat(); } catch (e) {}
-    if (_state && _state.roomId) { try { S().leaveRoom(_state.roomId); } catch (e) {} }
+    if (_state && _state.roomId) { try { S().leaveRoom(_state.roomId); } catch (e) {} delete _switchTried[_state.roomId]; }
+    /* 🔴v1166：天梯换房期间 _state 已置空，若此时被外部关掉（好友页 / 返回键 / 划掉），也要把先前自己开的那间收掉 */
+    if (_switchingMyRid) { var _sw = _switchingMyRid; _switchingMyRid = ''; delete _switchTried[_sw]; try { S().leaveRoom(_sw); } catch (e) {} }
     _state = null;
     /* v1164：天梯带进来的那些「这一次」的设定，关掉就清，别带到下一次 */
     _fromLadder = false; _ladderCfg = null; _pickedMode = 'C'; _wantPrivate = false;
@@ -203,7 +207,7 @@
   function stopTicker() { if (_ticker) { clearInterval(_ticker); _ticker = null; } }
 
   /* 进房要等房主确认（最多 15 秒）—— 这段时间里随时能取消 */
-  var _joinSeq = 0, _joiningRid = '';
+  var _joinSeq = 0, _joiningRid = '', _switchingMyRid = '', _switchTried = {};
   function cancelJoin() {
     _joinSeq++;
     var rid = _joiningRid;
@@ -697,7 +701,7 @@
         + '<ul style="margin:0;padding-left:18px;font-size:12.5px;line-height:1.75;color:var(--pk-txt)">'
         + (m.rules || []).map(function (r) {
             return '<li>' + esc(r).replace(/\*\*(.+?)\*\*/g,
-                     '<b style="color:#fff">$1</b>') + '</li>';
+                     '<b style="color:var(--pk-txt)">$1</b>') + '</li>';
           }).join('')
         + '</ul></div>';
     }).join('');
@@ -709,7 +713,7 @@
       var on = (_askMode === k);
       return '<div class="pr_ask" data-ask="' + k + '" style="flex:1;text-align:center;'
         + 'border:1px solid ' + (on ? '#6366f1' : 'var(--pk-in-line)') + ';border-radius:12px;'
-        + 'padding:10px 6px;cursor:pointer;background:' + (on ? '#1e1b4b' : 'var(--pk-card)') + '">'
+        + 'padding:10px 6px;cursor:pointer;background:' + (on ? 'var(--pk-sel-bg)' : 'var(--pk-card)') + '">'
         + '<div style="font-size:22px">' + a.emoji + '</div>'
         + '<div style="font-size:14px;font-weight:700;color:var(--pk-txt)">' + esc(a.name) + '</div>'
         + '<div style="font-size:11.5px;color:var(--pk-dim);margin-top:2px">' + esc(a.tip) + '</div></div>';
@@ -720,7 +724,7 @@
       + '<div style="font-size:13px;color:var(--pk-dim);margin:6px 0 4px">怎么出题</div>'
       + '<div style="display:flex;gap:10px;margin-bottom:6px">' + askCards + '</div>'
       + cards
-      + '<button class="pr_btn pr_ghost" id="prBack">← 返回</button>');
+      + '<button class="pr_btn pr_btn2" id="prBack">← 返回</button>');
 
     var host = document.getElementById('hsn_pkroom_screen');
     if (host) {
@@ -983,6 +987,7 @@
     if (_cancelWait) { try { _cancelWait(); } catch (e) {} _cancelWait = null; }
     var wopts = lad ? { ladder: {
       rating: Number(cfg.rating) || 0,
+      tried: _switchTried[roomId] || null,
       /* 匹配范围按「这一次排位一共等了多久」放宽，接得上前面 20 秒 */
       band: function () { return (typeof cfg.band === 'function') ? cfg.band() : 400; }
     } } : undefined;
@@ -1034,6 +1039,7 @@
   function endWait(st, leave) {
     clearWait(st);
     try { S().stopHeartbeat(); } catch (e) {}
+    if (st && st.roomId) delete _switchTried[st.roomId];
     if (leave && st && st.roomId) { try { S().leaveRoom(st.roomId); } catch (e) {} }
     if (_state === st) _state = null;
   }
@@ -1043,18 +1049,23 @@
        自己这间已经收了（抢到座位、但房主没确认）→ 回天梯接着找 */
   function switchRoom(myRid, myCode, cfg, target) {
     var mine = _state;
+    _switchingMyRid = myRid;
     paint('<div class="pr_top"><div class="pr_h">⚡ 排位</div></div>'
       + '<div class="pr_empty" style="padding:30px 12px">找到一间先开好的房，正在进去…</div>');
     var join = {};
     for (var k in cfg) if (Object.prototype.hasOwnProperty.call(cfg, k)) join[k] = cfg[k];
-    join.onOk = null;
+    join.onOk = function () { _switchingMyRid = ''; delete _switchTried[myRid]; };
     join.onFail = function (r) {
+      _switchingMyRid = '';
       var stillMine = false;
       try { stillMine = (S()._currentRoomId() === myRid && S()._currentRole() === 'host'); } catch (e) {}
       /* 🔴v1165 合并 v1164（复查）：换房「进房中」时孩子点了「← 返回 / 取消」（手机返回键也是点它）—— 自己先前开的那间
          也要收掉。以前只退了对方房里的座位就回天梯：自己那间留在列表上（这一页已经不等人了），别的孩子会被配进来干等。
          （_state 在换房时已经清空，ladderBack 里的 close() 看不到这间房，所以在这里退。）test_pk_back_cloud_v1165 ② 守。 */
-      if (r && r.cancelled) { if (stillMine) { try { S().leaveRoom(myRid); } catch (e) {} } ladderBack('home', ''); return; }
+      if (r && r.cancelled) { delete _switchTried[myRid]; if (stillMine) { try { S().leaveRoom(myRid); } catch (e) {} } ladderBack('home', ''); return; }
+      /* 🔴v1166：记住这间进不去的目标房，回自己房接着等时 rescan 不再反复跳去同一间死房 */
+      _switchTried[myRid] = _switchTried[myRid] || {};
+      _switchTried[myRid][target] = Date.now();
       if (stillMine && mine) {
         _state = mine;
         _fromLadder = true;
@@ -1062,6 +1073,7 @@
         waiting(myRid, myCode, cfg);
         return;
       }
+      delete _switchTried[myRid];
       ladderBack('rematch', '那间房没进去，接着帮你找…', r);
     };
     _state = null;
@@ -1217,6 +1229,7 @@
   var _rt = null;
   var _kbKeyHandler = null;          /* 本回合的运行时状态 */
   var _pollTimer = null;
+  var _autoSpkTimer = null;
   var _lastStats = null;   /* v1156: 结算屏要用的本局统计 —— _state 那时已被清空 */
   var _netMiss = 0;   /* v1154: 连续拿不到房间状态的次数 */
   var _waitResult = 0; /* v1154: 等对手交卷的轮询次数，防止无限等待 */
@@ -1224,10 +1237,12 @@
 
   function stopKb() {
     if (_kbKeyHandler) { try { document.removeEventListener('keydown', _kbKeyHandler); } catch (e) {} _kbKeyHandler = null; }
+    if (_autoSpkTimer) { clearTimeout(_autoSpkTimer); _autoSpkTimer = null; }
   }
 
   function stopPoll() {
     if (_pollTimer) { clearInterval(_pollTimer); _pollTimer = null; }
+    if (_autoSpkTimer) { clearTimeout(_autoSpkTimer); _autoSpkTimer = null; }
     if (_rt && _rt.offVis) { try { _rt.offVis(); } catch (e) {} _rt.offVis = null; }
   }
 
@@ -1268,7 +1283,7 @@
             if (oppReady) st._oppSeen = true;
             if (oppReady || Date.now() - t0 >= CAP) { go(); return; }
             setTimeout(poll, 400);
-          }, function () { if (Date.now() - t0 >= CAP) go(); else setTimeout(poll, 400); });
+          }, function () { if (started || !stillLive(st)) return; if (Date.now() - t0 >= CAP) go(); else setTimeout(poll, 400); });
         };
         setTimeout(function () { if (stillLive(st)) go(); }, CAP + 500);   /* 兜底：轮询卡住也照样开打 */
         poll();
@@ -1312,7 +1327,7 @@
     });
     /* 电脑上仍可用实体键盘 —— 手机没有实体键盘，这条不影响它 */
     _kbKeyHandler = function (ev) {
-      if (!_rt || _rt.idx !== idx || _rt.answered) return;
+      if (q('prQuitAsk') || !_rt || _rt.idx !== idx || _rt.answered) return;
       if (ev.key === 'Backspace') { ev.preventDefault(); input.value = String(input.value||'').slice(0,-1); return; }
       if (!/^[a-zA-Z]$/.test(ev.key)) return;
       ev.preventDefault();
@@ -1452,9 +1467,10 @@
     bindKeyboard(en, idx);
     if (q('prQuit')) q('prQuit').onclick = function () { askQuit(); };
 
-    /* 听发音模式：一进来就读一遍，点喇叭可重听 */
+    /* 听发音模式：一进来就读一遍，点喇叭可重听（v1166：记录句柄并在切题/退赛时清掉） */
+    if (_autoSpkTimer) { clearTimeout(_autoSpkTimer); _autoSpkTimer = null; }
     if (askIsTts) {
-      setTimeout(function () { speak(en); }, 220);
+      _autoSpkTimer = setTimeout(function () { speak(en); }, 220);
       var spk = q('prSpk');
       if (spk) spk.onclick = function () { speak(en); };
     }
@@ -1649,7 +1665,15 @@
         return;
       }
       if (g.gone) {
+        if (st._claimingAbandon) return;
+        st._claimingAbandon = true;
+        if (_rt) _rt.answered = true;
+        stopKb();
         stopPoll();
+        try {
+          var _inA = q('prIn'); if (_inA) _inA.disabled = true;
+          var _kbA = q('prKb'); if (_kbA) _kbA.style.opacity = '.45';
+        } catch (e) {}
         /* 🔴联机压力测试 R3：判离场那一条还没写上 —— 先别说「本局你胜」（写不上的话两边都会是「你赢了」） */
         if (!g.roomGone && el) { el.textContent = '📶 对手好像掉线了，正在确认这一局的结果…'; el.style.color = 'var(--pk-dim)'; }
         if (g.roomGone) {
@@ -1737,7 +1761,7 @@
       if (r && !r.ok && (r.gone || r.kind === 'gone')) { checkOpponentAlive(idx, true); return; }
       if (!r || !r.ok) {
         _netMiss = (_netMiss || 0) + 1;
-        if (_netMiss === 5) {
+        if (_netMiss === 5 || (_netMiss > 5 && !document.getElementById('prNetWarn'))) {
           try {
             var bar = document.getElementById('prNetWarn');
             if (!bar) {
@@ -1845,7 +1869,7 @@
                 _ob.style.display = 'inline-block';
                 _ob.style.transition = 'transform .16s ease, color .16s ease';
                 _ob.style.transform = 'scale(1.35)';
-                _ob.style.color = 'var(--pk-warn)';
+                _ob.style.color = 'var(--pk-warn,#fb923c)';
                 setTimeout(function () {
       if (!stillLive(st)) return;
                   try { _ob.style.transform = 'scale(1)'; _ob.style.color = ''; } catch (e) {}
@@ -1926,6 +1950,10 @@
     if (!sc) return;
     st.myScore += sc;
     st.st = st.st || { words: 0, correct: 0, totalMs: 0, firstWins: 0, fastestMs: 0 };
+    if (st._pendUnCounted && st._pendUnCounted[i]) {
+      delete st._pendUnCounted[i];
+      st.st.correct++;
+    }
     if (first) st.st.firstWins++;     /* 拼对的那一次在提交时已经记过了 */
     var my = q('prMy'); if (my) my.textContent = st.myScore;
   }
@@ -1986,12 +2014,8 @@
   }
 
   function stillLive(st) {
-    if (!st || !_state) return false;
-    if (st !== _state) {
-      /* 不是同一个对象了：只有房间号也一致才认（换过局就不认） */
-      if (!st.roomId || st.roomId !== _state.roomId) return false;
-    }
-    return true;
+    /* 🔴v1166：必须严格指向同一局对象，避免退出又重进同一房间的新座位时旧回调串台 */
+    return !!(st && _state && st === _state);
   }
 
   function submitRound(idx, correct, forced) {
@@ -2068,7 +2092,7 @@
       var h = q('prHint');
       if (h) {
         h.style.color = gain ? (first ? 'var(--pk-warn)' : 'var(--pk-ok)') : 'var(--pk-dim)';
-        var word = ((_state.words || [])[idx] || {});
+        var word = ((st.words || [])[idx] || {});
         /* 🔴v1102：本回合结束一定把答案亮出来 ——
            听发音模式下如果不显示，孩子拼错了都不知道正确答案是什么，
            那就失去了学习意义（这个 App 首先是用来学英语的）。 */
@@ -2122,14 +2146,21 @@
       if (!r || !r.ok) {
         /* 🔴联机压力测试 R5：没确认上不等于没写上（会话一时没好、回包丢了）—— 记成待定，轮询 / 交卷前再核对、再补写一次 */
         var fk = kindOf(r);
-        if (fk === 'network' || fk === 'slow' || fk === 'session') { st.pendingR = st.pendingR || {}; st.pendingR[idx] = Date.now(); }
+        if (fk === 'network' || fk === 'slow' || fk === 'session') {
+          st.pendingR = st.pendingR || {}; st.pendingR[idx] = Date.now();
+          st._pendUnCounted = st._pendUnCounted || {}; st._pendUnCounted[idx] = 1;
+        }
         after(0, false, (r && r.kind !== 'network' && r.kind !== 'slow') ? 'failed-other' : 'failed'); return;
       }
       var sc = Number(r.score) || 0;
       /* 回合号被人占满的那一词（审查 F-R2-7）：不分先后，拼对就算分；抢答赛要等对手也答完这一词再一起翻篇 */
       if (r.squatted) { after(sc, false, 'squat'); return; }
       after(sc, !!r.first, r.first ? 'won' : (sc ? 'second-scored' : 'second'));
-    })['catch'](function () { clearTimeout(slowT); after(0, false, 'failed'); });
+    })['catch'](function () {
+      clearTimeout(slowT);
+      if (!stillLive(st)) return;
+      after(0, false, 'failed');
+    });
   }
 
   /* 🔴v1164 B/C「两人都答完才翻篇」：我答完了、对手还在拼这一词 → 等他。
@@ -2229,8 +2260,9 @@
     var tFin = Date.now();
     var settle = function () { return resolvePending(st, 8000).then(function () {
       if (!stillLive(st)) return 'gone';
-      /* 断网时等网通；网通了也要等补写的结果回来（不然交上去的分里还是没有它）—— 都以 60 秒为限 */
-      if (Object.keys(st.pendingR || {}).length && (st._settleOffline || st._retrying > 0) && Date.now() - tFin < 60000) {
+      /* 断网时等网通；网通了也要等补写的结果回来（或等最终一致同步，最多 20 秒 / 断网 60 秒） */
+      var elapsed = Date.now() - tFin;
+      if (Object.keys(st.pendingR || {}).length && (((st._settleOffline || st._retrying > 0) && elapsed < 60000) || elapsed < 20000)) {
         return new Promise(function (z) { setTimeout(z, 2000); }).then(settle);
       }
     }); };
@@ -2304,11 +2336,23 @@
       var capped = Date.now() - (st._resWaitT0 || Date.now()) >= 300000;
       claimAbandonSure(st, function (w) {
         var res = (w.result === 'void' || w.result === 'lose') ? w.result : 'win';
-        showResult({ ok: true, result: res, byAbandon: true, mine: score, theirs: 0 });
+        showResult({ ok: true, result: res, byAbandon: true, mine: score, theirs: (res === 'win') ? 0 : (Number(st.oppScore) || 0) });
       }, capped ? null : function () { setTimeout(function () { pollResult(st, score); }, 2000); });
     };
     S().opponentGone(st.roomId).then(function (g) {
       if (!stillLive(st)) return;
+      /* 🔴v1166：等交卷时也要认出 kicked / ended / roomGone，不能把它们当成「对手还活着」干等 5 分钟 */
+      if (g && g.ok && g.kicked) { neverCame(st); return; }
+      if (g && g.ok && g.ended) {
+        var isV = !!(g.void || g.abandonWin === 'both');
+        showResult({ ok: true, result: isV ? 'void' : 'lose', byAbandon: true, mine: score, theirs: Number(st.oppScore) || 0 });
+        return;
+      }
+      if (g && g.ok && g.roomGone) {
+        if (!st._oppSeen && !g.oppSeen) { neverCame(st); return; }
+        showResult({ ok: true, result: 'void', byAbandon: true, roomGone: true, mine: score, theirs: Number(st.oppScore) || 0 });
+        return;
+      }
       var alive = g && g.ok && !g.gone && (g.idleSecs || 0) < 30;
       /* B/C 模式两人各拼各的，慢的那位最多可能晚 10 词 × 15 秒 —— 心跳还在跳就等够它（5 分钟封顶）。
          🔴联机压力测试 D2：按交卷以后过了多久封顶（以前数的是轮询次数：网慢时一次要 6 秒多，150 次 = 16 分钟） */
@@ -2503,12 +2547,18 @@
   function bgSettle(st) {
     if (!st || !st.roomId || st.roomId === 'test' || st._bg) return;
     st._bg = true;
+    /* 🔴v1166：记住开局时的登录账号，6 分钟内若换了另一个账号，绝不把旧号战绩记到新号名下 */
+    var curUid = function () {
+      try { var A = window.HansenAuth; return String((A && A.state && A.state().uid) || ''); } catch (e) { return ''; }
+    };
+    var startUid = curUid();
     /* 每次都按这一刻的分交（最后一词「结果待定」后来补上了的话，交的就是补上以后的分） */
     var scoreNow = function () { return Number(st.finalScore != null ? st.finalScore : st.myScore) || 0; };
     var score = scoreNow();
     var t0 = Date.now(), n = 0, fin = false;
+    var sameAcct = function () { return !startUid || curUid() === startUid; };
     var done = function (r) {
-      if (fin || !r) return;
+      if (fin || !r || !sameAcct()) return;
       fin = true;
       var rr = r.byAbandon ? { result: r.result, mine: score, theirs: (r.result === 'win') ? 0 : (Number(st.oppScore) || 0) } : r;
       if (rr.result === 'void') return;
@@ -2520,14 +2570,26 @@
     };
     var next = function (ms) { if (!fin) setTimeout(step, ms); };
     var step = function () {
-      if (fin || Date.now() - t0 > 6 * 60000) return;
+      if (fin || Date.now() - t0 > 6 * 60000 || !sameAcct()) { fin = true; return; }
       n++;
       score = scoreNow();
       S().reportResult(st.roomId, score).then(function (r) {
-        if (r && r.ok && !r.waiting) { done(r); return; }
+        if (!sameAcct()) { fin = true; return; }
+        if (r && r.ok && !r.waiting) {
+          /* 🔴v1166（R10）：交卷先离开后，对手如果一次都没进过对战屏就走了，不算白赢一局 */
+          if (r.byAbandon && r.oppLeft && !st._oppSeen) { fin = true; return; }
+          done(r); return;
+        }
         if (!(r && r.ok && r.waiting) || n % 8 !== 0) { next(4000); return; }
         S().opponentGone(st.roomId).then(function (g) {
+          if (!sameAcct()) { fin = true; return; }
+          if (g && g.ok && (g.kicked || g.roomGone)) { fin = true; return; }
+          if (g && g.ok && g.ended) {
+            if (g.void || g.abandonWin === 'both') { fin = true; return; }
+            done({ result: 'lose', byAbandon: true }); return;
+          }
           if (!(g && g.ok && g.gone && !g.oppFinished)) { next(4000); return; }
+          if (!st._oppSeen && !g.oppSeen) { fin = true; return; }
           /* 🔴联机压力测试 R3：写上了才算赢；写不上接着等（以前直接记一场「赢」） */
           S().claimAbandonWin(st.roomId, { allowBack: true }).then(function (w) {
             /* 写不上，或者对手又回来了（正要交卷）：接着等（整个后台结算 6 分钟封顶） */
@@ -2538,7 +2600,13 @@
         }, function () { next(4000); });
       }, function () { next(6000); });
     };
-    step();
+    /* 🔴v1166：若用户点「先离开」时还有待定回合未补算完，先补算最多 8 秒再把最终总分交上去 */
+    var pendLeft = Object.keys(st.pendingR || {}).length;
+    if (pendLeft > 0) {
+      resolvePending(st, 8000).then(function () { st.finalScore = st.myScore; step(); }, function () { st.finalScore = st.myScore; step(); });
+    } else {
+      step();
+    }
   }
 
   function showResult(r) {
@@ -2637,14 +2705,8 @@
           try {
             close();
             if (window.HansenLadderUI && HansenLadderUI.open) {
-              HansenLadderUI.open();
-              /* 直接开始找下一个对手 —— 他点「再来一局」就是这个意思 */
-              setTimeout(function () {
-                try {
-                  var go = document.getElementById('ldGo');
-                  if (go) go.click();
-                } catch (e) {}
-              }, 260);
+              /* 🔴v1166：直接走 autoStart，不靠 260ms 延时点 #ldGo（避免被 600ms 防连点吞掉或白查一次排行榜） */
+              HansenLadderUI.open({ autoStart: true });
             }
             return;
           } catch (e) {}
@@ -2745,6 +2807,7 @@
       try {
         var rid = _state && _state.roomId;
         if (rid && rid !== 'test' && S() && S().leaveRoom) S().leaveRoom(rid);
+        if (_switchingMyRid && S() && S().leaveRoom) { var sw = _switchingMyRid; _switchingMyRid = ''; S().leaveRoom(sw); }
       } catch (e) {}
     };
     try {
@@ -2754,6 +2817,18 @@
       var hidSeq = 0, hidAt = 0;
       document.addEventListener('visibilitychange', function () {
         var hid = document.visibilityState === 'hidden';
+        /* 🔴v1166：iOS 微信切后台会立刻冻结定时器，回来时先核对已离开时长，超限直接收房不再把旧空房复活 */
+        if (!hid && hidAt && _state && !_state.startAt && _state.roomId !== 'test') {
+          var maxAway = _state.isPrivate ? 180000 : 30000;
+          if (Date.now() - hidAt >= maxAway) {
+            hidAt = 0; hidSeq++;
+            var lad2 = !!_state.ladder;
+            endWait(_state, true);
+            if (lad2) { ladderBack('home', '你切出去太久，房间先关掉了。回来点「开始排位」再找对手。'); return; }
+            lobby({ reason: '你切出去太久，房间先关掉了。想玩就再开一间吧。' });
+            return;
+          }
+        }
         /* 🔴审查 R2-UI-3：等人的时候切到别的 App → **马上**停止收人（公开房 / 排位房先下架，私密房不点头）；
            以前要等 30 秒才收房，这期间照样把人确认进来、在后台开打，进来的孩子对着空气打完一局。回来接着等。 */
         try {
@@ -2764,7 +2839,7 @@
         } catch (e) {}
         /* 🔴联机压力测试 D5：打到一半切回来 —— 马上看一眼对手（判了离场的话当场说，别让孩子接着打完才知道） */
         try { if (!hid && _state && _state.startAt && !_state.finished && _rt) checkOpponentAlive(_rt.idx, true); } catch (e) {}
-        if (!hid) { hidSeq++; return; }
+        if (!hid) { hidAt = 0; hidSeq++; return; }
         var my = ++hidSeq;
         hidAt = Date.now();
         var later = function () {

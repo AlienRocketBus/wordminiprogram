@@ -608,7 +608,7 @@ function globalMastered(){
         if(_raw===null){ try{localStorage.setItem(_seenK,String(st));}catch(e){} }
         else { var _seen=+_raw||0;
           if(_seen>st){ /* 🔴v665 清旧残留:存的已见阶高于当前真实阶→静默重置·绝不弹历史进化 */ try{localStorage.setItem(_seenK,String(st));}catch(e){} }
-          else if(st>_seen){ /* 新进化 */ try{localStorage.setItem(_seenK,String(st));}catch(e){} try{if(st===1)unlockAch('petHatch');if(st===N()-1)unlockAch('petFinal');}catch(e){}
+          else if(st>_seen){ /* 新进化 */ try{localStorage.setItem(_seenK,String(st));}catch(e){} try{if(st>=1)unlockAch('petHatch');if(st>=N()-1)unlockAch('petFinal');}catch(e){}
             /* 🔴v786 新进化时:解锁态→主页展示跟随推进到最新阶(setHomeIdx=st)·锁定态→不动(钉死homeIdx不跟随)。这就是"升级后外面图标自动变最新·但锁了就怎么都不变"的实现 */ try{if(!getHomeLock())setHomeIdx(st);}catch(e){}
             try{showEvolve(st);}catch(e){} } }
         /* 🔴v665 始终同步 S.pet.stage=当前真实阶(清旧岛内残留错误最高阶) */

@@ -46,6 +46,7 @@
      既看不懂、也没有任何下一步，只能干瞪眼。
      现在：会话过期 → 直接问要不要重新登录，答应就把登录面板打开。 */
   function reportFail(r) {
+    if (r && r.reason === 'cancelled') return;
     var expired = !!(r && (r.expired || r.sessionDead))
       || /过期|unauthenticated|credentials|not-signed-in/i.test(String((r && r.reason) || ''));
     if (expired) {
@@ -57,7 +58,7 @@
       } catch (e) {}
       if (go) {
         try {
-          if (window.HansenAuthUI && typeof HansenAuthUI.open === 'function') { HansenAuthUI.open(); return; }
+          if (window.HansenAuthUI && typeof HansenAuthUI.open === 'function') { HansenAuthUI.open({ relogin: true }); return; }
         } catch (e) {}
         try { alert('请到「拼写大PK」页面顶部点账号区，重新登录一次。'); } catch (e) {}
       }
@@ -104,7 +105,7 @@
       return Promise.resolve({ ok: false, reason: 'cloudsave-unavailable' });
     if (!signedIn())
       return Promise.resolve({ ok: false, reason: 'not-signed-in' });
-    return cs.restoreWithKey(cs.ensureKey(), true).then(function (r) {
+    return cs.restoreWithKey(cs.ensureKey(), opts.silent === true).then(function (r) {
       if (r && r.ok) {
         if (opts.silent !== true) {
           try { alert('已从云端找回你的进度，页面即将重新载入。'); } catch (e) {}
@@ -114,7 +115,7 @@
         setTimeout(function () { try { location.reload(); } catch (e) {} }, 600);
         return { ok: true };
       }
-      return { ok: false, reason: (r && r.reason) || 'restore-failed' };
+      return { ok: false, cancelled: !!(r && r.reason === 'cancelled'), reason: (r && r.reason) || 'restore-failed' };
     }).catch(function (e) {
       /* 🔴v1059: 原来是 String(e.message || e) —— CloudBase 抛的普通对象
          没有 .message，于是整句退化成 '[object Object]'，用户截图里就是它。 */
@@ -138,7 +139,13 @@
       var cloudNewer = cloudAt > 0 && cloudAt > localAt + 60000;   /* 留 1 分钟容差 */
       if (!localEmpty && !cloudNewer) return { skip: 'local-is-current' };
       if (alreadyAsked(cloudAt)) return { skip: 'already-asked' };
-      markAsked(cloudAt);
+      /* 🔴v1166：若正在联机对战 / 匹配中，不弹 confirm 打断对局 */
+      try {
+        var U = window.HansenPkRoomUI, b = (U && typeof U.isBusy === 'function') ? U.isBusy() : null;
+        if (b && (b.battle || b.waiting || b.joining || b.creating)) return { skip: 'busy' };
+        var ls = document.getElementById('hsn_ladder_screen');
+        if (ls && ls.classList.contains('on')) return { skip: 'busy' };
+      } catch (e) {}
       var when = cloudAt ? new Date(cloudAt).toLocaleString() : '时间未知';
       var msg = localEmpty
         ? ('☁️ 这个账号在云端有一份存档（保存于 ' + when + '）。\n\n'
@@ -148,9 +155,10 @@
            + '恢复会用云端进度替换本机当前进度，确定吗？');
       var yes = false;
       try { yes = confirm(msg); } catch (e) {}
-      if (!yes) return { skip: 'user-declined' };
+      if (!yes) { markAsked(cloudAt); return { skip: 'user-declined' }; }
       return now({ silent: true }).then(function (r) {
-        if (!r.ok) reportFail(r);
+        if (r && r.ok) markAsked(cloudAt);
+        else reportFail(r);
         return r;
       });
     }).catch(function (e) { return { skip: 'error', reason: EText(e).slice(0, 200) }; });
@@ -163,7 +171,8 @@
       var w = window, n = 0;
       while (w && w !== w.top && n++ < 6) {
         var fe = w.frameElement;
-        if (fe && !fe.getClientRects().length && w.parent && w.parent.HansenCloudRestore) return false;
+        /* 🔴v1166：只要当前 iframe 本身被藏起来（getClientRects 为空，含首页藏起来的岛框和预热框），就不发开机读库 */
+        if (fe && !fe.getClientRects().length) return false;
         w = w.parent;
         if (w && w.HansenCloudRestore) return false;
       }
@@ -171,16 +180,25 @@
     return true;
   }
   function boot() {
-    /* 🔴v1165 复查第 4 轮：开机检查跳过时记下原因（只记在内存里，不发请求、不改行为）——
-       反复测试里「开机查云存档 0 次」10 轮出了 1 次，看不出是没登录好、模块没到还是机器慢；下次再出就有原因可查 */
-    var run = function () {
+    var _retryT = null, _checking = false;
+    var run = function (tries) {
+      var n = Number(tries) || 0;
+      if (_retryT) { clearTimeout(_retryT); _retryT = null; }
       var top = topRestoreFrame();
       window.__hsnRestoreBoot = { t: Date.now(), top: top };
-      if (!top) return;
-      check().then(function (r) { try { window.__hsnRestoreBoot.r = r; } catch (e) {} });
+      if (!top || _checking) return;
+      var cs = CS();
+      var ready = !!(window.HansenAuth && cs && typeof cs.accountCloudInfo === 'function');
+      if (!ready && n < 34) {
+        _retryT = setTimeout(function () { _retryT = null; run(n + 1); }, 300);
+        return;
+      }
+      _checking = true;
+      check().then(function (r) { _checking = false; try { window.__hsnRestoreBoot.r = r; } catch (e) {} },
+                   function () { _checking = false; });
     };
-    if (typeof window.requestIdleCallback === 'function') requestIdleCallback(run, { timeout: 6000 });
-    else setTimeout(run, 3500);
+    if (typeof window.requestIdleCallback === 'function') requestIdleCallback(function () { run(0); }, { timeout: 6000 });
+    else setTimeout(function () { run(0); }, 3500);
     /* 登录状态变化后再查一次（刚登录的设备也能立刻收到提示） */
     /* 🔴v1086：登录后**不要急着打云端**。
 

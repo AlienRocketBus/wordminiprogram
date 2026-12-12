@@ -369,7 +369,7 @@
       if(navigator.onLine===false || document.visibilityState==='hidden' || document.visibilityState==='prerender' || document.hidden) return null;
       window.__hansenLandMapWarmAttempted=true;  // 发请求前先上锁：失败也不在轮询中狂重试
       /* v1165 和首页外壳打开大陆地图的地址一字不差（带 ?v=），预热的那份进地图时才用得上 */
-      var p=fetch('land_map.html'+'?v=1165',{cache:'force-cache',credentials:'same-origin'}).catch(function(){ return null; });
+      var p=fetch('land_map.html'+'?v=1166',{cache:'force-cache',credentials:'same-origin'}).catch(function(){ return null; });
       window.__hansenLandMapWarmPromise=p;
       return p;
     }catch(e){ return null; }
@@ -482,6 +482,7 @@
   window.__hsnOpenHall = openHall;
 
   function openPanel(){
+    if(document.getElementById('__hs_season_panel')) return;
     var season = activeSeason();
     var d = loadData();
 
@@ -542,7 +543,7 @@
           '<div'+(hasThisCard?' id="__hs_curcard" data-season="'+season.id+'"':'')+' style="background:linear-gradient(135deg,'+r.glow+',rgba(12,21,56,.3));border:2px solid '+r.color+';border-radius:16px;padding:16px;text-align:center;margin-bottom:14px;box-shadow:0 0 20px '+r.glow+';'+(hasThisCard?'cursor:pointer':'')+'">'+
             '<div style="font-size:11px;color:'+r.color+';font-weight:800;letter-spacing:1px;margin-bottom:6px">★ '+r.name+'限定卡 ★</div>'+
             (hasThisCard
-              ? '<div class="__hs_panel_thumb" style="width:96px;height:128px;margin:0 auto 8px;border-radius:10px;overflow:hidden;background:'+pBg+'"><img src="'+pImg+'?v=1165" onerror="this.onerror=null;this.src=\'bosses/saelya.webp?v=1165\'" style="width:100%;height:100%;object-fit:contain;object-position:center bottom" alt=""></div>'/* 🔴v847: 立绘底对齐 */
+              ? '<div class="__hs_panel_thumb" style="width:96px;height:128px;margin:0 auto 8px;border-radius:10px;overflow:hidden;background:'+pBg+'"><img src="'+pImg+'?v=1166" onerror="this.onerror=null;this.src=\'bosses/saelya.webp?v=1166\'" style="width:100%;height:100%;object-fit:contain;object-position:center bottom" alt=""></div>'/* 🔴v847: 立绘底对齐 */
               : '<div style="font-size:46px;margin-bottom:6px">❓</div>')+
             '<div style="font-size:17px;font-weight:900;color:#fff;margin-bottom:4px">'+(hasThisCard?season.card.name:'？？？')+'</div>'+
             '<div style="font-size:12px;color:#cbd5e1;line-height:1.5">'+(hasThisCard?'✨ 已收入囊中 · 点击进入全屏观赏':season.card.desc)+'</div>'+
@@ -610,7 +611,7 @@
     var pref = readCardPref(id); if(!pref) return;
     function apply(img, box){
       // 🔴v847(Hansen): 换形象后缩略图保持【透明立绘+底对齐】(用 formPng·不回退 HD 卡面图), 与神秘殿堂初始渲染统一
-      if(img){ var _sp=(pref.formPng||'bosses/saelya.webp'); img.onerror=function(){this.onerror=null;this.src='bosses/saelya.webp?v=1165';}; img.src = _sp + '?v=1165'; img.style.objectFit='contain'; img.style.objectPosition='center bottom'; }
+      if(img){ var _sp=(pref.formPng||'bosses/saelya.webp'); img.onerror=function(){this.onerror=null;this.src='bosses/saelya.webp?v=1166';}; img.src = _sp + '?v=1166'; img.style.objectFit='contain'; img.style.objectPosition='center bottom'; }
       if(box && pref.bgCss){ box.style.background = pref.bgCss; }
     }
     var hall = document.getElementById('__hs_hall_panel');
@@ -621,6 +622,7 @@
 
   // 已拥有 → 显真卡缩略图(点击进全屏星系展示) / 当季未解锁 → 神秘 / 往期错过 → 灰显绝版锁 / 未开启 → 即将开启
   function openHall(){
+    if(document.getElementById('__hs_hall_panel')) return;
     var t = todayStr();
     var d = loadData();
     var mask = document.createElement('div');
@@ -644,7 +646,7 @@
         _saelyaH +=
           '<div class="__hs_gcard" data-season="'+s.id+'" style="background:linear-gradient(160deg,'+r.glow+',rgba(12,21,56,.35));border:2px solid '+r.color+';border-radius:14px;padding:10px 10px 12px;text-align:center;box-shadow:0 0 16px '+r.glow+';cursor:pointer">'+
             '<div class="__hs_thumb_box" style="width:100%;aspect-ratio:1/1;border-radius:10px;overflow:hidden;background:'+tBg+';margin-bottom:8px">'+/* 🔴v847: 框改正方形·立绘底对齐 */
-              '<img src="'+tImg+'?v=1165" onerror="this.onerror=null;this.src=\'bosses/saelya.webp?v=1165\'" style="width:100%;height:100%;object-fit:contain;object-position:center bottom;filter:drop-shadow(0 4px 10px rgba(0,0,0,.5))" alt="">'+
+              '<img src="'+tImg+'?v=1166" onerror="this.onerror=null;this.src=\'bosses/saelya.webp?v=1166\'" style="width:100%;height:100%;object-fit:contain;object-position:center bottom;filter:drop-shadow(0 4px 10px rgba(0,0,0,.5))" alt="">'+
             '</div>'+
             '<div style="font-size:13px;font-weight:900;color:#fff;line-height:1.2">'+s.card.name+'</div>'+
             '<div style="font-size:10px;color:'+r.color+';font-weight:800;margin-top:3px">★ '+r.name+'限定</div>'+
@@ -682,11 +684,11 @@
           var bcOwned = tempUnlockAll() || d.unlockedCards.indexOf(bc.id) >= 0;
           if(bcOwned){
             ownedTotal++;
-            var bcBg = bc.bgImg ? ('url("'+bc.bgImg+'?v=1165") center/cover') : bc.bg;
+            var bcBg = bc.bgImg ? ('url("'+bc.bgImg+'?v=1166") center/cover') : bc.bg;
             cardsHtml +=
               '<div class="__hs_bcard" data-bc="'+bc.id+'" style="background:linear-gradient(160deg,'+br2.glow+',rgba(12,21,56,.35));border:2px solid '+br2.color+';border-radius:14px;padding:10px 10px 12px;text-align:center;box-shadow:0 0 16px '+br2.glow+';cursor:pointer">'+
                 '<div style="width:100%;aspect-ratio:1/1;border-radius:10px;overflow:hidden;background:'+bcBg+';margin-bottom:8px">'+/* 🔴v847(Hansen): 1200x1200正方形立绘配正方形框·零顶部留白·人物最大化·零裁切 */
-                  '<img src="'+bc.img+'?v=1165" onerror="this.onerror=null;this.style.visibility=\'hidden\'" style="width:100%;height:100%;object-fit:contain;object-position:center bottom;filter:drop-shadow(0 4px 10px rgba(0,0,0,.5))" alt="">'+
+                  '<img src="'+bc.img+'?v=1166" onerror="this.onerror=null;this.style.visibility=\'hidden\'" style="width:100%;height:100%;object-fit:contain;object-position:center bottom;filter:drop-shadow(0 4px 10px rgba(0,0,0,.5))" alt="">'+
                 '</div>'+
                 '<div style="font-size:13px;font-weight:900;color:#fff;line-height:1.2">'+bc.name+'</div>'+
                 '<div style="font-size:10px;color:'+br2.color+';font-weight:800;margin-top:3px">★ '+br2.name+'限定</div>'+
@@ -741,7 +743,7 @@
     mask.id = '__hs_showcase';
     mask.style.cssText = 'position:fixed;inset:0;z-index:2147483600;background:#0a0a14';
     var iframe = document.createElement('iframe');
-    iframe.src = 'season_showcase.html?v=1165&boss=' + encodeURIComponent(seasonId || '');
+    iframe.src = 'season_showcase.html?v=1166&boss=' + encodeURIComponent(seasonId || '');
     iframe.setAttribute('title', '神秘殿堂');
     iframe.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;border:0;display:block;background:#0a0a14';
     mask.appendChild(iframe);
@@ -757,13 +759,17 @@
   // 🔴v845(Hansen·再重做): 赛季守关boss → 复用「BOSS 殿堂」(boss_hall.html?season=1)·和1~20关boss完全同款规格(全屏本命背景+角色立绘+5档稀有度卡框+背景13选+点击放大·无星系)。boss id(S1B1~S1B5)映射到 season lv(1~5·即在bossCards的位置+1)。
   function openSeasonBossHall(bossId){
     if(document.getElementById('__hs_showcase')) return;
-    var lv=1, bcs=(SEASONS[0]&&SEASONS[0].bossCards)||[];
-    for(var i=0;i<bcs.length;i++){ if(bcs[i].id===bossId){ lv=i+1; break; } }
+    var lv=1, bcs=(SEASONS[0]&&SEASONS[0].bossCards)||[], d=loadData(), tmpAll=tempUnlockAll(), own=[];
+    for(var i=0;i<bcs.length;i++){
+      if(bcs[i].id===bossId){ lv=i+1; }
+      if(tmpAll || d.unlockedCards.indexOf(bcs[i].id)>=0) own.push(i+1);
+    }
+    if(own.indexOf(lv)<0) own.push(lv);
     var mask = document.createElement('div');
     mask.id = '__hs_showcase';
     mask.style.cssText = 'position:fixed;inset:0;z-index:2147483600;background:#0a0a14';
     var iframe = document.createElement('iframe');
-    iframe.src = 'boss_hall.html?v=1165&season=1&lv=' + lv;
+    iframe.src = 'boss_hall.html?v=1166&season=1&lv=' + lv + (own.length ? '&own=' + own.join(',') : '');
     iframe.setAttribute('title', 'BOSS 殿堂');
     iframe.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;border:0;display:block;background:#0a0a14';
     mask.appendChild(iframe);
@@ -780,14 +786,14 @@
   function openBossCardView(card){
     if(!card || document.getElementById('__hs_bcv')) return;
     var r = RARITY_STYLE[card.rarity] || RARITY_STYLE.legend;
-    var bgStyle = card.bgImg ? ('url("'+card.bgImg+'?v=1165") center/cover') : card.bg;
+    var bgStyle = card.bgImg ? ('url("'+card.bgImg+'?v=1166") center/cover') : card.bg;
     var mask = document.createElement('div');
     mask.id = '__hs_bcv';
     mask.style.cssText = 'position:fixed;inset:0;z-index:2147483600;background:rgba(8,8,18,.92);display:flex;align-items:center;justify-content:center;padding:24px;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif';
     mask.innerHTML =
       '<div style="width:100%;max-width:330px">'+
         '<div style="position:relative;width:100%;aspect-ratio:3/4;border-radius:20px;overflow:hidden;border:3px solid '+r.color+';box-shadow:0 0 34px '+r.glow+',0 18px 50px rgba(0,0,0,.6);background:'+bgStyle+'">'+
-          '<img src="'+card.img+'?v=1165" onerror="this.onerror=null;this.style.visibility=\'hidden\'" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center bottom;filter:drop-shadow(0 8px 18px rgba(0,0,0,.6))" alt="">'+
+          '<img src="'+card.img+'?v=1166" onerror="this.onerror=null;this.style.visibility=\'hidden\'" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center bottom;filter:drop-shadow(0 8px 18px rgba(0,0,0,.6))" alt="">'+
           '<div style="position:absolute;top:11px;left:11px;background:'+r.color+';color:#1a1226;font-size:11px;font-weight:900;padding:3px 11px;border-radius:8px">★ '+r.name+'</div>'+
           '<div style="position:absolute;left:0;right:0;bottom:0;padding:16px 15px 17px;background:linear-gradient(to top,rgba(8,8,18,.94),rgba(8,8,18,.55),transparent)">'+
             '<div style="font-size:18px;font-weight:900;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.8)">'+card.name+'</div>'+
@@ -813,10 +819,11 @@
   var tries = 0;
   var timer = setInterval(function(){
     tries++;
-    var done = hookScoreEvents();
-    if(document.body && isHomePage()){ buildProgressBar(); buildEntryButton(); buildHallEntry(); }  // 首页挂进度条+神秘殿堂入口(.islands锚点); 入口卡片若有util-card也挂
+    var home = isHomePage();
+    var done = home ? true : hookScoreEvents();
+    if(document.body && home){ buildProgressBar(); buildEntryButton(); buildHallEntry(); }  // 首页挂进度条+神秘殿堂入口(.islands锚点); 入口卡片若有util-card也挂
     var barMounted = !!document.getElementById('hsnSeasonBar');
-    if((done && (barMounted || !isHomePage())) || tries >= 100){ clearInterval(timer); }
+    if((home ? barMounted : done) || tries >= 100){ clearInterval(timer); }
   }, 150);
 
 })();

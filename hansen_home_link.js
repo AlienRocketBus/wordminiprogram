@@ -166,6 +166,7 @@
       hr_center: '[onclick*="HansenReview._close()"]',
       hr_flashcard: '[onclick*="_closeAndBack"]',
       hr_wrongbook: '[onclick*="_closeAndBack"]',
+      hr_today: '#ht_close, #hr_today_back, #hr_today_back2',
       'hsn-ml': '[onclick*="HansenMyLearning._close"]',
       __hs_season_panel: '#__hs_close',
       __hs_hall_panel: '#__hs_hall_close',

@@ -20,7 +20,7 @@ window.__HSN_FX_IMGS=["renyi_spear","hand1","hand2","hand3","hand4","hand5"];
   //   (Hansen 实测"机械泰坦拳头有几次没出现"·已用延迟图片复现: slam 可见期拳头 img 未解码)。
   //   修法: ①页面加载即【预加载 + 解码】拳头图并保留引用(防 GC) → 用户走到战斗(总在数秒后)首次攻击时图已在内存解码好;
   //         ②makeWeapon 改为【克隆预加载好的图】(cloneNode·共享已解码位图·即时绘制, 不重新请求/解码) → 每次攻击拳头必即时显示。
-  var _fistSrc='bosses/mechfist_real.webp?v=1165';
+  var _fistSrc='bosses/mechfist_real.webp?v=1166';
   var _fistImg=new Image();
   _fistImg.src=_fistSrc;
   if(_fistImg.decode){ try{ _fistImg.decode().then(function(){ window.__hbaFistReady=true; }).catch(function(){}); }catch(e){} }
@@ -28,7 +28,7 @@ window.__HSN_FX_IMGS=["renyi_spear","hand1","hand2","hand3","hand4","hand5"];
   window.__hbaFistImg=_fistImg;   // 保留引用 + 供 makeWeapon 克隆复用
 
   // 🔴 v503: 上古太阳神火球图(同拳头——第二个外部图片FX, 同样预加载+解码+克隆, 防首次/慢解码时火球空白 BUG#67同理)
-  var _sunSrc='bosses/sunball_real.webp?v=1165';
+  var _sunSrc='bosses/sunball_real.webp?v=1166';
   var _sunImg=new Image();
   _sunImg.src=_sunSrc;
   if(_sunImg.decode){ try{ _sunImg.decode().then(function(){ window.__hbaSunReady=true; }).catch(function(){}); }catch(e){} }
@@ -36,7 +36,7 @@ window.__HSN_FX_IMGS=["renyi_spear","hand1","hand2","hand3","hand4","hand5"];
   window.__hbaSunImg=_sunImg;
 
   // 🔴 v504: 混沌魔尊(Lv19)光波图(第三个外部图片FX——同拳头/火球: 预加载+解码+克隆, 防首次/慢解码空白 BUG#67同理)。
-  var _waveSrc='bosses/chaoswave_real.webp?v=1165';
+  var _waveSrc='bosses/chaoswave_real.webp?v=1166';
   var _waveImg=new Image();
   _waveImg.src=_waveSrc;
   if(_waveImg.decode){ try{ _waveImg.decode().then(function(){ window.__hbaWaveReady=true; }).catch(function(){}); }catch(e){} }
@@ -44,7 +44,7 @@ window.__HSN_FX_IMGS=["renyi_spear","hand1","hand2","hand3","hand4","hand5"];
   window.__hbaWaveImg=_waveImg;
 
   // 🔴 v505: 外星霸主(Lv18)光束图(第四个外部图片FX——同拳头/火球/光波: 预加载+解码+克隆防空白)。
-  var _beamSrc='bosses/alienbeam_real.webp?v=1165';
+  var _beamSrc='bosses/alienbeam_real.webp?v=1166';
   var _beamImg=new Image();
   _beamImg.src=_beamSrc;
   if(_beamImg.decode){ try{ _beamImg.decode().then(function(){ window.__hbaBeamReady=true; }).catch(function(){}); }catch(e){} }
@@ -52,43 +52,43 @@ window.__HSN_FX_IMGS=["renyi_spear","hand1","hand2","hand3","hand4","hand5"];
   window.__hbaBeamImg=_beamImg;
 
   // 🔴 v506: 暗夜吸血鬼(Lv6)獠牙咬合——4 颗牙齿图(第五个外部图片FX·同样预加载+解码防空白)。tl/tr=上牙(尖朝下) bl/br=下牙(尖朝上)。
-  var _vfangSrcs={tl:'bosses/vfang_tl.webp?v=1165',tr:'bosses/vfang_tr.webp?v=1165',bl:'bosses/vfang_bl.webp?v=1165',br:'bosses/vfang_br.webp?v=1165'};
+  var _vfangSrcs={tl:'bosses/vfang_tl.webp?v=1166',tr:'bosses/vfang_tr.webp?v=1166',bl:'bosses/vfang_bl.webp?v=1166',br:'bosses/vfang_br.webp?v=1166'};
   var _vfangDim={tl:[191,417],tr:[191,417],bl:[183,512],br:[182,509]};
   var _vfangImgs={};
   ['tl','tr','bl','br'].forEach(function(k){ var im=new Image(); im.src=_vfangSrcs[k]; if(im.decode){ try{ im.decode().then(function(){}).catch(function(){}); }catch(e){} } _vfangImgs[k]=im; });
   window.__hbaVfangImgs=_vfangImgs;
 
   // 🔴 v507: 暗影忍者(Lv2)攻击——扔手里剑(第六个外部图片FX·同样预加载+解码防空白)。边飞边旋转·命中血液飞溅。
-  var _shuriSrc='bosses/shuriken.webp?v=1165';
+  var _shuriSrc='bosses/shuriken.webp?v=1166';
   var _shuriImg=new Image(); _shuriImg.src=_shuriSrc; if(_shuriImg.decode){ try{ _shuriImg.decode().then(function(){}).catch(function(){}); }catch(e){} }
   window.__hbaShuriImg=_shuriImg;
 
   // 🔴 v512: 百战兽人(Lv3)战锤震地——真实战锤图(第七个外部图片FX·同拳头/火球: 预加载+解码+克隆 防首次/慢解码时锤子空白 BUG#67同理)。绕锤柄底为轴心抡弧砸地。
-  var _hammerSrc='bosses/hammer_real.webp?v=1165';
+  var _hammerSrc='bosses/hammer_real.webp?v=1166';
   var _hammerImg=new Image(); _hammerImg.src=_hammerSrc; if(_hammerImg.decode){ try{ _hammerImg.decode().then(function(){ window.__hbaHammerReady=true; }).catch(function(){}); }catch(e){} }
   _hammerImg.onload=function(){ window.__hbaHammerReady=true; };
   window.__hbaHammerImg=_hammerImg;
 
   // 🔴 v555: 史前霸王龙(Lv4)新四件套——Hansen 亲制真图(左爪撕痕/右爪撕痕/上颚獠牙/下颚獠牙, 第八组外部图片FX·预加载+解码+克隆 BUG#67 模式)。
-  var _rfSrcs={cl:'bosses/rexclaw_l.webp?v=1165',cr:'bosses/rexclaw_r.webp?v=1165',jt:'bosses/rexjaw_top.webp?v=1165',jb:'bosses/rexjaw_bot.webp?v=1165'};
+  var _rfSrcs={cl:'bosses/rexclaw_l.webp?v=1166',cr:'bosses/rexclaw_r.webp?v=1166',jt:'bosses/rexjaw_top.webp?v=1166',jb:'bosses/rexjaw_bot.webp?v=1166'};
   var _rfImgs={};
   ['cl','cr','jt','jb'].forEach(function(k){ var im=new Image(); im.src=_rfSrcs[k]; if(im.decode){ try{ im.decode().then(function(){}).catch(function(){}); }catch(e){} } _rfImgs[k]=im; });
   window.__hbaRfImgs=_rfImgs;
 
   // 🔴 v558: 千年僵尸(Lv5)封印百拳五件套——Hansen 亲制(定身符/百拳全景/单拳x3, 第九组外部图片FX·BUG#67 模式)。
-  var _zsSrcs={tl:'bosses/zb_talisman.webp?v=1165',al:'bosses/zb_fists_all.webp?v=1165',zb_fist1:'bosses/zb_fist1.webp?v=1165',zb_fist2:'bosses/zb_fist2.webp?v=1165',zb_fist3:'bosses/zb_fist3.webp?v=1165'};
+  var _zsSrcs={tl:'bosses/zb_talisman.webp?v=1166',al:'bosses/zb_fists_all.webp?v=1166',zb_fist1:'bosses/zb_fist1.webp?v=1166',zb_fist2:'bosses/zb_fist2.webp?v=1166',zb_fist3:'bosses/zb_fist3.webp?v=1166'};
   var _zsImgs={};
   Object.keys(_zsSrcs).forEach(function(k){ var im=new Image(); im.src=_zsSrcs[k]; if(im.decode){ try{ im.decode().then(function(){}).catch(function(){}); }catch(e){} } _zsImgs[k]=im; });
   window.__hbaZsImgs=_zsImgs;
 
   // 🔴 v559: 千年僵尸(Lv5)二代四件套——左/右尸拳(自带尸气爆发光环)+新百拳全景, 符复用 zb_talisman.webp 同 URL 走缓存(第十组外部图片FX·BUG#67)。
-  var _zfSrcs={fl:'bosses/zf_fist_l.webp?v=1165',fr:'bosses/zf_fist_r.webp?v=1165',al:'bosses/zf_fists_all.webp?v=1165',tl:'bosses/zb_talisman.webp?v=1165'};
+  var _zfSrcs={fl:'bosses/zf_fist_l.webp?v=1166',fr:'bosses/zf_fist_r.webp?v=1166',al:'bosses/zf_fists_all.webp?v=1166',tl:'bosses/zb_talisman.webp?v=1166'};
   var _zfImgs={};
   Object.keys(_zfSrcs).forEach(function(k){ var im=new Image(); im.src=_zfSrcs[k]; if(im.decode){ try{ im.decode().then(function(){}).catch(function(){}); }catch(e){} } _zfImgs[k]=im; });
   window.__hbaZfImgs=_zfImgs;
 
   // 🔴 v560: 雷电之主真雷电图预加载(BUG#67)。铁律: 大尺寸 PNG 严禁 drop-shadow(合成器渲染黑洞, DEMO 血案: opacity 0.96 整层被丢)。
-  var _tl2Bolt=new Image(); _tl2Bolt.src='bosses/tl_bolt.webp?v=1165';
+  var _tl2Bolt=new Image(); _tl2Bolt.src='bosses/tl_bolt.webp?v=1166';
   if(_tl2Bolt.decode){ try{ _tl2Bolt.decode().then(function(){}).catch(function(){}); }catch(e){} }
   window.__hbaTl2BoltImg=_tl2Bolt;
 
@@ -1147,7 +1147,7 @@ window.__HSN_FX_IMGS=["renyi_spear","hand1","hand2","hand3","hand4","hand5"];
     wrap.style.width=W+'px'; wrap.style.height=H+'px';
     var img;
     if(window.__hbaHammerImg && (window.__hbaHammerImg.complete||window.__hbaHammerReady)){ img=window.__hbaHammerImg.cloneNode(true); }
-    else { img=new Image(); img.src='bosses/hammer_real.webp?v=1165'; }
+    else { img=new Image(); img.src='bosses/hammer_real.webp?v=1166'; }
     img.alt=''; img.draggable=false; wrap.appendChild(img);
     wrap._w=W; wrap._h=H; return wrap;
   }
@@ -2490,7 +2490,7 @@ window.__HSN_FX_IMGS=["renyi_spear","hand1","hand2","hand3","hand4","hand5"];
     },lastHit+120/sp);
   }
   // 🔴 v520: 龙骑士统帅·焚天枪雨——SVG巨翼/龙魂 + Hansen真枪图(bosses/dragonlance.webp 165x360)。BUG#67方案: IIFE初始化预加载+decode存window.__hbaDkLance·落枪cloneNode秒绘。龙焰橙硬编码。
-  var _hbaDkLanceSrc='bosses/dragonlance.webp?v=1165';
+  var _hbaDkLanceSrc='bosses/dragonlance.webp?v=1166';
   var _hbaDkLW=165, _hbaDkLH=360;
   window.__hbaDkLance=null;
   (function(){
@@ -2724,7 +2724,7 @@ window.__HSN_FX_IMGS=["renyi_spear","hand1","hand2","hand3","hand4","hand5"];
     },rainEnd);
   }
   // 🔴 v521: 暗黑灯神·神灯魂狱——SVG许愿星/魂爪 + Hansen真神灯图(bosses/genielamp.webp 400x203)。BUG#67方案: IIFE初始化预加载+decode存window.__hbaGnLamp·使用cloneNode秒绘。暗黑靛硬编码。
-  var _hbaGnLampSrc='bosses/genielamp.webp?v=1165';
+  var _hbaGnLampSrc='bosses/genielamp.webp?v=1166';
   var _hbaGnLW=400, _hbaGnLH=203;
   window.__hbaGnLamp=null;
   (function(){
@@ -4129,7 +4129,7 @@ window.__HSN_FX_IMGS=["renyi_spear","hand1","hand2","hand3","hand4","hand5"];
     holder.style.left=(hx-BW/2)+'px'; holder.style.top=cloudBottom+'px';
     holder.style.width=BW+'px'; holder.style.height=BH+'px';
     var img=(im&&im.complete&&im.naturalWidth>0)?im.cloneNode(false):new Image();
-    if(!img.src)img.src='bosses/tl_bolt.webp?v=1165';
+    if(!img.src)img.src='bosses/tl_bolt.webp?v=1166';
     img.draggable=false; img.alt='';
     holder.appendChild(img);
     (window.__hansenFxLayer||document.body).appendChild(holder);
@@ -8216,7 +8216,7 @@ window.__HSN_FX_IMGS=["renyi_spear","hand1","hand2","hand3","hand4","hand5"];
         pp.x=Math.max(56,Math.min(gvw-56,pp.x)); pp.y=Math.max(72,Math.min(gvh-130,pp.y));
         setTimeout(function(){
           var ph=gpEl('hba-gpphantom', pp.x, pp.y, Math.round(92*gsz), Math.round(92*gsz));
-          ph.innerHTML='<img src="bosses/lv01.webp?v=1165" alt="" draggable="false">';
+          ph.innerHTML='<img src="bosses/lv01.webp?v=1166" alt="" draggable="false">';
           try{ ph.animate([{opacity:0,transform:'translate(-50%,-50%) translateY(8px) scale(.78)'},{opacity:.6,transform:'translate(-50%,-50%) translateY(-4px) scale(1)',offset:.4},{opacity:.55,transform:'translate(-50%,-50%) translateY(2px) scale(.98)',offset:.7},{opacity:0,transform:'translate(-50%,-50%) translateY(-9px) scale(.86)'}],{duration:GT(380),easing:'ease-in-out',fill:'forwards'}); }catch(e){}
           rm(ph,GT(430));
         }, GT(120+i*200));
@@ -8231,7 +8231,7 @@ window.__HSN_FX_IMGS=["renyi_spear","hand1","hand2","hand3","hand4","hand5"];
         var startX=(bc.x<gvw*0.5)?(gvw-70):70, startY=Math.max(90,bc.y-40);
         var BW=Math.round(128*gsz);
         var body=gpEl('hba-gpphantom big', startX, startY, BW, BW);
-        body.innerHTML='<img src="bosses/lv01.webp?v=1165" alt="" draggable="false">';
+        body.innerHTML='<img src="bosses/lv01.webp?v=1166" alt="" draggable="false">';
         var faceX=gpx, faceY=Math.max(96,gpy-58);
         gpSFly(body, startX, startY, faceX, faceY, GT(480), 34, 'cubic-bezier(.45,.05,.6,.9)');
         setTimeout(function(){
@@ -8369,7 +8369,7 @@ window.__HSN_FX_IMGS=["renyi_spear","hand1","hand2","hand3","hand4","hand5"];
         cp.x=Math.max(58,Math.min(vw-58,cp.x)); cp.y=Math.max(70,Math.min(vh-120,cp.y));
         setTimeout(function(){
           var cl=sdEl('hba-sdclone', cp.x, cp.y, 104, 104);
-          cl.innerHTML='<img src="bosses/lv02.webp?v=1165" alt="" draggable="false">';
+          cl.innerHTML='<img src="bosses/lv02.webp?v=1166" alt="" draggable="false">';
           try{ cl.animate([{opacity:0,transform:'translate(-50%,-50%) scale(.7)'},{opacity:.62,transform:'translate(-50%,-50%) scale(1)',offset:.4},{opacity:0,transform:'translate(-50%,-50%) scale(.92)'}],{duration:T(300),easing:'ease-out',fill:'forwards'}); }catch(e){}
           rm(cl,T(340));
         }, T(200+i*180));
@@ -8680,7 +8680,7 @@ window.__HSN_FX_IMGS=["renyi_spear","hand1","hand2","hand3","hand4","hand5"];
       var zfbx=zfbs.left+zfbs.width/2, zfby=zfbs.top+zfbs.height*0.45;
       // ===== ① 僵尸驾到: 虚影蹦跳两段 + 磷火(v558 验证模式) =====
       var zfapex=hbaRxEl('hba-zf-apex', zfbx, zfby, Math.round(120*zfsz), Math.round(120*zfsz));
-      zfapex.innerHTML='<img src="bosses/lv05.webp?v=1165" alt="" draggable="false">';
+      zfapex.innerHTML='<img src="bosses/lv05.webp?v=1166" alt="" draggable="false">';
       try{ zfapex.animate([
         {opacity:0,transform:'translate(-50%,-50%) translate(0,0) scale(.85)'},
         {opacity:.62,transform:'translate(-50%,-50%) translate(0,-26px) scale(1.05)',offset:.25},
@@ -8702,7 +8702,7 @@ window.__HSN_FX_IMGS=["renyi_spear","hand1","hand2","hand3","hand4","hand5"];
       var zfTali=null;
       setTimeout(function(){
         zfTali=hbaRxEl('hba-zf-tali', zfTX, zfTY, zfTW, zfTH);
-        zfTali.appendChild(zfImg('tl','bosses/zb_talisman.webp?v=1165'));
+        zfTali.appendChild(zfImg('tl','bosses/zb_talisman.webp?v=1166'));
         var fdx=zfbx-zfTX, fdy=zfby-zfTY;
         try{ zfTali.animate([
           {opacity:0,transform:'translate(-50%,-50%) translate('+fdx+'px,'+fdy+'px) scale(.3) rotate(-340deg)'},
@@ -8743,7 +8743,7 @@ window.__HSN_FX_IMGS=["renyi_spear","hand1","hand2","hand3","hand4","hand5"];
         var key=(side==='l')?'fl':'fr';
         setTimeout(function(){
           var fi=hbaRxEl('hba-zf-fist', px, py, zfFW, zfFW);
-          fi.appendChild(zfImg(key, side==='l'?'bosses/zf_fist_l.webp?v=1165':'bosses/zf_fist_r.webp?v=1165'));
+          fi.appendChild(zfImg(key, side==='l'?'bosses/zf_fist_l.webp?v=1166':'bosses/zf_fist_r.webp?v=1166'));
           var fromX=-sgn*Math.round(zfvw*0.34), fromY=Math.round(zfFW*0.26);
           try{ fi.animate([
             {opacity:0,transform:'translate(-50%,-50%) translate('+fromX+'px,'+fromY+'px) scale(.3) rotate('+(sgn*-10)+'deg)',filter:'blur(4px)'},
@@ -8793,7 +8793,7 @@ window.__HSN_FX_IMGS=["renyi_spear","hand1","hand2","hand3","hand4","hand5"];
       var zfAll=null;
       setTimeout(function(){
         zfAll=hbaRxEl('hba-zf-all', zfhx, zfhy-Math.round(zfAW*0.04), zfAW, zfAW);
-        zfAll.appendChild(zfImg('al','bosses/zf_fists_all.webp?v=1165'));
+        zfAll.appendChild(zfImg('al','bosses/zf_fists_all.webp?v=1166'));
         try{ zfAll.animate([
           {opacity:0,transform:'translate(-50%,-50%) scale(.2)',filter:'blur(6px)'},
           {opacity:1,transform:'translate(-50%,-50%) scale(.5)',filter:'blur(3px)',offset:.4},
@@ -8857,7 +8857,7 @@ window.__HSN_FX_IMGS=["renyi_spear","hand1","hand2","hand3","hand4","hand5"];
       var zsbx=zsbs.left+zsbs.width/2, zsby=zsbs.top+zsbs.height*0.45;
       // ===== ① 僵尸驾到: 虚影蹦跳两段压近 + 绿磷火 =====
       var zsapex=hbaRxEl('hba-zs-apex', zsbx, zsby, Math.round(120*zssz), Math.round(120*zssz));
-      zsapex.innerHTML='<img src="bosses/lv05.webp?v=1165" alt="" draggable="false">';
+      zsapex.innerHTML='<img src="bosses/lv05.webp?v=1166" alt="" draggable="false">';
       try{ zsapex.animate([
         {opacity:0,transform:'translate(-50%,-50%) translate(0,0) scale(.85)'},
         {opacity:.62,transform:'translate(-50%,-50%) translate(0,-26px) scale(1.05)',offset:.25},
@@ -8879,7 +8879,7 @@ window.__HSN_FX_IMGS=["renyi_spear","hand1","hand2","hand3","hand4","hand5"];
       var zsTali=null;
       setTimeout(function(){
         zsTali=hbaRxEl('hba-zs-tali', zsTaliX, zsTaliY, zsTW, zsTH);
-        zsTali.appendChild(zsImg('tl','bosses/zb_talisman.webp?v=1165'));
+        zsTali.appendChild(zsImg('tl','bosses/zb_talisman.webp?v=1166'));
         var fdx=zsbx-zsTaliX, fdy=zsby-zsTaliY;
         try{ zsTali.animate([
           {opacity:0,transform:'translate(-50%,-50%) translate('+fdx+'px,'+fdy+'px) scale(.3) rotate(-340deg)'},
@@ -8941,7 +8941,7 @@ window.__HSN_FX_IMGS=["renyi_spear","hand1","hand2","hand3","hand4","hand5"];
         // 冲脸: scale .18→1.06 + 模糊渐清, 急停回弹撤出
         setTimeout(function(){
           var fi=hbaRxEl('hba-zs-fist', px, py, zsFW, zsFW);
-          fi.appendChild(zsImg(key,'bosses/'+key+'.webp?v=1165'));
+          fi.appendChild(zsImg(key,'bosses/'+key+'.webp?v=1166'));
           try{ fi.animate([
             {opacity:0,transform:'translate(-50%,-50%) scale(.18)',filter:'blur(5px) brightness(1.15)'},
             {opacity:1,transform:'translate(-50%,-50%) scale(.55)',filter:'blur(2px) brightness(1.1)',offset:.42},
@@ -8988,7 +8988,7 @@ window.__HSN_FX_IMGS=["renyi_spear","hand1","hand2","hand3","hand4","hand5"];
       var zsAll=null;
       setTimeout(function(){
         zsAll=hbaRxEl('hba-zs-all', zshx, zshy-Math.round(zsAW*0.04), zsAW, zsAW);
-        zsAll.appendChild(zsImg('al','bosses/zb_fists_all.webp?v=1165'));
+        zsAll.appendChild(zsImg('al','bosses/zb_fists_all.webp?v=1166'));
         try{ zsAll.animate([
           {opacity:0,transform:'translate(-50%,-50%) scale(.2)',filter:'blur(6px)'},
           {opacity:1,transform:'translate(-50%,-50%) scale(.5)',filter:'blur(3px)',offset:.4},
@@ -9051,7 +9051,7 @@ window.__HSN_FX_IMGS=["renyi_spear","hand1","hand2","hand3","hand4","hand5"];
       function rfImg(key,src){ var im; if(rfImgs[key]&&rfImgs[key].complete&&rfImgs[key].naturalWidth>0){ im=rfImgs[key].cloneNode(false); } else { im=new Image(); im.src=src; } im.draggable=false; im.alt=''; return im; }
       // ===== ① 霸主驾到 (0~460ms) =====
       var rfapex=hbaRxEl('hba-rf-apex', bc.x, bc.y, Math.round(128*rfsz), Math.round(128*rfsz));
-      rfapex.innerHTML='<img src="bosses/lv04.webp?v=1165" alt="" draggable="false">';
+      rfapex.innerHTML='<img src="bosses/lv04.webp?v=1166" alt="" draggable="false">';
       try{ rfapex.animate([{opacity:0,transform:'translate(-50%,-50%) scale(.82)'},{opacity:.66,transform:'translate(-50%,-50%) scale(1.3)',offset:.45},{opacity:.5,transform:'translate(-50%,-50%) scale(1.68)',offset:.8},{opacity:0,transform:'translate(-50%,-50%) scale(1.92)'}],{duration:RFT(460),easing:'cubic-bezier(.3,.6,.4,1)',fill:'forwards'}); }catch(e){}
       rm(rfapex,RFT(520));
       var rfwk; // 咆哮波循环变量(定义在 setTimeout 外)
@@ -9078,7 +9078,7 @@ window.__HSN_FX_IMGS=["renyi_spear","hand1","hand2","hand3","hand4","hand5"];
         // 爪痕真图扑入
         setTimeout(function(){
           var cl=hbaRxEl('hba-rf-claw', cx, cy, rfCW, rfCW);
-          cl.appendChild(rfImg(side==='l'?'cl':'cr', side==='l'?'bosses/rexclaw_l.webp?v=1165':'bosses/rexclaw_r.webp?v=1165'));
+          cl.appendChild(rfImg(side==='l'?'cl':'cr', side==='l'?'bosses/rexclaw_l.webp?v=1166':'bosses/rexclaw_r.webp?v=1166'));
           var fromX=-sgn*Math.round(rfCW*0.34), fromY=-Math.round(rfCW*0.3);
           try{ cl.animate([
             {opacity:0,transform:'translate(-50%,-50%) translate('+fromX+'px,'+fromY+'px) scale(.5) rotate('+(sgn*-9)+'deg)'},
@@ -9118,9 +9118,9 @@ window.__HSN_FX_IMGS=["renyi_spear","hand1","hand2","hand3","hand4","hand5"];
       var rfJawT=null, rfJawB=null;
       setTimeout(function(){
         rfJawT=hbaRxEl('hba-rf-jaw', rfbx, 0, rfJW, rfJHt); rfJawT.style.top='0px'; rfJawT.style.transform='translateX(-50%)';
-        rfJawT.appendChild(rfImg('jt','bosses/rexjaw_top.webp?v=1165'));
+        rfJawT.appendChild(rfImg('jt','bosses/rexjaw_top.webp?v=1166'));
         rfJawB=hbaRxEl('hba-rf-jaw', rfbx, 0, rfJW, rfJHb); rfJawB.style.top='0px'; rfJawB.style.transform='translateX(-50%)';
-        rfJawB.appendChild(rfImg('jb','bosses/rexjaw_bot.webp?v=1165'));
+        rfJawB.appendChild(rfImg('jb','bosses/rexjaw_bot.webp?v=1166'));
         // 入场: 屏外 → 悬停位(大张, 血条暴露巨口中央)
         try{ rfJawT.animate([{transform:'translateX(-50%) translateY('+(-rfJHt-20)+'px)'},{transform:'translateX(-50%) translateY('+rfTopHold+'px)'}],{duration:RFT(320),easing:'cubic-bezier(.25,.6,.3,1)',fill:'forwards'}); }catch(e){}
         try{ rfJawB.animate([{transform:'translateX(-50%) translateY('+(rfvh+20)+'px)'},{transform:'translateX(-50%) translateY('+rfBotHold+'px)'}],{duration:RFT(320),easing:'cubic-bezier(.25,.6,.3,1)',fill:'forwards'}); }catch(e){}
@@ -9189,7 +9189,7 @@ window.__HSN_FX_IMGS=["renyi_spear","hand1","hand2","hand3","hand4","hand5"];
       var rvw=window.innerWidth, rvh=window.innerHeight;
       // ===== ① 霸主驾到 (0~500ms) =====
       var apex=hbaRxEl('hba-rx2apex', bc.x, bc.y, Math.round(124*rsz), Math.round(124*rsz));
-      apex.innerHTML='<img src="bosses/lv04.webp?v=1165" alt="" draggable="false">';
+      apex.innerHTML='<img src="bosses/lv04.webp?v=1166" alt="" draggable="false">';
       try{ apex.animate([{opacity:0,transform:'translate(-50%,-50%) scale(.85)'},{opacity:.64,transform:'translate(-50%,-50%) scale(1.28)',offset:.42},{opacity:.5,transform:'translate(-50%,-50%) scale(1.66)',offset:.78},{opacity:0,transform:'translate(-50%,-50%) scale(1.9)'}],{duration:RT(460),easing:'cubic-bezier(.3,.6,.4,1)',fill:'forwards'}); }catch(e){}
       rm(apex,RT(510));
       for(var rwi=0;rwi<3;rwi++){ (function(k){ setTimeout(function(){
@@ -9306,7 +9306,7 @@ window.__HSN_FX_IMGS=["renyi_spear","hand1","hand2","hand3","hand4","hand5"];
       function hq4El(cls,x,y,w,h){var d=document.createElement('div');d.className=cls;d.style.left=x+'px';d.style.top=y+'px';if(w){d.style.width=w+'px';d.style.height=(h||w)+'px';}(window.__hansenFxLayer||document.body).appendChild(d);return d;}
       // ===== ① 狂暴变身 (0~450ms) =====
       var rage=hq4El('hba-hq4rage', bc.x, bc.y, Math.round(120*hsz), Math.round(120*hsz));
-      rage.innerHTML='<img src="bosses/lv03.webp?v=1165" alt="" draggable="false">';
+      rage.innerHTML='<img src="bosses/lv03.webp?v=1166" alt="" draggable="false">';
       try{ rage.animate([{opacity:0,transform:'translate(-50%,-50%) scale(.85)'},{opacity:.62,transform:'translate(-50%,-50%) scale(1.25)',offset:.42},{opacity:.5,transform:'translate(-50%,-50%) scale(1.62)',offset:.78},{opacity:0,transform:'translate(-50%,-50%) scale(1.85)'}],{duration:HT(440),easing:'cubic-bezier(.3,.6,.4,1)',fill:'forwards'}); }catch(e){}
       rm(rage,HT(490));
       for(var wi=0;wi<2;wi++){ (function(i){ setTimeout(function(){
@@ -9602,6 +9602,11 @@ window.FXCore=(function(){
     }
   }
   function trail(P,x1,y1,x2,y2,col,w,life){ P.trails.push({x1:x1,y1:y1,x2:x2,y2:y2,col:col,w:w,life:0,max:life||260}); }
+  var _activeShells=[];
+  function cancelAll(){
+    var list=_activeShells.slice(); _activeShells.length=0;
+    for(var i=0;i<list.length;i++){ try{ list[i].done(); }catch(e){} }
+  }
   /* 特效壳: 统一帧循环/裁剪/收尾 */
   function shell(bsEl,hx,barL,barW,midY,barBot,fx,deal,opt){
     var sz=fx.sz||1, sp=fx.sp||1, fxi=fx.fxi||1;
@@ -9611,9 +9616,19 @@ window.FXCore=(function(){
     var clip=barBot+18+((opt&&opt.clipExtra)||0);  // 🔴v888剑神穿透血条需放宽clip(默认0不影响其他特效)
     var P=pool();
     var st={t:0,last:0,dead:false,dealt:false,running:true,sz:sz,sp:sp,fxi:fxi,bx:bx,by:by,br:br,hx:hx,hy:midY,barL:barL,barW:barW,barBot:barBot,ctx:ctx,vw:pk.W,vh:pk.H,P:P,fired:{}};
+    var rafId=0, hardKill=0, dealTimer=0;
     st.fire=function(){ if(!st.dealt){st.dealt=true; try{deal();}catch(e){}} };
-    st.done=function(){ if(st.dead)return; st.dead=true; pk.kill(); };
-    var hardKill=setTimeout(function(){ st.fire(); st.done(); }, opt.hardMs||5600);
+    st.done=function(){
+      if(st.dead)return;
+      st.dead=true; st.running=false;
+      if(rafId){ try{cancelAnimationFrame(rafId);}catch(e){} rafId=0; }
+      if(hardKill){ clearTimeout(hardKill); hardKill=0; }
+      if(dealTimer){ clearTimeout(dealTimer); dealTimer=0; }
+      var idx=_activeShells.indexOf(st); if(idx>=0)_activeShells.splice(idx,1);
+      pk.kill();
+    };
+    _activeShells.push(st);
+    hardKill=setTimeout(function(){ st.fire(); st.done(); }, Math.round((opt.hardMs||5600)/sp));
     function frame(ts){
       if(st.dead)return;
       if(!st.last)st.last=ts; var dt=(ts-st.last)*sp; st.last=ts; if(dt>55)dt=55;
@@ -9628,11 +9643,12 @@ window.FXCore=(function(){
       try{ if(opt.glow)opt.glow(st); }catch(e){}
       ctx.globalCompositeOperation='source-over';
       ctx.restore();
-      if(st.t>(opt.endMs||3600) && empty(P) && (!opt.busy||!opt.busy(st))){ clearTimeout(hardKill); st.fire(); st.done(); return; }
-      requestAnimationFrame(frame);
+      if(st.t>(opt.endMs||3600) && empty(P) && (!opt.busy||!opt.busy(st))){ st.fire(); st.done(); return; }
+      rafId=requestAnimationFrame(frame);
     }
-    requestAnimationFrame(frame);
-    setTimeout(st.fire,(fx.dealDelay||2800)/sp);
+    rafId=requestAnimationFrame(frame);
+    var dealMs=fx._dealDelayScaled?(fx.dealDelay||2800):Math.round((fx.dealDelay||2800)/sp);
+    dealTimer=setTimeout(st.fire,dealMs);
     return st;
   }
   // ⭐台词字幕位(Hansen真机: 台词压立绘上半身/脸=bug): 一律落在立绘脚下方·压boss自己的名字/血条(=对话字幕位)·
@@ -9642,7 +9658,7 @@ window.FXCore=(function(){
     var y=boxBot+14*sz;
     var cap=((st&&st.hy!=null)?st.hy:(y+80))-(two?46:24)*sz;
     return y>cap?cap:y; }
-  return {mkCanvas:mkCanvas,g:g,rnd:rnd,pool:pool,empty:empty,burst:burst,jet:jet,suck:suck,ring:ring,shards:shards,beam:beam,flash:flash,trail:trail,stepDraw:stepDraw,shell:shell,subY:subY};
+  return {mkCanvas:mkCanvas,g:g,rnd:rnd,pool:pool,empty:empty,burst:burst,jet:jet,suck:suck,ring:ring,shards:shards,beam:beam,flash:flash,trail:trail,stepDraw:stepDraw,shell:shell,cancelAll:cancelAll,subY:subY};
 })();
 
 function fxWandian(bsEl,hx,barL,barW,midY,barBot,fx,deal){ try{
@@ -14947,9 +14963,19 @@ var FX={ '星核帝皇·弗沙欧':{t:'fushaou',sz:1.0,sp:1.0,fxi:1.0,dealDelay:
     '星海女帝':{t:'starempress',sz:1.0,sp:1.0,fxi:1.0,dealDelay:6300} // 🔴 v535 双形态同款(HP阶梯在赛季岛侧)
   };
 
+  var _attackGen=0, _pendingDealTimers=[];
+  function _clearAttackTimers(){
+    for(var i=0;i<_pendingDealTimers.length;i++){ clearTimeout(_pendingDealTimers[i]); }
+    _pendingDealTimers.length=0;
+  }
   window.HansenBossAttack=function(boss,dmg,newHP,maxHP){
-    var dealt=false;
-    function deal(){ if(dealt)return; dealt=true; try{ if(window.HansenHeroHit) window.HansenHeroHit(dmg,newHP,maxHP); }catch(e){} }
+    var myGen=_attackGen, dealt=false, fallbackT=0;
+    function deal(){
+      if(dealt||myGen!==_attackGen)return;
+      dealt=true;
+      if(fallbackT){ clearTimeout(fallbackT); var ti=_pendingDealTimers.indexOf(fallbackT); if(ti>=0)_pendingDealTimers.splice(ti,1); fallbackT=0; }
+      try{ if(window.HansenHeroHit) window.HansenHeroHit(dmg,newHP,maxHP); }catch(e){}
+    }
     try{
       /* 🔴 v537(Hansen 定稿): boss 攻击特效总开关——boss 选择页横条上的 ON/OFF 滑块(hansen_cards.js 写 localStorage 'hansen_bossfx_on')。OFF('0')时全部攻击特效一律不放, 但 deal() 立即执行→HansenHeroHit 掉血反馈/血条/飘字完全照常, 游戏逻辑零改变(v487 铁则: 掉血反馈永不被破坏)。缺省/读取异常一律视为开。 */
       try{ if(localStorage.getItem('hansen_bossfx_on')==='0'){ deal(); return; } }catch(e0){}
@@ -14959,7 +14985,7 @@ var FX={ '星核帝皇·弗沙欧':{t:'fushaou',sz:1.0,sp:1.0,fxi:1.0,dealDelay:
       // 🔴 v532: boss 特效后台调参覆盖层(设置→Boss特效·密码门)。override 合并后 dealDelay 随 sp 反比换算, 慢速时兜底不提前扣血。
       try{ var __ov=JSON.parse(localStorage.getItem('hansen_bossfx_override')||'{}')[name];
         if(__ov){ var __base=fx; fx=Object.assign({},__base,__ov);
-          if(__ov.sp&&__base.dealDelay){ fx.dealDelay=Math.round(__base.dealDelay*((__base.sp||1)/__ov.sp)); } }
+          if(__ov.sp&&__base.dealDelay){ fx.dealDelay=Math.round(__base.dealDelay*((__base.sp||1)/__ov.sp)); fx._dealDelayScaled=true; } }
         /* v533: 配色 filter——每次攻击按 override 重设容器层(hue/sat/bri 任一存在→设, 否则 none) */
         if(window.__hansenFxLayer){ var __f='';
           if(__ov){ if(__ov.hue)__f+='hue-rotate('+__ov.hue+'deg) '; if(__ov.sat)__f+='saturate('+__ov.sat+') '; if(__ov.bri)__f+='brightness('+__ov.bri+') '; }
@@ -14967,9 +14993,17 @@ var FX={ '星核帝皇·弗沙欧':{t:'fushaou',sz:1.0,sp:1.0,fxi:1.0,dealDelay:
           if(window.__hansenFxLayerBack)window.__hansenFxLayerBack.style.filter=__f?__f.trim():'none'; /* 🔴 v536(BUG#70): 背景层同色 */ } }catch(e){}
       /* 🔴v891(Hansen: boss狂怒变大时·攻击特效要跟着一起变大·否则位移错位): 检测boss是否狂怒态→给fx.sz乘狂怒放大系数(与boss视觉放大1.0/.9304≈1.075一致)·特效随boss同步放大·锚点(bossVis视觉盒)本就跟随·尺寸也跟上=不错位。 */
       try{ var __sp=bossSprite(); if(__sp && __sp.classList.contains('boss-rage')){ var __rf=1.075; fx=Object.assign({},fx,{sz:(fx.sz||1)*__rf}); } }catch(e){}
-      setTimeout(deal,(fx&&fx.dealDelay)?fx.dealDelay:750);
+      fallbackT=setTimeout(deal,(fx&&fx.dealDelay)?fx.dealDelay:750);
+      _pendingDealTimers.push(fallbackT);
       playFx(fx,bs,hs,deal);
     }catch(e){ deal(); }
+  };
+  window.HansenBossAttack.cancel=function(){
+    _attackGen++;
+    _clearAttackTimers();
+    try{ if(window.FXCore && typeof window.FXCore.cancelAll==='function') window.FXCore.cancelAll(); }catch(e){}
+    try{ if(window.__hansenFxLayer) window.__hansenFxLayer.innerHTML=''; }catch(e){}
+    try{ if(window.__hansenFxLayerBack) window.__hansenFxLayerBack.innerHTML=''; }catch(e){}
   };
 })();
 
@@ -15031,7 +15065,14 @@ function setAllBossClear(on){
         s2.bossWins=bw; s2.bossWon=won; s2.bossUnlocked=20;  //🔴v807: boss 的「锁」由 bossUnlocked(解锁到第几关·getUnlockedBossLv/选关界面读它·非 bossWon)控制 → 一键通关必须把 bossUnlocked 也写满20, 否则 boss 仍是加锁状态(v804/v806 只写 bossWon 是不够的·赛季岛/常规岛同此机制)
         try{localStorage.setItem(k2,JSON.stringify(s2));}catch(e){} }
       /* 🔴v884(Hansen: 密码/一键通关要能进单词大陆关卡): 一键通关也写满8个单词大陆岛的 landN_prog(land岛关卡解锁靠landN_prog·非bossUnlocked)。备份原值→关闭时还原。 */
-      try{ var _lbak={}; for(var _li=1;_li<=8;_li++){ var _lk='land'+_li+'_prog'; _lbak[_lk]=localStorage.getItem(_lk); localStorage.setItem(_lk,'8'); } localStorage.setItem('hansen_admin_landprog_bak',JSON.stringify(_lbak)); }catch(e){}
+      try{
+        if(!localStorage.getItem('hansen_admin_landprog_bak')){
+          var _lbak={};
+          for(var _li=1;_li<=8;_li++){ var _lk='land'+_li+'_prog'; _lbak[_lk]=localStorage.getItem(_lk); }
+          localStorage.setItem('hansen_admin_landprog_bak',JSON.stringify(_lbak));
+        }
+        for(var _li2=1;_li2<=8;_li2++){ localStorage.setItem('land'+_li2+'_prog','8'); }
+      }catch(e){}
       try{localStorage.setItem(CLEARALL_ON,'1');}catch(e){}
     } else {
       /* 🔴v884: 关闭一键通关→还原8个landN_prog真实值 */
@@ -15229,7 +15270,8 @@ function closeOvl(){var o=document.getElementById('hbafx-ovl');if(o&&o.parentNod
 function openHiddenGate(){
   if(isLocked()) return;
   injectCSS();closeOvl();
-  if(sessionStorage.getItem(SSK)==='1'){openPanel(false);return;}
+  var _authed=false; try{ _authed=(sessionStorage.getItem(SSK)==='1'); }catch(e){}
+  if(_authed){openPanel(false);return;}
   var o=document.createElement('div');o.className='hbafx-ovl';o.id='hbafx-ovl';
   o.innerHTML='<div class="hbafx-box" style="max-width:300px"><div class="hbafx-pwbox">'+
     '<p style="font-size:14.5px;color:#e9d5ff;font-weight:800;text-align:center;letter-spacing:2px">输入密码</p>'+
@@ -15445,7 +15487,7 @@ function openPanel(userMode){
        '<div class="hbafx-row"><label>📏 大小</label><input type="range" min="30" max="120" value="69" id="diffIcSizeRange"><span class="hbafx-val" id="diffIcSizeVal">69px</span></div>'+
        '<div class="hbafx-row"><label>↕️ 上下</label><input type="range" min="-30" max="30" value="0" id="diffIcDyRange"><span class="hbafx-val" id="diffIcDyVal">0px</span></div>'+
        '<div class="hbafx-row"><label>📦 框大小</label><input type="range" min="48" max="150" value="60" id="diffIcHRange"><span class="hbafx-val" id="diffIcHVal">60px</span></div>'+
-       '<div style="display:flex;align-items:center;justify-content:center;gap:14px;margin-top:9px;padding:12px;background:rgba(255,255,255,.04);border-radius:10px"><div id="diffIcPvB0" style="background:#fbfcfe;border:1.5px solid #e3e9f2;border-radius:12px;height:60px;padding:0 13px;box-sizing:border-box;display:flex;align-items:center;justify-content:center"><img id="diffIcPv0" src="speed/slow.webp?v=1165" alt="" style="width:69px;height:69px;object-fit:contain"></div><div id="diffIcPvB1" style="background:#fbfcfe;border:1.5px solid #e3e9f2;border-radius:12px;height:60px;padding:0 13px;box-sizing:border-box;display:flex;align-items:center;justify-content:center"><img id="diffIcPv1" src="speed/medium.webp?v=1165" alt="" style="width:69px;height:69px;object-fit:contain"></div><div id="diffIcPvB2" style="background:#fbfcfe;border:1.5px solid #e3e9f2;border-radius:12px;height:60px;padding:0 13px;box-sizing:border-box;display:flex;align-items:center;justify-content:center"><img id="diffIcPv2" src="speed/fast.webp?v=1165" alt="" style="width:69px;height:69px;object-fit:contain"></div></div>'+
+       '<div style="display:flex;align-items:center;justify-content:center;gap:14px;margin-top:9px;padding:12px;background:rgba(255,255,255,.04);border-radius:10px"><div id="diffIcPvB0" style="background:#fbfcfe;border:1.5px solid #e3e9f2;border-radius:12px;height:60px;padding:0 13px;box-sizing:border-box;display:flex;align-items:center;justify-content:center"><img id="diffIcPv0" src="speed/slow.webp?v=1166" alt="" style="width:69px;height:69px;object-fit:contain"></div><div id="diffIcPvB1" style="background:#fbfcfe;border:1.5px solid #e3e9f2;border-radius:12px;height:60px;padding:0 13px;box-sizing:border-box;display:flex;align-items:center;justify-content:center"><img id="diffIcPv1" src="speed/medium.webp?v=1166" alt="" style="width:69px;height:69px;object-fit:contain"></div><div id="diffIcPvB2" style="background:#fbfcfe;border:1.5px solid #e3e9f2;border-radius:12px;height:60px;padding:0 13px;box-sizing:border-box;display:flex;align-items:center;justify-content:center"><img id="diffIcPv2" src="speed/fast.webp?v=1166" alt="" style="width:69px;height:69px;object-fit:contain"></div></div>'+
        '</div>';
     /* 🔴v775 左上角头像大小调节器(藏管理员·难度图标下方·Hansen嫌头像太小): 框大小+形象大小各自独立·拖动写localStorage·各岛开机读取生效 */
     h+='<div style="margin-top:10px;padding:12px 13px;background:#1c1230;border:1.5px solid #4c3268;border-radius:12px">'+
@@ -15454,7 +15496,7 @@ function openPanel(userMode){
        '<div class="hbafx-row"><label>📦 方框大小</label><input type="range" min="32" max="60" value="60" id="avFrameRange"><span class="hbafx-val" id="avFrameVal">60px</span></div>'+
        '<div class="hbafx-row"><label>🧍 形象大小</label><input type="range" min="55" max="115" value="95" id="avImgRange"><span class="hbafx-val" id="avImgVal">95%</span></div>'+
        '<div style="display:flex;align-items:center;justify-content:center;margin-top:9px;padding:18px;background:rgba(255,255,255,.04);border-radius:10px">'+
-         '<div id="avPvBox" style="width:var(--hsnAvSize,60px);height:var(--hsnAvSize,60px);border-radius:13px;background:#34c3e0;overflow:hidden;position:relative;flex:none"><img id="avPvImg" src="avatars/01.webp?v=1165" alt="" style="position:absolute;inset:0;margin:auto;max-width:var(--hsnAvImg,95%);max-height:var(--hsnAvImg,95%);width:auto;height:auto;object-fit:contain"></div>'+
+         '<div id="avPvBox" style="width:var(--hsnAvSize,60px);height:var(--hsnAvSize,60px);border-radius:13px;background:#34c3e0;overflow:hidden;position:relative;flex:none"><img id="avPvImg" src="avatars/01.webp?v=1166" alt="" style="position:absolute;inset:0;margin:auto;max-width:var(--hsnAvImg,95%);max-height:var(--hsnAvImg,95%);width:auto;height:auto;object-fit:contain"></div>'+
        '</div>'+
        '</div>';
     /* 🔴 v804: 一键通关所有 Boss 开关(藏管理员·头像调节器下方·Hansen): ON=18岛360关全标记通关, OFF=精确还原真实进度 */
@@ -15467,7 +15509,7 @@ function openPanel(userMode){
        /* 🔴v1055 新增：宠物等级 / 角色等级 直接调节（管理员用）。
           宠物按 PET_STAGES 分 36 阶（xp 阈值 0→7000），角色等级由 charXP 决定。
           两者都只改数据不改规则，改完刷新即生效。 */
-       +'<div class="hbafx-card" style="margin-top:14px">'+
+       '<div class="hbafx-card" style="margin-top:14px">'+
        '<div class="hbafx-bn"><b>🐾 宠物等级调节</b></div>'+
        '<div class="hbafx-mv">直接设定宠物阶段（1-36）。改完自动补足对应经验并刷新。</div>'+
        '<div class="hbafx-row" style="margin-top:9px">'+
@@ -15487,7 +15529,7 @@ function openPanel(userMode){
        'style="flex:1;padding:9px;border-radius:9px;border:1.5px solid #7c3aed;background:#1a1024;color:#e9d5ff;font-size:13px">'+
        '<button id="hbafxLvlGo" style="padding:9px 14px;border-radius:9px;border:none;background:linear-gradient(135deg,#38bdf8,#0284c7);color:#fff;font-size:12.5px;font-weight:800;cursor:pointer">设定</button>'+
        '</div><div id="hbafxLvlNote" style="font-size:11px;color:#c4b5fd;margin-top:6px"></div>'+
-       '</div>'
+       '</div>'+
        '</div>';
   }
   h+='</div><div class="hbafx-ft"><button class="hbafx-btn sec" id="hbafxRstAll">全部恢复默认</button><button class="hbafx-btn pri" id="hbafxDone">完 成</button></div></div>';
@@ -15495,9 +15537,11 @@ function openPanel(userMode){
   (function(){var ce=o.querySelector('#hbafxCardEntry');if(ce)ce.onclick=function(){openCardGate();};})(); /* 🔴 v539: 必须 o.querySelector——此刻 o 尚未 appendChild 进文档, document.getElementById 找不到会静默漏绑(开发期真机抓获的时序bug) */
   /* 🔴v766/v768 难度图标调节器接线(管理员模式才有这些元素·用户模式querySelector=null自动跳过): 图标大小/图标上下/框大小3档·框大小=独立固定高度·与图标大小彻底解耦·写localStorage(size/dy/h)·拼写对战开机读取生效 */
   (function(){var KS='hansen_sb_diffic_size',KD='hansen_sb_diffic_dy',KH='hansen_sb_diffic_h';
-    var sz=parseInt(localStorage.getItem(KS),10); if(isNaN(sz))sz=69;
-    var dy=parseInt(localStorage.getItem(KD),10); if(isNaN(dy))dy=0;
-    var fh=parseInt(localStorage.getItem(KH),10); if(isNaN(fh))fh=60;
+    var sz=NaN,dy=NaN,fh=NaN;
+    try{ sz=parseInt(localStorage.getItem(KS),10); dy=parseInt(localStorage.getItem(KD),10); fh=parseInt(localStorage.getItem(KH),10); }catch(e){}
+    if(isNaN(sz))sz=69;
+    if(isNaN(dy))dy=0;
+    if(isNaN(fh))fh=60;
     var rS=o.querySelector('#diffIcSizeRange'),rD=o.querySelector('#diffIcDyRange'),rH=o.querySelector('#diffIcHRange');
     var pv=[o.querySelector('#diffIcPv0'),o.querySelector('#diffIcPv1'),o.querySelector('#diffIcPv2')];
     var pvb=[o.querySelector('#diffIcPvB0'),o.querySelector('#diffIcPvB1'),o.querySelector('#diffIcPvB2')];
@@ -15513,12 +15557,14 @@ function openPanel(userMode){
     paint();})();
   /* 🔴v775 左上角头像大小调节器接线(管理员才有这些元素·用户模式querySelector=null自动跳过): 框大小--hsnAvSize+形象大小--hsnAvImg各自独立·写localStorage(hansen_av_frame/img)·各岛hansen_avatar.js开机读取·顶栏头像+预览当场变 */
   (function(){var KF='hansen_av_frame',KI='hansen_av_img';
-    var fr=parseInt(localStorage.getItem(KF),10); if(isNaN(fr))fr=60; if(fr>60)fr=60; if(fr<32)fr=32;
-    var ig=parseInt(localStorage.getItem(KI),10); if(isNaN(ig))ig=95;
+    var fr=NaN,ig=NaN;
+    try{ fr=parseInt(localStorage.getItem(KF),10); ig=parseInt(localStorage.getItem(KI),10); }catch(e){}
+    if(isNaN(fr))fr=60; if(fr>60)fr=60; if(fr<32)fr=32;
+    if(isNaN(ig))ig=95;
     var de=document.documentElement;
     de.style.setProperty('--hsnAvSize',fr+'px'); de.style.setProperty('--hsnAvImg',ig+'%');
     /* 预览显示当前头像角色立绘(只换src·尺寸靠CSS变量自动随动) */
-    try{var av=JSON.parse(localStorage.getItem('hsn_avatar')||'{}');var cur=parseInt(av.cur,10)||1;var pi=o.querySelector('#avPvImg');if(pi)pi.src='avatars/'+(cur<10?'0'+cur:cur)+'.webp?v=1165';}catch(e){}
+    try{var av=JSON.parse(localStorage.getItem('hsn_avatar')||'{}');var cur=parseInt(av.cur,10)||1;var pi=o.querySelector('#avPvImg');if(pi)pi.src='avatars/'+(cur<10?'0'+cur:cur)+'.webp?v=1166';}catch(e){}
     var rF=o.querySelector('#avFrameRange'),rI=o.querySelector('#avImgRange');
     if(rF){rF.value=fr; var fV=o.querySelector('#avFrameVal'); if(fV)fV.textContent=fr+'px';
       rF.addEventListener('input',function(){fr=+this.value; var l=o.querySelector('#avFrameVal'); if(l)l.textContent=fr+'px'; try{localStorage.setItem(KF,String(fr));}catch(e){} de.style.setProperty('--hsnAvSize',fr+'px');});}
@@ -15683,8 +15729,19 @@ function boot(){
   var sc=document.getElementById('settingsContent');
   if(sc){
     ensureEntry();
-    try{ new MutationObserver(function(){ensureEntry();}).observe(sc,{childList:true}); }catch(e){ setInterval(ensureEntry,1500); }
-  }else{ setInterval(ensureEntry,1500); }
+    try{ new MutationObserver(function(){ensureEntry();}).observe(sc,{childList:true}); }catch(e){ var _t1=0, _iv1=setInterval(function(){ ensureEntry(); if(++_t1>=40) clearInterval(_iv1); },1500); }
+  }else{
+    var _t2=0, _iv2=setInterval(function(){
+      var sc2=document.getElementById('settingsContent');
+      if(sc2){
+        clearInterval(_iv2);
+        ensureEntry();
+        try{ new MutationObserver(function(){ensureEntry();}).observe(sc2,{childList:true}); }catch(e){}
+        return;
+      }
+      if(++_t2>=40) clearInterval(_iv2);
+    },1500);
+  }
 }
 if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',boot);}else{boot();}
 })();

@@ -145,9 +145,12 @@
     save(LOG_KEY, HITS);
 
     try {
+      /* 🔴v1166：动态委托到 Storage.prototype（而不是写死未包装的 rawSet/rawRemove/rawClear），
+         这样后加载的 HansenBackup 恢复冻结钩子（挂在 Storage.prototype 上）不会被自有属性绕过。 */
       LS.setItem = function (k, v) {
         try { if (KEY_RE.test(String(k))) note('写入', k, String(v || '').length + ' 字节'); } catch (e) {}
-        return rawSet.call(LS, k, v);
+        var fn = (proto && typeof proto.setItem === 'function') ? proto.setItem : rawSet;
+        return fn.call(LS, k, v);
       };
       LS.removeItem = function (k) {
         try {
@@ -157,11 +160,13 @@
             note('❗删除', k, had ? ('原有 ' + had + ' 字节') : '(本就不存在)');
           }
         } catch (e) {}
-        return rawRemove.call(LS, k);
+        var fn = (proto && typeof proto.removeItem === 'function') ? proto.removeItem : rawRemove;
+        return fn.call(LS, k);
       };
       LS.clear = function () {
         try { note('❗清空全部 localStorage', '(clear)', ''); } catch (e) {}
-        return rawClear.call(LS);
+        var fn = (proto && typeof proto.clear === 'function') ? proto.clear : rawClear;
+        return fn.call(LS);
       };
       INSTALLED = true;
     } catch (e) {

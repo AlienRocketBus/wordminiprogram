@@ -25,6 +25,8 @@
   var curIdx = 0;
   var curMode = 'cn';
   var curKeyHandler = null;   // 物理键盘 handler (切题/关闭时移除)
+  var curEscHandler = null;   // ESC 关闭 handler (关闭时移除，防泄漏)
+  var curSubmitTimer = null;  // 200ms 自动判题定时器 (退格/切题/关闭时清掉)
   var stats = { correct: 0, assisted: 0, wrong: 0, total: 0 };
   // 🔴 BUG#51 (v471): 锁住整页滚动用 —— 复习/拼写练习是全屏覆盖层, 必须锁 body 滚动,
   // 否则手指在键盘上稍微上滑就会滚动背后的长页面、右侧冒出滚动条、没法打字。
@@ -127,8 +129,10 @@
   // 工具: 关闭练习 (清状态)
   function close(){
     sessionToken++;
+    if(curSubmitTimer){ clearTimeout(curSubmitTimer); curSubmitTimer = null; }
     if(curTimerInterval){ clearInterval(curTimerInterval); curTimerInterval = null; }
     if(curKeyHandler){ document.removeEventListener('keydown', curKeyHandler); curKeyHandler = null; }
+    if(curEscHandler){ document.removeEventListener('keydown', curEscHandler); curEscHandler = null; }
     // 🔴 BUG#51 (v471): 还原整页滚动 (与 start 的锁成对; curMask 移除时其 touchmove 监听随之销毁)
     try {
       if(curMask){ curMask.removeEventListener('touchmove', _hspBlockScroll, { passive: false }); }
@@ -185,8 +189,8 @@
     // v1165: 拼写题配图不能印着答案（去掉图里的英文标签，太空就用默认图标）
     var wordEmoji = (window.__hsnQuizPic ? window.__hsnQuizPic(w) : w.emoji) || (curMode === 'listen' ? '🎧' : '📝');
     var target = (w.en || '').toLowerCase();
-    var targetLetters = target.replace(/ /g, '').length;
-    var typed = '';   // 已输入字母 (不含空格)
+    var targetLetters = target.replace(/[^a-z]/g, '').length;
+    var typed = '';   // 已输入字母 (不含空格与连字符等非字母)
     var hintUsed = false; // HF2: 用过任何字母提示就不再算“独立正确”。
 
     var prompt = curMode === 'listen'
@@ -200,6 +204,7 @@
     var slotsHtml = '';
     target.split('').forEach(function(ch, i){
       if(ch === ' ') slotsHtml += '<div class="typing-slot space" id="hspSlot'+i+'"></div>';
+      else if(!/[a-z]/.test(ch)) slotsHtml += '<div class="typing-slot filled" id="hspSlot'+i+'" style="border-bottom-color:transparent">'+esc(ch)+'</div>';
       else slotsHtml += '<div class="typing-slot" id="hspSlot'+i+'"></div>';
     });
 
@@ -242,6 +247,7 @@
         var el = document.getElementById('hspSlot'+i);
         if(!el) continue;
         if(target[i] === ' '){ el.textContent = ' '; continue; }
+        if(!/[a-z]/.test(target[i])){ el.textContent = target[i]; el.classList.add('filled'); continue; }
         if(idx < typed.length){ el.textContent = typed[idx]; el.classList.add('filled'); }
         else { el.textContent = ''; el.classList.remove('filled'); }
         idx++;
@@ -253,15 +259,16 @@
     function colorSlots(color){
       for(var i = 0; i < target.length; i++){
         var el = document.getElementById('hspSlot'+i);
-        if(el && target[i] !== ' '){ el.style.borderBottomColor = color; el.style.color = color; }
+        if(el && /[a-z]/.test(target[i])){ el.style.borderBottomColor = color; el.style.color = color; }
       }
     }
 
     function checkAnswer(){
       if(answered || myToken !== sessionToken) return;
+      if(curSubmitTimer){ clearTimeout(curSubmitTimer); curSubmitTimer = null; }
       answered = true;
       stopTimer();
-      var isRight = typed.toLowerCase() === target.replace(/ /g, '');
+      var isRight = typed.toLowerCase() === target.replace(/[^a-z]/g, '');
       colorSlots(isRight ? '#22c55e' : '#ef4444');
       if(isRight){
         if(hintUsed){
@@ -308,10 +315,14 @@
       typed += l;
       fillSlots();
       try { if(window.playBeep) window.playBeep(700 + typed.length * 40, 0.04); } catch(e){}
-      if(typed.length >= targetLetters){ setTimeout(function(){ if(myToken === sessionToken) checkAnswer(); }, 200); }
+      if(typed.length >= targetLetters){
+        if(curSubmitTimer){ clearTimeout(curSubmitTimer); }
+        curSubmitTimer = setTimeout(function(){ curSubmitTimer = null; if(myToken === sessionToken) checkAnswer(); }, 200);
+      }
     }
     function hspDel(){
       if(answered || myToken !== sessionToken) return;
+      if(curSubmitTimer){ clearTimeout(curSubmitTimer); curSubmitTimer = null; }
       if(typed.length === 0) return;
       typed = typed.slice(0, -1);
       fillSlots();
@@ -319,12 +330,15 @@
     function hspHint(){
       if(answered || myToken !== sessionToken) return;
       hintUsed = true;
-      var nonSpace = target.replace(/ /g, '');
+      var nonSpace = target.replace(/[^a-z]/g, '');
       if(typed.length < nonSpace.length){
         typed += nonSpace[typed.length];
         fillSlots();
         if(hintEl){ hintEl.textContent = '💡 已填入一个字母'; setTimeout(function(){ if(hintEl && myToken === sessionToken) hintEl.textContent = ''; }, 1200); }
-        if(typed.length >= targetLetters){ setTimeout(function(){ if(myToken === sessionToken) checkAnswer(); }, 200); }
+        if(typed.length >= targetLetters){
+          if(curSubmitTimer){ clearTimeout(curSubmitTimer); }
+          curSubmitTimer = setTimeout(function(){ curSubmitTimer = null; if(myToken === sessionToken) checkAnswer(); }, 200);
+        }
       }
     }
 
@@ -408,11 +422,19 @@
     if(!words || words.length === 0){
       if(window.HansenReview && typeof window.HansenReview._toast === 'function'){
         window.HansenReview._toast('暂时没有错题哦, 先去打 boss 吧!');
-      } else { alert('暂时没有错题, 先去打 boss 攒错题吧!'); }
+      } else if(window.HansenToast && typeof HansenToast.say === 'function'){
+        HansenToast.say('暂时没有错题哦, 先去打 boss 吧!');
+      } else if(typeof window.showToast === 'function'){
+        window.showToast('暂时没有错题哦, 先去打 boss 吧!');
+      }
       return;
     }
     words = words.filter(function(w){ return w && typeof w.en === 'string' && w.en.length > 0; });
-    if(words.length === 0){ alert('错题数据有问题, 请重新打 boss 攒错题'); return; }
+    if(words.length === 0){
+      if(window.HansenToast && typeof HansenToast.say === 'function') HansenToast.say('错题数据有问题, 请重新打 boss 攒错题');
+      else if(typeof window.showToast === 'function') window.showToast('错题数据有问题, 请重新打 boss 攒错题');
+      return;
+    }
 
     sessionToken++;
     curMode = mode;
@@ -435,13 +457,13 @@
     } catch(e){}
 
     var myToken = sessionToken;
-    var escHandler = function(e){
+    if(curEscHandler){ document.removeEventListener('keydown', curEscHandler); curEscHandler = null; }
+    curEscHandler = function(e){
       if(e.key === 'Escape' || e.keyCode === 27){
         if(myToken === sessionToken) close();
-        document.removeEventListener('keydown', escHandler);
       }
     };
-    document.addEventListener('keydown', escHandler);
+    document.addEventListener('keydown', curEscHandler);
 
     if(!document.getElementById('hspGlobalCss')){
       var st = document.createElement('style');

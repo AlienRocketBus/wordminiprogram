@@ -60,13 +60,16 @@
   try {
     var ls = window.localStorage;
     if (!ls) return;
-    if (Storage.prototype.setItem && Storage.prototype.setItem.__hsnMine) return;   /* 已经是最外层，不用重装 */
-    var rawSet = Storage.prototype.setItem.bind(ls);
+    /* 🔴v1166：检查并标记 ls.setItem（而不是 Storage.prototype.setItem），同时链式调用当前 ls.setItem，
+       既保留凭证生死簿（cred_trap）日志，也透过 Storage.prototype 走恢复冻结锁，重装判据真正生效。 */
+    if (ls.setItem && ls.setItem.__hsnMine) return;   /* 已经是最外层，不用重装 */
+    var rawSet = ls.setItem.bind(ls);
     var rawRemove = ls.removeItem.bind(ls);
     var timer = null;
 
     function ping(k) {
       if (!worthSync(k)) return;
+      try { if (window.HansenBackup && typeof HansenBackup.restoreFrozen === 'function' && HansenBackup.restoreFrozen()) return; } catch (e) {}
       /* 自己也做一次节流：连答十题不必派发十次事件 */
       if (timer) return;
       timer = setTimeout(function () {
@@ -86,7 +89,7 @@
       return r;
     };
     try {
-      Storage.prototype.setItem.__hsnMine = 1;      /* 标记"这层是我的"，供重装时判断 */
+      ls.setItem.__hsnMine = 1;      /* 标记"这层是我的"，供重装时判断 */
       ls.removeItem.__hsnMine = 1;
       Object.defineProperty(ls, '__hsnHooked', { value: 1, enumerable: false });
     } catch (e) { ls.__hsnHooked = 1; }

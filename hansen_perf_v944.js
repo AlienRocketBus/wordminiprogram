@@ -13,9 +13,12 @@
     var hasTouch = !!((window.navigator && Number(window.navigator.maxTouchPoints) > 0) || ('ontouchstart' in window));
     var desktopLike = fineHover || (!hasTouch && !coarsePrimary);
     if (!desktopLike) return;                                    // 横屏手机/平板仍留在当前游戏页
-    var KEY = 'hsnViewMode', mode = null;
-    try { mode = localStorage.getItem(KEY); } catch(e){}
-    if (mode === 'desktop') { injectSwitch(); return; }           // 电脑版: 照常全屏 + 右上角"切手机版"小钮
+    var KEY = 'hsnViewMode', mode = null, lsOk = true;
+    try {
+      if (/[?&]_vm=desktop(?:&|$)/.test(String(location.search || ''))) mode = 'desktop';
+      else mode = localStorage.getItem(KEY);
+    } catch(e){ lsOk = false; }
+    if (!lsOk || mode === 'desktop') { if (lsOk) injectSwitch(); return; }           // 存储受限或电脑版: 照常全屏，杜绝 _frame.html 重定向死循环
     // 没选过 或 选了手机版 → 跳到干净包裹页(它读 localStorage 决定弹选择器 还是 手机框)
     var target = '_frame.html?u=' + encodeURIComponent(location.href);
     try { location.replace(target); } catch(e){ try { location.href = target; } catch(e2){} }
@@ -67,9 +70,9 @@
         if(im.__hsnp) continue;
         im.__hsnp = 1;
         if(!im.getAttribute('decoding')) im.setAttribute('decoding','async');
-        // 向上4层全部登记为候选容器(boss卡/头像/卡册的img常嵌套2-3层深)
+        // 向上4层全部登记为候选容器(boss卡/头像/卡册的img常嵌套2-3层深)，排除 body/html 避免把首屏图误标为 lazy
         var up = im.parentElement, d = 0;
-        while(up && d < 4){
+        while(up && d < 4 && up !== document.body && up !== document.documentElement){
           if(!groups.has(up)) groups.set(up,[]);
           groups.get(up).push(im);
           up = up.parentElement; d++;

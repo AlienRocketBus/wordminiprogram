@@ -105,13 +105,13 @@
 
   // ===== 武器图标 =====
   var WICON = {
-    0:'<img src="weapons/bow.webp?v=1165" alt="">',
-    1:'<img src="weapons/pistol.webp?v=1165" alt="">',
-    2:'<img src="weapons/machinegun.webp?v=1165" alt="">',
-    3:'<img src="weapons/sniper.webp?v=1165" alt="">',
-    4:'<img src="weapons/gatling.webp?v=1165" alt="">',
-    5:'<img src="weapons/cannon.webp?v=1165" alt="">',
-    6:'<img src="weapons/photon.webp?v=1165" alt="">'
+    0:'<img src="weapons/bow.webp?v=1166" alt="">',
+    1:'<img src="weapons/pistol.webp?v=1166" alt="">',
+    2:'<img src="weapons/machinegun.webp?v=1166" alt="">',
+    3:'<img src="weapons/sniper.webp?v=1166" alt="">',
+    4:'<img src="weapons/gatling.webp?v=1166" alt="">',
+    5:'<img src="weapons/cannon.webp?v=1166" alt="">',
+    6:'<img src="weapons/photon.webp?v=1166" alt="">'
   };
 
   // ===== 🎨 配色皮肤(12 变量/套) =====
@@ -128,7 +128,7 @@
   var SKIN_ORDER = ['cream','mint','sky','peach','lavender','light'];
   var curSkin = (function(){ try{ var k=localStorage.getItem(SKIN_KEY); return SKINS[k]?k:'cream'; }catch(e){ return 'cream'; } })();
   function applySkin(key){
-    if(!SKINS[key]) key='auto';
+    if(!SKINS[key]) key='cream';
     curSkin=key;
     try{ localStorage.setItem(SKIN_KEY,key); }catch(e){}
     var mask=document.getElementById('hsnGearMask'); if(!mask) return;
@@ -205,7 +205,7 @@
   function clearProof(p){try{var r=readProof(p);if(!r.ok)return false;if(!r.value)return true;localStorage.removeItem(PROOF_KEY);return localStorage.getItem(PROOF_KEY)===null;}catch(e){return false;}}
   function cleanup(p){return clearProof(p)&&clearPending();}
   function clearOrphanProof(){try{var raw=localStorage.getItem(PROOF_KEY);if(raw===null)return true;var x=JSON.parse(raw),level=Math.floor(Number(x&&x.level)),price=x&&priceFor(x.kind,level),before=Number(x&&x.before);if(!x||x.version!==942||!price||x.price!==price||!isFinite(before)||Math.floor(before)!==before||before<price||x.after!==before-price||(x.state!=='prepared'&&x.state!=='paid')||!/^gear-[a-z0-9-]{8,160}$/i.test(String(x.txid||'')))return false;localStorage.removeItem(PROOF_KEY);return localStorage.getItem(PROOF_KEY)===null;}catch(e){return false;}}
-  function assetLevel(p){var r=readState();return r.ok?{ok:true,value:p.kind==='weapon'?r.value.weaponLvl:r.value.hpLvl}:{ok:false,value:0};}
+  function assetLevel(p){var r=readState();return r.ok?{ok:true,value:p.kind==='weapon'?(r.value.weaponMax|0):(r.value.hpMax|0)}:{ok:false,value:0};}
   function deliver(p){
     var r=readState();if(!r.ok)return false;var g=r.value,mprop=p.kind==='weapon'?'weaponMax':'hpMax',prop=p.kind==='weapon'?'weaponLvl':'hpLvl',cur=g[mprop]|0;if(cur>=p.level)return true;
     var gs=gemsState(),pf=readProof(p);if(cur!==p.level-1||!gs.ok||gs.value!==p.after||!pf.ok||!pf.value||pf.value.state!=='paid')return false;g[mprop]=p.level;g[prop]=p.level;if(!write(g))return false;var check=readState();return check.ok&&check.value[prop]>=p.level;
@@ -285,18 +285,20 @@
 
   function render(){
     var mask=document.getElementById('hsnGearMask'); if(!mask) return;
-    mask.querySelector('#hgBal').textContent='💎 '+gems();
+    var gBal = gems();
+    mask.querySelector('#hgBal').textContent='💎 '+(isFinite(gBal)?gBal:'--');
     mask.querySelectorAll('.hg-tab').forEach(function(tb){ tb.classList.toggle('on', tb.getAttribute('data-tab')===curTab); });
     var body=mask.querySelector('#hgBody'); var g=read(); var h='';
 
     if(curTab==='weapon'){
       //🔴v853 武器试用功能完全移除(Hansen·"武器完全没有任何试用功能"): 去掉"全武器试玩24小时"按钮+每把武器的"试用"按钮+试玩期临时切换武器。武器只按真实拥有渲染。
-      h+='<div class="hg-hint">武器只是攻击特效皮肤，伤害都一样。按顺序解锁，自动换上最新那把的攻击动画。</div>';
+      h+='<div class="hg-hint">武器只是攻击特效皮肤，伤害都一样。已解锁的皮肤可以随时自由切换。</div>';
+      var wMax = g.weaponMax|0;
       for(var i=0;i<WEAPONS.length;i++){
         var w=WEAPONS[i], cls='hg-row', act='';
-        if(i < g.weaponLvl){ cls+=' '; act='<span class="hg-tag owned">已拥有</span>'; }
-        else if(i === g.weaponLvl){ cls+=' cur'; act='<span class="hg-tag cur">使用中</span>'; }
-        else if(i === g.weaponLvl+1){ act = gems()>=w.price
+        if(i === g.weaponLvl){ cls+=' cur'; act='<span class="hg-tag cur">使用中</span>'; }
+        else if(i <= wMax){ act='<button class="hg-btn swap" data-act="eqW" data-lv="'+i+'">装备</button>'; }
+        else if(i === wMax+1){ act = (isFinite(gBal) && gBal>=w.price)
             ? '<button class="hg-btn buy" data-act="buyW">解锁 '+w.price+' 💎</button>'
             : '<button class="hg-btn poor">需 '+w.price+' 💎</button>'; }
         else { cls+=' locked'; act='<span class="hg-tag max">未解锁</span>'; }
@@ -311,11 +313,11 @@
         /* v1035: 血量同样支持自由切换——可以换更高，也可以换回更低 */
         if(L !== g.hpLvl && L <= hMax){ act2='<button class="hg-btn swap" data-act="eqHP" data-lv="'+L+'">装备</button>'; }
         else if(L === g.hpLvl){ cls2+=' cur'; act2 = (L===TOP)?'<span class="hg-tag max">已满级</span>':'<span class="hg-tag cur">当前</span>'; }
-        else if(L === hMax+1){ act2 = gems()>=price2
+        else if(L === hMax+1){ act2 = (isFinite(gBal) && gBal>=price2)
             ? '<button class="hg-btn buy" data-act="buyHP">升级 '+price2+' 💎</button>'
             : '<button class="hg-btn poor">需 '+price2+' 💎</button>'; }
         else { cls2+=' locked'; act2='<span class="hg-tag max">未解锁</span>'; }
-        h+='<div class="'+cls2+'"><div class="hg-meta"><div class="hg-nm"><span class="hg-lvbadge">Lv'+L+'</span>血量 '+hp+'</div><div class="hg-sub">'+(L===0?'初始':'+'+(L*HP_STEP)+' 累计')+'</div></div><div class="hg-act">'+act2+'</div></div>';
+        h+='<div class="'+cls2+'"><div class="hg-meta"><div class="hg-nm"><span class="hg-lvbadge">Lv'+L+'</span>血量 '+hp+'</div><div class="hg-sub">'+(L===0?'初始':'+'+(hp-HP_BASE)+' 累计')+'</div></div><div class="hg-act">'+act2+'</div></div>';
       }
     }
     //🔴v853 护甲删除(Hansen·"护甲没什么必要"): 删掉整个护甲页签渲染分支。只剩武器皮肤+血量两个页签。
@@ -343,8 +345,8 @@
           var kind = (act === 'eqW') ? 'weapon' : 'hp';
           var lv = parseInt(btn.getAttribute('data-lv'), 10);
           var r = window.HansenGear && window.HansenGear.equip ? window.HansenGear.equip(kind, lv) : null;
-          if (r && r.ok) { try{ if(window.HansenToast) HansenToast('已换上'); }catch(e){} render(); }
-          else { try{ alert('切换失败：' + ((r && r.reason) || '未知')); }catch(e){} }
+          if (r && r.ok) { toast('已换上'); render(); }
+          else { toast('切换失败：' + ((r && r.reason) || '未知')); }
           return;
         }
         buy(act, btn.getAttribute('data-wi'));
@@ -355,12 +357,12 @@
   function buy(type, wi){
     var g=read(), result, label;
     //🔴v853 武器试用功能完全移除(Hansen·"武器完全没有任何试用功能"): 删掉 startTrial(开启全武器试玩) + trialW(试玩期切换武器) 两个处理器。
-    if(type==='buyW'){ var nw=WEAPONS[g.weaponLvl+1]; if(!nw) return;label=nw.name;result=purchaseGear('weapon');
+    if(type==='buyW'){ var nw=WEAPONS[(g.weaponMax|0)+1]; if(!nw) return;label=nw.name;result=purchaseGear('weapon');
       if(result.status!=='committed'){toast(result.status==='pending'?'钻石已扣，皮肤将在重载后自动交付且不会重复扣款':'钻石不够或购买记录无法保存，本次未扣款');return;}
       toast('已解锁皮肤「'+label+'」！打 Boss 换上更酷的攻击特效 🎬'); }  //🔴v853 武器皮肤化: 解锁的是攻击特效皮肤·不加战力
-    else if(type==='buyHP'){ if(g.hpLvl>=10) return;result=purchaseGear('hp');
+    else if(type==='buyHP'){ if((g.hpMax|0)>=HP_VALUES.length-1) return;result=purchaseGear('hp');
       if(result.status!=='committed'){toast(result.status==='pending'?'钻石已扣，血量升级将在重载后自动交付':'钻石不够或购买记录无法保存，本次未扣款');return;}
-      var latest=read();toast('血量上限提升到 '+(HP_BASE+latest.hpLvl*HP_STEP)+'！'); }
+      var latest=read();toast('血量上限提升到 '+(HP_VALUES[latest.hpLvl]||HP_BASE)+'！'); }
     //🔴v853 护甲删除(Hansen·"护甲没什么必要"): 删掉 buyAR 护甲购买处理器。
     render();
   }

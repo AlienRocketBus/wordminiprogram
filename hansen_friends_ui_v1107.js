@@ -369,7 +369,8 @@
        没登录时顶部直接给一句话 + 一个去登录的按钮，下面的输入框禁用。
        **不要让人做注定失败的操作。** */
     var err = v.err || null;
-    var noLogin = !!(err && (err.kind === 'expired' || /登录/.test(err.reason || '')));
+    /* 🔴v1166：err.kind === 'session' 是会话暂时没就绪（会自动重试），不再因文案含「登录」被误判成未登录锁死界面 */
+    var noLogin = !!(err && (err.kind === 'expired' || (!err.kind && /登录/.test(err.reason || ''))));
     var expired = noLogin && /过期/.test((err && err.reason) || '');
     var on = friends.filter(function (f) { return f.online && !f.pending; }).length;
 
@@ -446,8 +447,8 @@
     );
 
     if (q('frX')) q('frX').onclick = close;
-    if (q('frOn')) q('frOn').onclick = function () { F().setStatus('online'); refresh(); };
-    if (q('frHide')) q('frHide').onclick = function () { F().setStatus('hidden'); refresh(); };
+    if (q('frOn')) q('frOn').onclick = function () { if (!F()) return; F().setStatus('online'); refresh(); };
+    if (q('frHide')) q('frHide').onclick = function () { if (!F()) return; F().setStatus('hidden'); refresh(); };
     if (q('frAdd')) q('frAdd').onclick = function () { doAdd(); };
     if (q('frRetry')) q('frRetry').onclick = function () { _sessTries = 0; render({ loading: true }); refresh(); };
     if (q('frGoLogin')) q('frGoLogin').onclick = function () {
@@ -486,6 +487,7 @@
         var f = list[Number(b.getAttribute('data-acc'))];
         if (!f) return;
         b.disabled = true; b.textContent = '…';
+        if (!F()) return;
         F().addFriend(f.cid).then(function (r) {
           _tip = r.ok ? { msg: r.mutual ? ('✅ 你和 ' + r.name + ' 已经互为好友了') : ('✅ 已加 ' + r.name), good: true, at: Date.now() }
                       : { msg: splitReason(r).human || '没加上，等会儿再试', good: false, at: Date.now() };
@@ -496,7 +498,7 @@
     box.querySelectorAll('[data-ign]').forEach(function (b) {
       b.onclick = function () {
         var f = list[Number(b.getAttribute('data-ign'))];
-        if (f) F().ignoreRequest(f.cid);
+        if (f && F()) F().ignoreRequest(f.cid);
         refresh();
       };
     });
@@ -515,11 +517,12 @@
     return '<div class="fr_card"><div class="fr_lbl">📨 收到的招呼'
       + (ib.unread ? '<span class="fr_new">' + ib.unread + ' 条新的</span>' : '') + '</div>'
       + ib.msgs.slice(0, 10).map(function (m) {
-          var ago = Math.max(0, Math.floor((now - (m.at || 0)) / 60000));
+          var ago = m.at ? Math.max(0, Math.floor((now - m.at) / 60000)) : 0;
+          var agoStr = !m.at ? '较早' : (ago < 1 ? '刚刚' : ago < 60 ? ago + ' 分钟前' : ago < 1440 ? Math.floor(ago / 60) + ' 小时前' : Math.floor(ago / 1440) + ' 天前');
           return '<div class="fr_msg"><div style="font-size:22px">' + esc(m.emoji) + '</div>'
             + '<div class="t">' + esc(m.text) + (m.isNew ? '<span class="fr_new">新</span>' : '')
             +   '<div class="w">' + esc(m.fromName) + (m.from ? ' · No.' + cidText(m.from) : '') + ' · '
-            +   (ago < 1 ? '刚刚' : ago < 60 ? ago + ' 分钟前' : Math.floor(ago / 60) + ' 小时前') + '</div></div>'
+            +   agoStr + '</div></div>'
             + '</div>';
         }).join('')
       + '</div>';
@@ -563,11 +566,13 @@
     });
   }
 
+  var _reqSeq = 0, _seenT = null;
   function refresh() {
     if (!F()) return;
     if (_retryT) { clearTimeout(_retryT); _retryT = null; }
+    var seq = ++_reqSeq;
     F().listFriends().then(function (r) {
-      if (!q(ID) || !q(ID).classList.contains('on') || _inDetail) return null;
+      if (seq !== _reqSeq || !q(ID) || !q(ID).classList.contains('on') || _inDetail) return null;
       if (!r || !r.ok) {
         if (r && r.kind === 'session') _sessTries++;
         /* 🔴v1109：**没登录要明说**，别让人以为功能坏了。
@@ -581,14 +586,15 @@
       _sessTries = 0;
       var mutual = (r.friends || []).filter(function (f) { return !f.pending; }).map(function (f) { return f.cid; });
       return F().inbox({ onlyFrom: mutual }).then(function (ib) {
-        if (!q(ID) || !q(ID).classList.contains('on') || _inDetail) return;
+        if (seq !== _reqSeq || !q(ID) || !q(ID).classList.contains('on') || _inDetail) return;
         _view = { friends: r.friends || [], incoming: r.incoming || [], inbox: ib };
         render(_view);
         /* 招呼显示出来了就算看过（"新"标记下次刷新时去掉） */
-        if (ib && ib.ok && ib.unread) setTimeout(function () { try { F().markSeen(); } catch (e) {} }, 1500);
+        if (_seenT) { clearTimeout(_seenT); _seenT = null; }
+        if (ib && ib.ok && ib.unread) _seenT = setTimeout(function () { _seenT = null; try { if (F()) F().markSeen(); } catch (e) {} }, 1500);
       });
     })['catch'](function (e) {
-      if (!q(ID) || !q(ID).classList.contains('on') || _inDetail) return;
+      if (seq !== _reqSeq || !q(ID) || !q(ID).classList.contains('on') || _inDetail) return;
       render({ err: { kind: 'other', reason: '没读到好友 ⟨' + String((e && e.message) || e).slice(0, 80) + '⟩' } });
     });
   }
@@ -617,6 +623,7 @@
     };
 
     if (!cid) { say('先输入对方的竞赛 ID 数字'); if (ci) ci.focus(); return; }
+    if (!F()) { say('好友模块还没加载好，刷新一下再试'); return; }
     if (btn) { btn.disabled = true; btn.textContent = '添加中…'; }
     F().addFriend(cid).then(function (r) {
       if (btn) { btn.disabled = false; btn.textContent = '加好友'; }
@@ -677,6 +684,7 @@
     );
 
     if (q('frBack')) q('frBack').onclick = function () { _inDetail = false; open(); };
+    var _sendingQ = false;
     host().querySelectorAll('.fr_q').forEach(function (el) {
       el.onclick = function () {
         var box0 = q('frSent');
@@ -684,8 +692,11 @@
           if (box0) { box0.textContent = '他还没加你，现在发不了'; box0.style.color = 'var(--hpk-bad)'; }
           return;
         }
+        if (_sendingQ || !F()) return;
+        _sendingQ = true;
         var qid = el.getAttribute('data-q');
         F().sendQuick(f.cid, qid).then(function (r) {
+          _sendingQ = false;
           var box = q('frSent');
           if (!box) return;
           var sp = splitReason(r);
@@ -693,27 +704,34 @@
             ? ('已发出：' + r.sent.emoji + ' ' + r.sent.text)
             : ('没发出去：' + (sp.human || '未知') + (sp.raw ? '（' + sp.raw.slice(0, 80) + '）' : ''));
           box.style.color = r.ok ? 'var(--hpk-ok)' : 'var(--hpk-bad)';
-        });
+        })['catch'](function () { _sendingQ = false; });
       };
     });
     if (q('frPk')) q('frPk').onclick = function () {
-      close();
+      closeAll();
       /* 开私密房 —— 拿到码发给他，这是 v1105 做好的路径 */
       try {
         if (window.HansenPkRoomUI && HansenPkRoomUI.open) HansenPkRoomUI.open();
       } catch (e) {}
     };
     if (q('frDel')) q('frDel').onclick = function () {
+      var delBtn = q('frDel');
+      if ((delBtn && delBtn.disabled) || !F()) return;
       if (!window.confirm((f.pending ? '撤回给 ' : '确定删除好友 ') + f.name + (f.pending ? ' 的好友请求？' : '？'))) return;
+      if (delBtn) { delBtn.disabled = true; delBtn.textContent = '处理中…'; }
       F().removeFriend(f.cid).then(function (r) {
         _inDetail = false;
         if (r && !r.ok) _tip = { msg: '没删掉：' + (splitReason(r).human || '等会儿再试'), good: false, at: Date.now() };
+        /* 🔴v1166：若用户在删除请求返回前已经关掉好友页去打对战，绝不再把好友页弹回来盖住对战屏 */
+        if (!q(ID) || !q(ID).classList.contains('on')) return;
         open();
+      })['catch'](function () {
+        if (delBtn) { delBtn.disabled = false; delBtn.textContent = f.pending ? '不加了（撤回好友请求）' : '删除好友'; }
       });
     };
   }
 
-  function closeAll() { _inDetail = false; _view = null; if (_retryT) { clearTimeout(_retryT); _retryT = null; } close(); }
+  function closeAll() { _reqSeq++; _inDetail = false; _view = null; if (_retryT) { clearTimeout(_retryT); _retryT = null; } if (_seenT) { clearTimeout(_seenT); _seenT = null; } close(); }
 
   window.HansenFriendsUI = { open: function () { _inDetail = false; open(); }, close: closeAll, _detail: detail };
 })();

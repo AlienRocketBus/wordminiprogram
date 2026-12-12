@@ -518,8 +518,10 @@
     css+=_LS+'#hsb_prof .pf_slot{background:rgba(15,23,42,.05)!important;border-color:rgba(15,23,42,.20)!important;color:#334155!important}\n';
     css+=_LS+'#hsb_prof .pf_slot.has{background:rgba(30,58,138,.10)!important;border-color:rgba(30,58,138,.42)!important}\n';
     css+=_LS+'#hsb_prof .pf_btn{color:#fff!important}\n';
-    // \U0001f534v1002\u3264 \u62fc\u5199\u5927PK \u9875(spelling_pk.html) \u53cc\u8272\u8c03
-    css+=_LS+'body{background:linear-gradient(180deg,#f8fafc 0%,#eef2ff 55%,#e0e7ff 100%)!important}\n';
+    // \U0001f534v1002\u3264 \u62fc\u5199\u5927PK \u9875(spelling_pk.html) \u53cc\u8272\u8c03（v1166：只作用于 spelling_pk.html，避免覆盖各岛与首页的樱粉/奶油/薄荷等亮色底）
+    if(/spelling_pk\.html/i.test(location.pathname||'')){
+      css+=_LS+'body{background:linear-gradient(180deg,#f8fafc 0%,#eef2ff 55%,#e0e7ff 100%)!important}\n';
+    }
     css+=_LS+'.pk_h1,'+_LS+'.pk_nm,'+_LS+'.pk_rn,'+_LS+'.pk_v{color:#0f172a!important}\n';
     css+=_LS+'.pk_sub,'+_LS+'.pk_l,'+_LS+'.pk_rm,'+_LS+'.pk_sec,'+_LS+'.pk_empty,'+_LS+'.pk_cid{color:#475569!important;opacity:1!important}\n';
     css+=_LS+'.pk_back{background:rgba(15,23,42,.08)!important;color:#334155!important}\n';

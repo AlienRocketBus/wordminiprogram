@@ -280,7 +280,15 @@
       }).catch(function (e) { msg(A.friendly(e), 'err'); btn.disabled = false; });
     };
     if (q('auOut')) q('auOut').onclick = function () {
-      A.signOut().then(function () { render(); notify(); });
+      var btn = this, pushBtn = q('auPush');
+      btn.disabled = true;
+      if (pushBtn) pushBtn.disabled = true;
+      msg('正在保存并退出…');
+      A.signOut().then(function () { render(); notify(); }, function (e) {
+        msg(A.friendly(e), 'err');
+        btn.disabled = false;
+        if (pushBtn) pushBtn.disabled = false;
+      });
     };
   }
 

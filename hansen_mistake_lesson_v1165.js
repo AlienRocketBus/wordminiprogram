@@ -20,6 +20,7 @@
   var LESSON_MS = 2500;
   var rounds = {};
   var busy = false;
+  var activeFinish = null;
 
   function words(){ return Array.isArray(window.allW) ? window.allW : []; }
   function validIdx(i){
@@ -149,6 +150,7 @@
    * opts.say / opts.ex / opts.exCn / opts.waitSpeech：完形填空用——卡片上带着例句，读完整句再继续
    * （以前完形答错就读整句例句，教学价值高；小课不能把它弄丢）。 */
   function lesson(idx, next, opts){
+    if(activeFinish){ try{ activeFinish(true); }catch(e){} activeFinish = null; }
     opts = opts || {};
     var i = validIdx(idx), w = i >= 0 ? words()[i] : null;
     var finished = false, timer = null, el = null, watch = null, t0 = Date.now();
@@ -158,6 +160,7 @@
     function goNext(){ try{ if(typeof next === 'function') next(); }catch(e){} }
     function finish(left, tapped){
       if(finished) return; finished = true;
+      if(activeFinish === finish) activeFinish = null;
       if(timer){ clearTimeout(timer); timer = null; }
       if(watch){ try{ watch.disconnect(); }catch(e){} watch = null; }
       if(el && el.parentNode) el.remove();
@@ -210,6 +213,7 @@
       }, 200);
     }catch(e){}
     timer = setTimeout(finish, opts.waitSpeech ? (opts.maxMs || 8000) : (opts.ms || LESSON_MS));
+    activeFinish = finish;
     return finish;
   }
 

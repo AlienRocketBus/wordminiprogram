@@ -188,7 +188,17 @@
 
   /* 清缓存并硬重载 */
   function forceRefresh() {
-    if (!isTop()) return delegateToTop();
+    if (!isTop()) {
+      try {
+        if (window.top && window.top !== window.self &&
+            window.top.HansenVersionWatch &&
+            typeof window.top.HansenVersionWatch.forceRefresh === 'function') {
+          log('在 iframe 内强制更新 → 交由顶层窗口处理');
+          return window.top.HansenVersionWatch.forceRefresh();
+        }
+      } catch (e) {}
+      return delegateToTop();
+    }
     var jobs = [];
     try {
       if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations)
@@ -243,11 +253,16 @@
      对战打到一半开机检查 / 切后台检查一到就刷新，这一局没了 */
   function overlayBusy() {
     var ids = ['hsn_pkroom_screen', 'hsn_pk_screen', 'hsn_ladder_screen'];
-    for (var i = 0; i < ids.length; i++) {
-      try {
-        var el = document.getElementById(ids[i]);
-        if (el && el.isConnected && el.getClientRects().length && getComputedStyle(el).display !== 'none' && getComputedStyle(el).visibility !== 'hidden') return true;
-      } catch (e) {}
+    var docs = [document];
+    try { var fs = document.querySelectorAll('iframe'); for (var f = 0; f < fs.length; f++) { try { if (fs[f].contentDocument) docs.push(fs[f].contentDocument); } catch (e) {} } } catch (e) {}
+    for (var j = 0; j < docs.length; j++) {
+      var d = docs[j], win = d.defaultView || window;
+      for (var i = 0; i < ids.length; i++) {
+        try {
+          var el = d.getElementById(ids[i]);
+          if (el && el.isConnected && el.getClientRects().length && win.getComputedStyle(el).display !== 'none' && win.getComputedStyle(el).visibility !== 'hidden') return true;
+        } catch (e) {}
+      }
     }
     return false;
   }
