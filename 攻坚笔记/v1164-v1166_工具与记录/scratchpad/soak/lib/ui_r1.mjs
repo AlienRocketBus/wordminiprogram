@@ -678,7 +678,7 @@ export class UiR1 {
     const settle = () => this.resolvePending(st, 8000).then(() => {
       if (!this.stillLive(st)) return;
       const elapsed = this.now() - tFin;
-      if (this.fix.settleWhileOffline && Object.keys(st.pendingR || {}).length && (((st._settleOffline || st._retrying > 0) && elapsed < 60000) || (this.fix.finishMinWait && elapsed < 20000))) {
+      if (this.fix.settleWhileOffline && Object.keys(st.pendingR || {}).length && (((st._settleOffline || st._retrying > 0) && elapsed < 120000) || (this.fix.finishMinWait && elapsed < 20000))) {
         return new Promise((z) => this.setTimeout(z, 2000)).then(settle);
       }
     });
@@ -687,7 +687,7 @@ export class UiR1 {
   /* :1983 pollResult */
   pollResult(st, score) {
     if (!this.stillLive(st)) return;
-    const pre = (this.fix.pollSettlesPending && Object.keys(st.pendingR || {}).length > 0 && (st._pendPollN || 0) < 12)
+    const pre = (this.fix.pollSettlesPending && Object.keys(st.pendingR || {}).length > 0 && (st._pendPollN || 0) < 24)
       ? (st._pendPollN = (st._pendPollN || 0) + 1,
          this.resolvePending(st, 8000).then(() => {
            if (!this.stillLive(st)) return;
@@ -700,7 +700,7 @@ export class UiR1 {
       : Promise.resolve();
     pre.then(() => {
       if (!this.stillLive(st)) return;
-      if (this.fix.pollSettlesPending && Object.keys(st.pendingR || {}).length > 0 && (st._pendPollN || 0) < 6) {
+      if (this.fix.pollSettlesPending && Object.keys(st.pendingR || {}).length > 0 && (st._pendPollN || 0) < 12) {
         this.setTimeout(() => this.pollResult(st, st.finalScore), 1500);
         return;
       }
@@ -813,6 +813,7 @@ export class UiR1 {
         : Promise.resolve();
       preBg.then(() => {
         if (fin || inst.dead) { releaseLeave(); return; }
+        if (this.fix.pollSettlesPending && Object.keys(st.pendingR || {}).length > 0 && (st._bgPendN || 0) < 12) { next(2500); return; }
         score = scoreNow();
         st.finalScore = score;
         if (m) m.reported = score;

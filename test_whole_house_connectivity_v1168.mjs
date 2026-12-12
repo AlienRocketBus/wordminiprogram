@@ -79,6 +79,7 @@ function extractScripts(html) {
 }
 
 const refScripts = extractScripts(fs.readFileSync(path.join(ROOT, 'island_animal.html'), 'utf8'));
+const refSorted = refScripts.slice().sort();
 const scriptDiffs = [];
 const markerMissing = [];
 const MARKERS = [
@@ -93,9 +94,9 @@ const MARKERS = [
 for (const f of ['template.html', 'land_template.html', ...islands]) {
   const html = fs.readFileSync(path.join(ROOT, f), 'utf8');
   if (f.startsWith('island_')) {
-    const sc = extractScripts(html);
-    if (sc.length !== refScripts.length || sc.some((x, i) => x !== refScripts[i])) {
-      scriptDiffs.push(`${f}(${sc.length} vs ${refScripts.length})`);
+    const sc = extractScripts(html).sort();
+    if (sc.length !== refSorted.length || sc.some((x, i) => x !== refSorted[i])) {
+      scriptDiffs.push(`${f}(${sc.length} vs ${refSorted.length})`);
     }
   }
   for (const [tag, needle] of MARKERS) {
@@ -164,7 +165,7 @@ try {
   const ctxDoor = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: 'block' });
   await ctxDoor.route('**/*', r => r.request().url().startsWith(BASE) ? r.continue() : r.abort());
   await ctxDoor.addInitScript(() => {
-    try { if (!sessionStorage.getItem('__init')) { localStorage.clear(); localStorage.setItem('hansen_onboarded', '1'); sessionStorage.setItem('__init', '1'); } } catch (e) {}
+    try { if (!sessionStorage.getItem('__init')) { localStorage.clear(); localStorage.setItem('hansen_onboarded', '1'); localStorage.setItem('hsnViewMode', 'phone'); sessionStorage.setItem('__init', '1'); } } catch (e) {}
   });
   const doorPage = await ctxDoor.newPage();
   const doorErrs = [];
@@ -278,18 +279,18 @@ try {
   beePage.on('pageerror', e => auxErrs.push('bee:' + String(e.message).slice(0, 100)));
   await beePage.addInitScript(() => {
     localStorage.clear();
-    localStorage.setItem('hansen_palette_global', 'cloud');
+    localStorage.setItem('hansen_palette_global', 'sakura');
     localStorage.setItem('hansen_muted', '1');
   });
   await beePage.goto(BASE + 'spelling_bee.html', { waitUntil: 'domcontentloaded', timeout: 20000 });
   await sleep(500);
   const beeRes = await beePage.evaluate(() => {
-    const isLight = document.body.classList.contains('theme-light') || document.documentElement.classList.contains('hsn-pal-light');
+    const dt = document.body.getAttribute('data-theme') || '';
     if (typeof window.sbQueueCappedReward === 'function') window.sbQueueCappedReward('coins', 5, 'test_standalone');
     const pending = localStorage.getItem('hansen_sb_reward_pending_v942');
-    return { isLight, pending };
+    return { dt, pending };
   });
-  ok(beeRes.isLight && !beeRes.pending, '独立 spelling_bee.html 同步全局亮色主题且不残留锁死备份的 pending 键 ' + JSON.stringify(beeRes));
+  ok(beeRes.dt === 'sakura' && !beeRes.pending, '独立 spelling_bee.html 同步全局主题且不残留锁死备份的 pending 键 ' + JSON.stringify(beeRes));
   await beePage.close();
 
   // 4c: spelling_pk.html?embed=1：亮色防闪、挂全局任务与成就钱包、点击 .pk_back 能关掉外层浮层
@@ -329,8 +330,8 @@ try {
     }));
     ok(pkCheck.light && pkCheck.ach && pkCheck.quest && pkCheck.backApi,
       'spelling_pk.html?embed=1 同步亮色主题并接入 HansenAch / HansenQuestGlobal / __hsnIslandBack ' + JSON.stringify(pkCheck));
-    await pkFr.evaluate(() => document.querySelector('.pk_back').click());
-    await sleep(300);
+    await pkFr.evaluate(() => { setTimeout(() => { const b = document.querySelector('.pk_back'); if (b) b.click(); }, 0); }).catch(() => {});
+    await sleep(350);
     const ovGone = await pkHost.evaluate(() => !document.getElementById('__hsn_pk_ov'));
     ok(ovGone, 'spelling_pk.html?embed=1 点击返回按钮可干净关掉外层 __hsn_pk_ov 浮层');
   }

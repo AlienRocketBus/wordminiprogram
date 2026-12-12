@@ -96,10 +96,17 @@
   } catch (e) {}
   }
 
-  /* 🔴v1168：子框（spelling_bee / boss_hall / season_showcase / 岛屿 iframe）写入玩家键时也同步通知父框排期上云 */
+  /* 🔴v1168：无云存档模块的独立子框（spelling_bee / boss_hall / season_showcase）写入战绩时通知父框排期上云；
+     岛屿页自带变更通知与云存档，且首页保活岛开着时不代跑，避免双倍读库和后台轮询 */
   try {
+    var CHILD_ONLY_RE = /^(?:sb_best_cpm|hsn_sb_coin_day|bs_hall_|hs_showcase_)/;
     window.addEventListener('storage', function (e) {
-      if (e && e.key) ping(String(e.key));
+      if (!e || !e.key || !CHILD_ONLY_RE.test(String(e.key))) return;
+      try {
+        var wrap = document.getElementById('islandFrameWrap');
+        if (wrap && wrap.style.display === 'block') return;
+      } catch (eW) {}
+      ping(String(e.key));
     });
   } catch (e) {}
 

@@ -1211,9 +1211,11 @@
   };
   var _askMode = 'cn';        /* 默认看中文；房主开房时可改 */
 
-  function speak(text, manual) {
+  var _manualSpeak = false;
+  function speak(text) {
     try {
       /* 🔴v1168：尊重全站一键静音（仅拦自动朗读，用户主动点「再听一遍」照常发音） */
+      var manual = _manualSpeak; _manualSpeak = false;
       if (!manual && localStorage.getItem('hansen_muted') === '1') return;
       if (!('speechSynthesis' in window)) return;
       speechSynthesis.cancel();
@@ -1478,7 +1480,7 @@
     if (askIsTts) {
       _autoSpkTimer = setTimeout(function () { speak(en); }, 220);
       var spk = q('prSpk');
-      if (spk) spk.onclick = function () { speak(en, true); };
+      if (spk) spk.onclick = function () { _manualSpeak = true; speak(en); };
     }
 
     var input = q('prIn');
@@ -2275,7 +2277,7 @@
       if (!stillLive(st)) return 'gone';
       /* 断网时等网通；网通了也要等补写的结果回来（或等最终一致同步，最多 20 秒 / 断网 60 秒） */
       var elapsed = Date.now() - tFin;
-      if (Object.keys(st.pendingR || {}).length && (((st._settleOffline || st._retrying > 0) && elapsed < 60000) || elapsed < 20000)) {
+      if (Object.keys(st.pendingR || {}).length && (((st._settleOffline || st._retrying > 0) && elapsed < 120000) || elapsed < 20000)) {
         return new Promise(function (z) { setTimeout(z, 2000); }).then(settle);
       }
     }); };
@@ -2297,7 +2299,7 @@
      网络一旦恢复先补分再交卷，彻底消除漏算 60/80/100 分的尾部瑕疵。 */
   function pollResult(st, score) {
     if (!stillLive(st)) return;
-    var pre = (Object.keys(st.pendingR || {}).length > 0 && (st._pendPollN || 0) < 12)
+    var pre = (Object.keys(st.pendingR || {}).length > 0 && (st._pendPollN || 0) < 24)
       ? (st._pendPollN = (st._pendPollN || 0) + 1,
          resolvePending(st, 8000).then(function () {
            if (!stillLive(st)) return;
@@ -2310,8 +2312,8 @@
       : Promise.resolve();
     pre.then(function () {
       if (!stillLive(st)) return;
-      /* 🔴v1168（压测 faults#28）：还有待定词且未达补算重试上限（6 次）时先暂缓交卷，防对手已交卷直接按少算分的旧分定格结算 */
-      if (Object.keys(st.pendingR || {}).length > 0 && (st._pendPollN || 0) < 6) {
+      /* 🔴v1168（压测 faults#28）：还有待定词且未达补算重试上限（12 次）时先暂缓交卷，防对手已交卷直接按少算分的旧分定格结算 */
+      if (Object.keys(st.pendingR || {}).length > 0 && (st._pendPollN || 0) < 12) {
         setTimeout(function () { pollResult(st, st.finalScore); }, 1500);
         return;
       }
@@ -2629,6 +2631,7 @@
         : Promise.resolve();
       preBg.then(function () {
         if (fin || !sameAcct()) { fin = true; releaseLeave(); return; }
+        if (Object.keys(st.pendingR || {}).length > 0 && (st._bgPendN || 0) < 12) { next(2500); return; }
         score = scoreNow();
         st.finalScore = score;
         S().reportResult(st.roomId, score).then(function (r) {

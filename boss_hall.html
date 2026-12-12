@@ -498,9 +498,9 @@ if(!isWarm) setTimeout(function(){ try{ for(var _pi=0;_pi<BOSSES.length;_pi++){ 
 <script>/* 🔴v1165/v1168 被单独打开、在 _frame.html 手机框或首页 #islandFrame 里时都给回首页按钮；仅在卡册/房间自有关闭弹层内隐藏；支持硬件返回先关放大 */
 (function(){try{
 window.__hsnIslandBack=function(){try{var z=document.getElementById('zoom');if(z&&z.classList.contains('show')){if(typeof closeZoom==='function')closeZoom();else z.classList.remove('show');return true;}}catch(e){}return false;};
-var inOwnOverlay=false;
-try{var fe=window.frameElement;if(fe&&fe.closest&&fe.closest('#__hs_hall_panel,#__hsn_bosshall,#__hsn_landhall,#__hs_showcase,[id^="hsn_room_"]'))inOwnOverlay=true;}catch(e){}
-if(inOwnOverlay)return;
+var showBack=(window.parent===window);
+try{if(!showBack&&window.frameElement){var _fid=window.frameElement.id||'';if(_fid==='islandFrame'||_fid==='phone')showBack=true;}}catch(e){}
+if(!showBack)return;
 var st=document.createElement('style');st.textContent='header{padding-top:calc(72px + env(safe-area-inset-top,0px))!important}';document.head.appendChild(st);/* 标题挪到这一排按钮下面，不被盖住 */
 var a=document.createElement('a');a.id='hsnBackHome';a.href='index.html';a.textContent='‹ 回地图';
 a.setAttribute('aria-label','回到首页地图');

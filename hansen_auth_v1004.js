@@ -855,13 +855,6 @@
           if (o && o.learned && o.learned.length) return true;
         }
       }
-      /* 🔴v1168：纯玩联机大PK / 拼写蜂 / 每日签到的玩家也算真实进度，不再被拒传云端（空设备仍严格返回 false） */
-      try { var pk = JSON.parse(localStorage.getItem('hansen_pk_record_v1') || 'null'); if (pk && Number(pk.total) > 0) return true; } catch (e1) {}
-      try {
-        var bc = JSON.parse(localStorage.getItem('sb_best_cpm') || 'null');
-        if ((typeof bc === 'number' && bc > 0) || (bc && typeof bc === 'object' && (+bc.easy > 0 || +bc.mid > 0 || +bc.hard > 0))) return true;
-      } catch (e2) {}
-      try { if (parseInt(localStorage.getItem('hansen_checkin_streak') || '0', 10) > 0) return true; } catch (e3) {}
     } catch (e) {}
     return false;
   }
@@ -1046,6 +1039,19 @@
   /* 打开页面时：上次没对上账的，等页面稳定了再对一次 */
   try { setTimeout(function () { try { uploadGate(); } catch (e) {} }, 5000); } catch (e) {}
 
+  function clearForeignDeviceKeys() {
+    try {
+      ['hansen_cloud_state_v965', 'hansen_freepass_until', 'hansen_freepass_ver',
+       'hansen_card_temp_unlock_until', 'hansen_land_card_temp_unlock_until',
+       'hansen_restore_asked_v1048', 'hansen_friend_me_v1164'].forEach(function (dk) {
+        try { localStorage.removeItem(dk); } catch (eD) {}
+      });
+      lsKeys().forEach(function (sk) {
+        if (sk && sk.indexOf('hansen_snapshot_') === 0) { try { localStorage.removeItem(sk); } catch (eS) {} }
+      });
+    } catch (eC2) {}
+  }
+
   function syncOnLogin() {
     var CS = window.HansenCloudSave;
     if (!CS || typeof CS.accountCloudInfo !== 'function') {
@@ -1104,17 +1110,7 @@
                 schemaVersion: BK.schemaVersion || 1, appVersion: appV,
                 createdAt: new Date().toISOString(), items: [], checksum: 'fnv1a32-811c9dc5'
               });
-              /* 🔴v1168：切号清空外人数据时一并清理 DENY 名单中的上一号云态/试用/快照键，防新号跳过云恢复或继承试用 */
-              try {
-                ['hansen_cloud_state_v965', 'hansen_freepass_until', 'hansen_freepass_ver',
-                 'hansen_card_temp_unlock_until', 'hansen_land_card_temp_unlock_until',
-                 'hansen_restore_asked_v1048', 'hansen_friend_me_v1164'].forEach(function (dk) {
-                  try { localStorage.removeItem(dk); } catch (eD) {}
-                });
-                lsKeys().forEach(function (sk) {
-                  if (sk && sk.indexOf('hansen_snapshot_') === 0) { try { localStorage.removeItem(sk); } catch (eS) {} }
-                });
-              } catch (eC2) {}
+              clearForeignDeviceKeys();
               markLocalOwner(uidNow);
               setNotReconciled('');
               return { ok: true, action: 'cleared-foreign', clearedForeign: true, needReload: true };

@@ -28,7 +28,7 @@
 
      同类的还有 freepass（限时试用）、card_temp_unlock（临时解锁）——
      都是"这台机器此刻的状态"，跨设备复制没有意义甚至有害。 */
-  var DENY=/^(?:__hsn_|hansen_local_progress_owner_|hansen_sb_profile_owner_|hansen_pk_record_owner_|hansen_restore_asked_|hansen_friend_me_|hansen_boss_wall_seen_|hansen_sb_cid_counter_|hsn_preload_done_|hansen_admin_|hansen_(?:land_)?card_temp_unlock_until$|hansen_autoOpen|hansen_bossfx_override$|hansen_snapshot_|hansen_freepass|hansen_blackbox|hsn_debug|hsn_test|hansen_auth_|hansen_cloud_state_)|(?:password|passcode|token|secret|authorization|session)/i;
+  var DENY=/^(?:hansen_local_progress_owner_|__hsn_|hansen_sb_profile_owner_|hansen_pk_record_owner_|hansen_restore_asked_|hansen_friend_me_|hansen_boss_wall_seen_|hansen_sb_cid_counter_|hsn_preload_done_|hansen_admin_|hansen_(?:land_)?card_temp_unlock_until$|hansen_autoOpen|hansen_bossfx_override$|hansen_snapshot_|hansen_freepass|hansen_blackbox|hsn_debug|hsn_test|hansen_auth_|hansen_cloud_state_)|(?:password|passcode|token|secret|authorization|session)/i;
   var TRANSIENT_KEY=/(?:^|[_:\-.])(?:pending|journal|transaction|txn|tx)(?:[_:\-.]|$)|(?:^|_)tmp(?:_|$)/i;
   var NESTED_TX={hansen_wallet_cardbook:1,hansen_diamond_shop:1,hansen_share_draw:1};
   function transientKey(k){return typeof k==='string'&&/^(?:wordIsland|hansen_|hsn_|bs_hall_|hs_showcase_)/.test(k)&&TRANSIENT_KEY.test(k);}

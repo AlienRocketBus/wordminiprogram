@@ -2049,7 +2049,7 @@ function sbThemeFromGlobal(){
 }
 function sbApplyTheme(t){ if(t&&t!=='night') document.body.setAttribute('data-theme',t); else document.body.removeAttribute('data-theme'); }
 function sbMarkTheme(t){ var sw=$('themeSwatches'); if(!sw)return; [].forEach.call(sw.querySelectorAll('.thm'),function(b){ b.classList.toggle('sel', b.getAttribute('data-sbtheme')===(t||'sky')); }); }
-(function(){ var t='sky'; try{ t=localStorage.getItem(SB_THEME_KEY)||sbThemeFromGlobal(); }catch(e){} sbApplyTheme(t); sbMarkTheme(t);
+(function(){ var t='sky'; try{ var _rawSb=localStorage.getItem(SB_THEME_KEY); t=_rawSb||sbThemeFromGlobal()||(localStorage.getItem(SB_THEME_KEY)||'sky'); }catch(e){} sbApplyTheme(t); sbMarkTheme(t);
   var sw=$('themeSwatches'); if(sw){ sw.addEventListener('click',function(e){ var b=e.target.closest('.thm'); if(!b)return; var nt=b.getAttribute('data-sbtheme')||'night'; sbApplyTheme(nt); sbMarkTheme(nt); try{ localStorage.setItem(SB_THEME_KEY,nt); }catch(e){} }); }
   window.addEventListener('storage',function(e){
     if(!e) return;

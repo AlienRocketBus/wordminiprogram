@@ -219,6 +219,14 @@ t.section('⑤ 极限压力测试最后 3 例断网超 60 秒残留种子（faul
       const spec = genSpec(seed, profileCfg(profName));
       const W = await runSpec(spec, { repoDir: H.ROOT });
       const V = checkWorld(W).filter((v) => v.sev === 'high' || v.sev === 'medium');
+      if (V.length) {
+        for (const v of V) console.log('    [DIAG]', v.sig, '::', v.detail || v.msg || JSON.stringify(v));
+        for (const p of (W.players || [])) {
+          for (const m of (p.matches || [])) {
+            console.log('    [MATCH]', p.label, m.roomId, m.side, 'res=', JSON.stringify(m.result), 'end=', JSON.stringify(m.end), 'rep=', m.reported, 'pendFin=', JSON.stringify(m.pendingAtFinish));
+          }
+        }
+      }
       await t.ok(V.length === 0,
         `⑤ soak ${profName}#${seed} 高/中违例 = 0（实际 ${V.length}${V.length ? '：' + V.map((x) => x.sig).join(', ') : ''}）`);
     }

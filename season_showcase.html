@@ -493,9 +493,9 @@ function setForm(i){
 </script>
 <script>/* 🔴v1165/v1168 被单独打开、在 _frame.html 或首页 #islandFrame 里时给回首页的路；仅在自有弹层中隐藏 */
 (function(){try{
-var inOwnOverlay=false;
-try{var fe=window.frameElement;if(fe&&fe.closest&&fe.closest('#__hs_showcase,#__hs_hall_panel,[id^="hsn_room_"]'))inOwnOverlay=true;}catch(e){}
-if(inOwnOverlay)return;
+var showBack=(window.parent===window);
+try{if(!showBack&&window.frameElement){var _fid=window.frameElement.id||'';if(_fid==='islandFrame'||_fid==='phone')showBack=true;}}catch(e){}
+if(!showBack)return;
 var st=document.createElement('style');st.textContent='header{padding-top:calc(72px + env(safe-area-inset-top,0px))!important}';document.head.appendChild(st);/* 标题挪到这一排按钮下面，不被盖住 */
 var a=document.createElement('a');a.id='hsnBackHome';a.href='index.html';a.textContent='‹ 回地图';
 a.setAttribute('aria-label','回到首页地图');

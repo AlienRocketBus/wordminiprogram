@@ -2249,9 +2249,6 @@
       return metaOf(roomId).then(function (R) {
         var c = rc(roomId), M = modeOf(R.mode), side = (R.hostId === u.id) ? 'host' : 'guest';
         if (!(i >= 0 && i < capOf(R))) return failK('other', '这一局的词已经打完了', 'round ' + roundIdx);
-        if (ended(c)) return failK('gone', '这一局已经结束了', 'room done', { ended: true });
-        var ep = matchEp(c);
-        var nn = c.wn || (c.wn = {});
         var res = function (won, winner) {
           /* 🔴v1100：慢了不等于没分 —— A 慢的 0 分，B/C 慢的照样拿 secondScore */
           var sc = won ? M.firstScore : M.secondScore;
@@ -2261,6 +2258,9 @@
         };
         var known = c.wins[i];
         if (known) return res(known.winner === side && known.by === u.id, known.winner);
+        if (ended(c)) return failK('gone', '这一局已经结束了', 'room done', { ended: true });
+        var ep = matchEp(c);
+        var nn = c.wn || (c.wn = {});
         if (c.sqd && c.sqd[i]) return squatted();
         function attempt(k) {
           var wid = winIdOf(roomId, ep, i, k);

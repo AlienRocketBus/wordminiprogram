@@ -485,6 +485,7 @@
         if(mc>=10)unlockAch('combo10'); if(mc>=30)unlockAch('combo30'); if(mc>=50)unlockAch('combo50'); if(mc>=100)unlockAch('combo100');
         if(lvl>=5)unlockAch('lv5'); if(lvl>=10)unlockAch('lv10');
         var bwRaw=_globalBossWon(), bw=_bossWonNums(bwRaw);
+        if(_judgeShare){ _judgeShare.bwRaw=bwRaw; _judgeShare.bw=bw; }
         if(bwRaw.length>=1)unlockAch('boss1');
         if(bw.indexOf(1)>=0&&bw.indexOf(2)>=0&&bw.indexOf(3)>=0&&bw.indexOf(4)>=0)unlockAch('bossCh1');
         var ch3=true;for(var i=1;i<=12;i++){if(bw.indexOf(i)<0){ch3=false;break;}}if(ch3)unlockAch('bossCh3');
@@ -561,6 +562,7 @@
       /* 刚判完成就（同一次重画里）：直接用判的时候算好的数，不再翻一遍 */
       if(seed&&seed.gm&&seed.facts){
         return {HC:seed.HC,facts:seed.facts,lw:seed.lw,mc:seed.mc,lvl:seed.lvl,gm:seed.gm,
+          bwRaw:seed.bwRaw||_globalBossWon(),bw:seed.bw||_bossWonNums(seed.bwRaw||_globalBossWon()),
           coinNow:(window.HansenCoins&&HansenCoins.getEarned)?HansenCoins.getEarned():((window.HansenCoins&&HansenCoins.get())||S.coins||0)};
       }
       var HT=window.HansenTotals, HC=window.HansenCanonical;
@@ -571,13 +573,15 @@
       c.lvl = HT ? Math.max(HT.maxLevel(), S.level||1) : (S.level||1);
       c.coinNow=(window.HansenCoins&&HansenCoins.getEarned)?HansenCoins.getEarned():((window.HansenCoins&&HansenCoins.get())||S.coins||0);
       c.gm=globalModes();
+      c.bwRaw=_globalBossWon();
+      c.bw=_bossWonNums(c.bwRaw);
       return c;
     }
     window.getAchProgress = function(id){
       try{
         var C=progressCtx(), HC=C.HC;
         var lw=C.lw, mc=C.mc, lvl=C.lvl;
-        var bwRaw=_globalBossWon(), bw=_bossWonNums(bwRaw);
+        var bwRaw=C.bwRaw||(C.bwRaw=_globalBossWon()), bw=C.bw||(C.bw=_bossWonNums(bwRaw));
         var bwc=function(m){var n=0;for(var i=1;i<=m;i++)if(bw.indexOf(i)>=0)n++;return n;};
         var aw=(typeof allW!=='undefined'&&allW.length)?allW.length:712;
         var coinNow=C.coinNow;

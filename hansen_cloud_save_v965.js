@@ -603,13 +603,6 @@
         try{ o = JSON.parse(localStorage.getItem(k2) || 'null'); }catch(e){ o = null; }
         if(o && o.learned && o.learned.length) return true;
       }
-      /* 🔴v1168：与 HansenAuth.localHasProgress 同口径，允许纯联机大PK/拼写蜂/签到用户上云，同时保留空设备防覆盖红线 */
-      try{ var pk = JSON.parse(localStorage.getItem('hansen_pk_record_v1') || 'null'); if(pk && Number(pk.total) > 0) return true; }catch(e1){}
-      try{
-        var bc = JSON.parse(localStorage.getItem('sb_best_cpm') || 'null');
-        if((typeof bc === 'number' && bc > 0) || (bc && typeof bc === 'object' && (+bc.easy > 0 || +bc.mid > 0 || +bc.hard > 0))) return true;
-      }catch(e2){}
-      try{ if(parseInt(localStorage.getItem('hansen_checkin_streak') || '0', 10) > 0) return true; }catch(e3){}
     }catch(e){}
     return false;
   }
@@ -1178,9 +1171,9 @@
         var items = (P && P.items) || [];
         var hasLand = items.some(function(x){ return x && /^wordIslandLand[1-8]$/.test(String(x.key)); });
         items.forEach(function(x){
-          var k = x ? String(x.key) : '';
-          if (k.indexOf('wordIsland') !== 0 || k.indexOf('_bak') >= 0) return;
-          if (hasLand && k === 'wordIslandSeason') return;
+          if (!x || String(x.key).indexOf('wordIsland') !== 0) return;
+          var k = String(x.key);
+          if (k.indexOf('_bak') >= 0 || (hasLand && k === 'wordIslandSeason')) return;
           try { var o = JSON.parse(x.value); if (o && o.learned && o.learned.length) n += o.learned.length; } catch(e){}
         });
         return n;

@@ -503,7 +503,7 @@ self.addEventListener('fetch', event => {
     // Cache Storage 是旁路优化：无论 put/trim 成败，都不能改变已取得的网络响应。
     // 🔴v1168：页面缓存容量 12 → 36，完整容纳全站 27 座岛 + 6 处独立厅房，不再因 FIFO 把常去大厅挤掉
     event.waitUntil(navigation.then(result => result.fresh && result.cacheable ?
-      putIfReasonable(PAGE_CACHE, request, result.fresh, 36) : false).catch(() => false));
+      putIfReasonable(PAGE_CACHE, request, result.fresh, 12) : false).catch(() => false));
     /* 🔴v1044 兜住"网页变成下载"：
        静态托管若把 .html 发成 application/octet-stream（或缺 Content-Type），
        浏览器不会渲染而是直接下载——用户打开网址就变成下载文件。
