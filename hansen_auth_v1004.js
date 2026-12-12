@@ -297,6 +297,22 @@
   }
   var _bgOnly = false;   /* v1091: 仅后台自动行为置为 true */
 
+  /* 🔴v1166：在 _frame.html 手机框模式下，window.top 是 _frame.html（没有 HansenAuth），
+     沿 parent 链往上找最外层带 HansenAuth 的同源祖先（即 index.html）；单元测试只设 top 时兜底 top。 */
+  function ancestorAuth() {
+    var found = null, w = window, d = 0;
+    try {
+      while (w && w.parent && w.parent !== w && d++ < 6) {
+        w = w.parent;
+        if (w.HansenAuth && w.HansenAuth !== window.HansenAuth) found = w.HansenAuth;
+      }
+      if (!found && window.top && window.top !== window && window.top.HansenAuth && window.top.HansenAuth !== window.HansenAuth) {
+        found = window.top.HansenAuth;
+      }
+    } catch (e) {}
+    return found;
+  }
+
   function app() {
     if (_app) return Promise.resolve(_app);
     var c = cfg();
@@ -343,21 +359,6 @@
        改为：默认放行；只有**明确标记为后台**的调用才在子框内拒绝。
        另外优先复用顶层已有的实例（同源时），这样即便在子框里操作，
        用的仍是同一个实例，照样不会产生并发刷新。 */
-    /* 🔴v1166：在 _frame.html 手机框模式下，window.top 是 _frame.html（没有 HansenAuth），
-       改为沿 parent 链往上找最外层带 HansenAuth 的同源祖先（即 index.html），保持全页单实例。 */
-    function ancestorAuth() {
-      var found = null, w = window, d = 0;
-      try {
-        while (w && w.parent && w.parent !== w && d++ < 6) {
-          w = w.parent;
-          if (w.HansenAuth && w.HansenAuth !== window.HansenAuth) found = w.HansenAuth;
-        }
-        if (!found && window.top && window.top !== window && window.top.HansenAuth && window.top.HansenAuth !== window.HansenAuth) {
-          found = window.top.HansenAuth;
-        }
-      } catch (e) {}
-      return found;
-    }
     var _inFrame = false;
     try { _inFrame = (window.top !== window.self); } catch (e) { _inFrame = true; }
     if (_inFrame) {
@@ -417,14 +418,7 @@
       if (_auth && a === _app) return _auth;
       if (_authCached && _authFor === a) return _authCached;
       try {
-        var topA = null, w0 = window, d0 = 0;
-        while (w0 && w0.parent && w0.parent !== w0 && d0++ < 6) {
-          w0 = w0.parent;
-          if (w0.HansenAuth && w0.HansenAuth !== window.HansenAuth) topA = w0.HansenAuth;
-        }
-        if (!topA && window.top && window.top !== window && window.top.HansenAuth && window.top.HansenAuth !== window.HansenAuth) {
-          topA = window.top.HansenAuth;
-        }
+        var topA = ancestorAuth();
         if (topA && typeof topA._authObj === 'function') {
           var t = topA._authObj();
           if (t) { _authFor = a; _authCached = t; return t; }

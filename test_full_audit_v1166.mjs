@@ -193,7 +193,7 @@ console.log('v1166 第二轮全应用深检回归测试\n');
     { _id: 'm_ok', _openid: 'OID_F1', to: 1001, from: 2002, fromOpenid: 'OID_F1', fromName: '好友一', qid: 'hi', at: 3000 }
   ];
   const ctx = {
-    window: {}, document: { visibilityState: 'visible', hidden: false, readyState: 'complete', addEventListener() {}, dispatchEvent() { return true; } },
+    window: {}, document: { visibilityState: 'visible', hidden: false, readyState: 'loading', addEventListener() {}, dispatchEvent() { return true; } },
     localStorage: ls, sessionStorage: ls,
     console, Date, Math, JSON, Object, Array, String, Number, Error, TypeError, Promise, setTimeout, clearTimeout, setInterval, clearInterval
   };
@@ -563,8 +563,9 @@ try {
   }
 } finally {
   await browser.close();
+  try { srv.closeAllConnections?.(); } catch (e) {}
   srv.close();
 }
 
 console.log(`\n结果：${pass} 通过 / ${fail} 失败`);
-if (fail > 0) process.exit(1);
+process.exit(fail > 0 ? 1 : 0);
