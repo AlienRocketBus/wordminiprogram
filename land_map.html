@@ -145,7 +145,7 @@ function fitSpots(){
       const x0=Number(s.dataset.x); if(isFinite(x0)){
         s.style.left=x0+'%';
         const r=s.getBoundingClientRect(), half=r.width/2, c=left+x0/100*w;
-        if(c-half<8 || c+half>vw-8){
+        if(c-half<0 || c+half>vw){
           const fit=Math.min(Math.max(c,8+half),vw-8-half);
           s.style.left=((fit-left)/w*100)+'%';
         }

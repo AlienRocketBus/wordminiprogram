@@ -57,13 +57,13 @@ ok(!/#9a6a12/i.test(petShowSrc), 'hansen_pet_showcase.js 已清除驼棕 #9a6a12
 // ── 启动本地静态服 ──
 const srv = http.createServer((req, res) => {
   let p = decodeURIComponent(req.url.split('?')[0]);
-  if (p === '/VERSION') { res.writeHead(200, { 'content-type': 'text/plain' }); return res.end(VERSION); }
+  if (p === '/VERSION') { res.writeHead(200, { 'content-type': 'text/plain', 'cache-control': 'no-store' }); return res.end(VERSION); }
   if (p.endsWith('/')) p += 'index.html';
   const fp = path.join(ROOT, path.normalize(p));
   if (!fp.startsWith(ROOT)) { res.writeHead(403); return res.end(); }
   fs.readFile(fp, (err, data) => {
     if (err) { res.writeHead(404); return res.end(); }
-    res.writeHead(200, { 'content-type': MIME[path.extname(fp).toLowerCase()] || 'application/octet-stream' });
+    res.writeHead(200, { 'content-type': MIME[path.extname(fp).toLowerCase()] || 'application/octet-stream', 'cache-control': 'no-store' });
     res.end(data);
   });
 });
@@ -73,15 +73,19 @@ const browser = await chromium.launch({ executablePath: process.env.HANSEN_CHROM
 
 try {
   // ── 2. 首页（320px 手机）Theme 2.0 快捷氛围坞 + 亮色对比度 + 手机三列卡片 + 点击回弹 ──
-  const ctxHome = await browser.newContext({ viewport: { width: 320, height: 660 } });
+  const ctxHome = await browser.newContext({ viewport: { width: 320, height: 660 }, isMobile: true, hasTouch: true, serviceWorkers: 'block' });
+  await ctxHome.route('**/*', r => r.request().url().startsWith(BASE) ? r.continue() : r.abort());
   const home = await ctxHome.newPage();
   const homeErrs = [];
   home.on('pageerror', e => homeErrs.push(e.message));
   await home.addInitScript(() => {
-    try { localStorage.setItem('hansen_onboarding_done', '1'); } catch (e) {}
+    try {
+      localStorage.setItem('hansen_onboarded', '1');
+      localStorage.setItem('hansen_onboarding_done', '1');
+    } catch (e) {}
   });
-  await home.goto(BASE + 'index.html', { waitUntil: 'domcontentloaded' });
-  await home.waitForTimeout(900);
+  await home.goto(BASE + 'index.html', { waitUntil: 'load' });
+  await home.waitForFunction(() => !!document.getElementById('hsnPalStudioHome'), null, { timeout: 15000 });
 
   const homeRes = await home.evaluate(async () => {
     const wait = (ms) => new Promise(r => setTimeout(r, ms));
@@ -124,14 +128,21 @@ try {
   ok(homeErrs.length === 0, '首页 Theme 2.0 零 JS 报错: ' + JSON.stringify(homeErrs));
   await ctxHome.close();
 
-  // ── 3. land_map.html 1280×800 桌面全 8 岛 + 女帝完整可见可点 ──
-  const ctxMap = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  // ── 3. land_map.html 1280×800 桌面全 8 岛 + 女帝完整可见可点（hsnViewMode=desktop 直进全屏宽屏态） ──
+  const ctxMap = await browser.newContext({ viewport: { width: 1280, height: 800 }, serviceWorkers: 'block' });
+  await ctxMap.route('**/*', r => r.request().url().startsWith(BASE) ? r.continue() : r.abort());
   const mapPage = await ctxMap.newPage();
-  await mapPage.goto(BASE + 'land_map.html', { waitUntil: 'load' });
-  await mapPage.waitForTimeout(300);
+  const mapErrs = [];
+  mapPage.on('pageerror', e => mapErrs.push(e.message));
+  await mapPage.addInitScript(() => {
+    try { localStorage.setItem('hsnViewMode', 'desktop'); } catch (e) {}
+  });
+  await mapPage.goto(BASE + 'land_map.html?_vm=desktop', { waitUntil: 'load' });
+  await mapPage.waitForFunction(() => document.querySelectorAll('#stage .spot').length === 9, null, { timeout: 15000 });
+  await mapPage.waitForTimeout(200);
 
   const mapRes = await mapPage.evaluate(() => {
-    const spots = Array.from(document.querySelectorAll('.spot'));
+    const spots = Array.from(document.querySelectorAll('#stage .spot'));
     const outOfView = [];
     for (const s of spots) {
       const r = s.getBoundingClientRect();
@@ -148,21 +159,26 @@ try {
 
   ok(mapRes.total === 9 && mapRes.outOfView.length === 0, 'land_map.html 1280×800 全 8 岛+女帝 100% 处于可视区内: total=' + mapRes.total + ' out=' + JSON.stringify(mapRes.outOfView));
   ok(mapRes.backH >= 44 && mapRes.pcloseW >= 44, 'land_map.html 返回键与关闭键均 ≥ 44px: backH=' + mapRes.backH + ' closeW=' + mapRes.pcloseW);
+  ok(mapErrs.length === 0, 'land_map.html 宽屏模式零 JS 报错: ' + JSON.stringify(mapErrs));
   await ctxMap.close();
 
-  // ── 4. 岛屿页（island_animal.html）全项深浅色、商店、影院、抽卡、宠物与桌面键盘回归 ──
-  const ctxIsl = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  // ── 4. 岛屿页（island_animal.html 1280×800 桌面全屏）全项深浅色、商店、影院、抽卡、宠物与桌面键盘回归 ──
+  const ctxIsl = await browser.newContext({ viewport: { width: 1280, height: 800 }, serviceWorkers: 'block' });
+  await ctxIsl.route('**/*', r => r.request().url().startsWith(BASE) ? r.continue() : r.abort());
   const isl = await ctxIsl.newPage();
   const islErrs = [];
   isl.on('pageerror', e => islErrs.push(e.message));
   await isl.addInitScript(() => {
     try {
+      localStorage.setItem('hsnViewMode', 'desktop');
+      localStorage.setItem('hansen_onboarded', '1');
       localStorage.setItem('hansen_onboarding_done', '1');
       localStorage.setItem('hansen_palette_global', 'cosmos');
     } catch (e) {}
   });
-  await isl.goto(BASE + 'island_animal.html', { waitUntil: 'domcontentloaded' });
-  await isl.waitForTimeout(800);
+  await isl.goto(BASE + 'island_animal.html?_vm=desktop', { waitUntil: 'load' });
+  await isl.waitForFunction(() => typeof window.hansenApplyPalette === 'function' && typeof window.showScreen === 'function' && !!window.HansenDiamondShop && !!window.HansenGacha, null, { timeout: 15000 });
+  await isl.waitForTimeout(300);
 
   // 4A. 深色默认 .speed-combo 与 1280px 键盘宽度检查
   const darkRes = await isl.evaluate(() => {
@@ -187,7 +203,7 @@ try {
     const wait = (ms) => new Promise(r => setTimeout(r, ms));
     window.hansenApplyPalette('sakura', true);
     if (typeof window.showScreen === 'function') window.showScreen('settings');
-    await wait(200);
+    await wait(250);
 
     // 验证分组迷你 UI 预览卡与原地刷新
     const picker = document.getElementById('hsnPalPicker');
@@ -223,7 +239,7 @@ try {
     let tabCnt = 0, imaxVis = 0, allVis = 0, auroraCnt = -1, hasCinemaCanvas = false;
     if (window.HansenDiamondShop && HansenDiamondShop.open) {
       HansenDiamondShop.open();
-      await wait(180);
+      await wait(200);
       tabCnt = document.querySelectorAll('#diamondshopScreen .dia-tab').length;
       window.__hsnDiaTab('imax');
       await wait(60);
@@ -232,7 +248,7 @@ try {
       await wait(60);
       allVis = Array.from(document.querySelectorAll('#diamondshopScreen .dia-item')).filter(el => el.offsetParent !== null).length;
       window.__hsnDiaTry('theme_fireworks');
-      await wait(150);
+      await wait(180);
       auroraCnt = document.querySelectorAll('.hsn-dia-aurora-layer').length;
       hasCinemaCanvas = !!document.getElementById('hsnCinemaCanvas');
       window.__hsnDiaStopTrial();
@@ -240,9 +256,9 @@ try {
 
     // 验证抽卡室亮色适配
     let gachaBg = '', gachaCol = '';
-    if (typeof window.openGacha === 'function') {
-      window.openGacha();
-      await wait(150);
+    if (window.HansenGacha && typeof HansenGacha.open === 'function') {
+      HansenGacha.open();
+      await wait(180);
       const gr = document.querySelector('#gachaScreen .gacha-rates');
       if (gr) { gachaBg = getComputedStyle(gr).backgroundColor; gachaCol = getComputedStyle(gr).color; }
     }
@@ -251,7 +267,7 @@ try {
     let arwCol = '', haloBg = '';
     if (typeof window.showScreen === 'function') {
       window.showScreen('pet');
-      await wait(150);
+      await wait(200);
       const arw = document.querySelector('#petScreen .psw-arw');
       const halo = document.querySelector('#petScreen .psw-pethalo');
       if (arw) arwCol = getComputedStyle(arw).color;

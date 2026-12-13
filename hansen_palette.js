@@ -47,7 +47,7 @@
       s1:'#e5edf9',s2:'#f5f8fe',s3:'#ffffff',s4:'#d4dff2',
       ink:'#1c2942',inkHi:'#24324d',ink2:'#46587a',ink3:'#64748b',accentText:'#3730a3',line:'99,102,241',
       glassA:'rgba(255,255,255,.88)',glassB:'rgba(241,245,255,.82)',
-      washTop:'#f8fbff',washMid:'#eef4ff',washBot:'#e2ecff',ink2Tint:'#475569',
+      washTop:'#f8fafc',washMid:'#eef4ff',washBot:'#e2ecff',ink2Tint:'#475569',
       deep:'#e8effc',mid:'#f6f9ff',glow:'#dbe7fb',
       n1:'rgba(129,140,248,.18)',n2:'rgba(56,189,248,.16)',n3:'rgba(244,114,182,.10)',n4:'rgba(52,211,153,.10)'}},
     {id:'sakura', name:'樱花粉', sub:'初樱柔雾', emoji:'🌸', light:true, vars:{
@@ -430,7 +430,7 @@
     css+=_L+'#hwo_overlay .hwo_total_n{color:#fde047!important}\n';
     // \U0001f534v992\u325d \u6211\u7684\u5b66\u4e60\u9875(#hsn-ml) \u771f\u53cc\u8272\u8c03\u5206\u79bb\u2014\u2014\u540c\u65cf\u6700\u540e\u4e00\u4e2a\u6df1\u5e95\u6d6e\u5c42
     // v988\u3257 \u66fe\u53ea\u6539\u6587\u5b57\u8272(\u5e95\u4ecd\u6df1\u7d2b) \u2192 \u5c9b\u5c7f\u540d\u6df1\u5b57\u538b\u6df1\u5e95\u5168\u7cca; \u672c\u7248\u6539\u4e3a\u6574\u5c42\u7ffb\u4eae
-    css+=_L+'#hsn-ml{background:linear-gradient(180deg,var(--pal-wash-top,#f8fafc) 0%,var(--pal-wash-mid,#eef2ff) 55%,var(--pal-wash-bot,#e0e7ff) 100%)!important}\n';
+    css+=_L+'#hsn-ml{background:linear-gradient(180deg,#f8fafc 0%,var(--pal-wash-mid,#eef2ff) 55%,var(--pal-wash-bot,#e0e7ff) 100%)!important}\n';
     css+=_L+'#hsn-ml, '+_L+'#hsn-ml *{--pal-ink:#0f172a;--pal-ink-hi:#020617;--pal-ink-2:#334155;--pal-ink-3:#64748b}\n';
     /* \u5750\u6d45\u5e95\u7684\u5c42\u7ea7\u6587\u5b57 \u2192 \u58a8\u5b57\u7cfb */
     css+=_L+'#hsn-ml .hsn-ml-title{color:#0f172a!important}\n';
@@ -691,7 +691,7 @@ css+=_L+'#hr_toast, '+_L+'#hr_toast *,'+_L+'#hr_empty_msg, '+_L+'#hr_empty_msg *
 
     // \U0001f534v991\u325b \u62fc\u5199\u7ec3\u4e60\u5c42(#hsp_mask) \u771f\u53cc\u8272\u8c03\u5206\u79bb
     // \u7528\u6237\u660e\u786e\u8981\u6c42: \u4eae\u8272\u8c03=\u4eae\u5e95\u9ed1\u5b57, \u6697\u8272\u8c03=\u6df1\u5e95\u6d45\u5b57\u2014\u2014\u4e0d\u662f\u628a\u6df1\u5e95\u51bb\u4f4f, \u800c\u662f\u6574\u5c42\u8ddf\u7740\u8272\u8c03\u7ffb
-    css+=_L+'#hsp_mask{background:linear-gradient(180deg,var(--pal-wash-top,#f8fafc) 0%,var(--pal-wash-mid,#eef2ff) 55%,var(--pal-wash-bot,#e0e7ff) 100%)!important}\n';
+    css+=_L+'#hsp_mask{background:linear-gradient(180deg,#f8fafc 0%,var(--pal-wash-mid,#eef2ff) 55%,var(--pal-wash-bot,#e0e7ff) 100%)!important}\n';
     css+=_L+'#hsp_mask, '+_L+'#hsp_mask *{--pal-ink:#0f172a;--pal-ink-hi:#020617;--pal-ink-2:#334155;--pal-ink-3:#64748b}\n';
     // \u9898\u9762\u4e3b\u6587\u5b57(\u767d\u5b57\u7cfb) \u2192 \u58a8\u5b57
     css+=_L+'#hsp_mask [style*="color:#fff"],'+_L+'#hsp_mask [style*="color:#ffffff"]{color:#0f172a!important}\n';

@@ -603,8 +603,7 @@
   };
 
   function shopToast(msg){
-    try{ if(window.HansenToast && typeof HansenToast.say==='function'){ HansenToast.say(msg); return; } }catch(e){}
-    var t=document.createElement('div'); t.className='dia-toast'; t.textContent=msg;
+    var t=document.createElement('div'); t.className='dia-toast hsn-dark-modal'; t.textContent=msg;
     document.body.appendChild(t);
     requestAnimationFrame(function(){ t.classList.add('show'); });
     setTimeout(function(){ t.classList.remove('show'); setTimeout(function(){t.remove();},300); }, 2400);
