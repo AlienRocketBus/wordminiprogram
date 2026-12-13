@@ -364,10 +364,15 @@ try {
     const gDarkBg = gBox ? getComputedStyle(gBox).backgroundImage + ' ' + getComputedStyle(gBox).backgroundColor : '';
     if (gClose) gClose.click();
 
-    // 切回樱花粉检错题本（用岛内真实 markAnswer(0, false) 记 1 条错词使 #hr_wrongbook 正常打开）、配对绿卡、大陆卡详情暗底护盾
+    // 切回樱花粉检错题本（写入本岛 STORAGE_KEY 一条真错词使 #hr_wrongbook 正常打开）、配对绿卡、大陆卡详情暗底护盾
     window.hansenApplyPalette('sakura');
     await new Promise(r => setTimeout(r, 80));
-    try { if (typeof window.markAnswer === 'function') window.markAnswer(0, false); else if (window.S) { window.S.wrongs = window.S.wrongs || {}; window.S.wrongs[0] = 1; } } catch (e) {}
+    try {
+      const sk = window.STORAGE_KEY || 'wordIslandAnimal';
+      const sv = JSON.parse(localStorage.getItem(sk) || '{}');
+      sv.wrongs = Object.assign({}, sv.wrongs || {}, { '0': 2 });
+      localStorage.setItem(sk, JSON.stringify(sv));
+    } catch (e) {}
     window.HansenReview._openWrongOnly();
     await new Promise(r => setTimeout(r, 80));
     const wb = document.getElementById('hr_wrongbook');
