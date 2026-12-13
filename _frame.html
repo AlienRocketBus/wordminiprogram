@@ -80,6 +80,19 @@ h1{font-size:30px;letter-spacing:2px;margin-bottom:6px;background:linear-gradien
   var mode = getMode();
   var wrap = document.getElementById('wrap');
 
+  /* 🎨 v1174 外壳皮肤实时监听（必须在 mode==='mobile' 提前 return 之前注册！手机框内切换任意皮肤，外框舞台当场同频切换） */
+  function syncSkin(id){
+    try{
+      var p = (typeof id === 'string') ? id : (localStorage.getItem('hansen_palette_global') || '');
+      var de = document.documentElement;
+      var keep = (de.className||'').split(/\s+/).filter(function(c){ return c && c.indexOf('hsn-pal-')!==0; });
+      if(p && p!=='cosmos'){ keep.push('hsn-pal-'+p); if(p==='cloud'||p==='sakura'||p==='cream'||p==='mint') keep.push('hsn-pal-light'); }
+      de.className = keep.join(' ');
+    }catch(e){}
+  }
+  window.__hsnSyncGlobalSkin = syncSkin;
+  window.addEventListener('storage', function(e){ if(!e || e.key==='hansen_palette_global' || e.key===null) syncSkin(); });
+  window.addEventListener('pageshow', function(){ syncSkin(); });
   if(mode==='desktop'){                       // 电脑版不该停在这里, 兜底跳回游戏
     try{ location.replace(u); }catch(e){ location.href=u; }
     return;
@@ -112,19 +125,6 @@ h1{font-size:30px;letter-spacing:2px;margin-bottom:6px;background:linear-gradien
   var cm=document.getElementById('cm'), cd=document.getElementById('cd');
   if(cm) cm.onclick=function(){ setMode('mobile'); if(getMode()==='mobile'){ try{location.reload();}catch(e){ location.href=location.href; } } else { renderMobile(); } };
   if(cd) cd.onclick=function(){ setMode('desktop'); var du=desktopUrl(); try{location.replace(du);}catch(e){ location.href=du; } };
-  /* 🎨 v1174 外壳皮肤实时监听：手机框内切换任意皮肤，外框舞台当场同频切换 */
-  function syncSkin(id){
-    try{
-      var p = (typeof id === 'string') ? id : (localStorage.getItem('hansen_palette_global') || '');
-      var de = document.documentElement;
-      var keep = (de.className||'').split(/\s+/).filter(function(c){ return c && c.indexOf('hsn-pal-')!==0; });
-      if(p && p!=='cosmos'){ keep.push('hsn-pal-'+p); if(p==='cloud'||p==='sakura'||p==='cream'||p==='mint') keep.push('hsn-pal-light'); }
-      de.className = keep.join(' ');
-    }catch(e){}
-  }
-  window.__hsnSyncGlobalSkin = syncSkin;
-  window.addEventListener('storage', function(e){ if(!e || e.key==='hansen_palette_global' || e.key===null) syncSkin(); });
-  window.addEventListener('pageshow', function(){ syncSkin(); });
 })();
 </script>
 </body>

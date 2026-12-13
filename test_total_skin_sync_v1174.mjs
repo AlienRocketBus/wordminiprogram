@@ -164,7 +164,8 @@ try {
     await new Promise(r => setTimeout(r, 100));
     const bothAurora = fd.documentElement.classList.contains('hsn-pal-aurora') && document.documentElement.classList.contains('hsn-pal-aurora');
 
-    // 岛内切经典基础主题 ocean -> 自动重置调色盘回 cosmos 并实时同步父页
+    // 岛内切经典基础主题 ocean（先模拟已解锁该金币主题）-> 自动重置调色盘回 cosmos 并实时同步父页
+    try { localStorage.setItem('hansen_unlocked_themes', JSON.stringify(['ocean'])); } catch (e) {}
     fw.applyTheme('ocean');
     await new Promise(r => setTimeout(r, 100));
     const basicClearedPal = localStorage.getItem('hansen_palette_global') === 'cosmos';
@@ -246,7 +247,11 @@ try {
   const frErrs = [];
   fr.on('pageerror', e => frErrs.push(e.message));
   await fr.addInitScript(() => {
-    try { localStorage.setItem('hansen_onboarded', '1'); localStorage.setItem('hansen_onboarding_done', '1'); } catch (e) {}
+    try {
+      localStorage.setItem('hsnViewMode', 'mobile');
+      localStorage.setItem('hansen_onboarded', '1');
+      localStorage.setItem('hansen_onboarding_done', '1');
+    } catch (e) {}
   });
   await fr.goto(BASE + '_frame.html', { waitUntil: 'load' });
   await fr.waitForFunction(() => {
@@ -289,27 +294,27 @@ try {
     ok(res.sakOk && res.aurOk, `${url} 实时响应樱花粉与极光青全局皮肤切换: ` + JSON.stringify(res));
   }
 
-  // spelling_bee.html：默认跟随全站 cosmos→night；全局换肤清掉旧 hansen_sb_theme 锁定并支持 aurora/woods/sakura
+  // spelling_bee.html：跟随显式全站皮肤 cosmos→night（移除 body data-theme）；全局换肤清掉旧 hansen_sb_theme 锁定并支持 aurora/woods/sakura
   await sub.evaluate(() => {
     try { localStorage.removeItem('hansen_sb_theme'); localStorage.setItem('hansen_palette_global', 'cosmos'); } catch (e) {}
   });
   await sub.goto(BASE + 'spelling_bee.html', { waitUntil: 'load' });
   const beeRes = await sub.evaluate(() => {
-    const initTheme = document.documentElement.getAttribute('data-theme');
+    const initTheme = document.body.getAttribute('data-theme');
     localStorage.setItem('hansen_sb_theme', 'sky');
     localStorage.setItem('hansen_palette_global', 'aurora');
     window.dispatchEvent(new StorageEvent('storage', { key: 'hansen_palette_global', newValue: 'aurora' }));
-    const afterAurora = document.documentElement.getAttribute('data-theme');
+    const afterAurora = document.body.getAttribute('data-theme');
     const overrideCleared = !localStorage.getItem('hansen_sb_theme');
     window.__hsnSyncGlobalSkin('woods');
-    const afterWoods = document.documentElement.getAttribute('data-theme');
+    const afterWoods = document.body.getAttribute('data-theme');
     window.__hsnSyncGlobalSkin('sakura');
-    const afterSakura = document.documentElement.getAttribute('data-theme');
+    const afterSakura = document.body.getAttribute('data-theme');
     return { initTheme, afterAurora, overrideCleared, afterWoods, afterSakura };
   });
-  ok(beeRes.initTheme === 'night' && beeRes.afterAurora === 'aurora' && beeRes.overrideCleared
-     && beeRes.afterWoods === 'woods' && beeRes.afterSakura === 'pink',
-    'spelling_bee.html 默认夜空对齐 cosmos，全局换肤自动解除单向锁定并支持 aurora/woods/pink: ' + JSON.stringify(beeRes));
+  ok(beeRes.initTheme === null && beeRes.afterAurora === 'aurora' && beeRes.overrideCleared
+     && beeRes.afterWoods === 'woods' && beeRes.afterSakura === 'sakura',
+    'spelling_bee.html 跟随显式 cosmos→night，全局换肤自动解除单向锁定并支持 aurora/woods/sakura: ' + JSON.stringify(beeRes));
   ok(subErrs.length === 0, '全部独立子页换肤零未捕获脚本异常: ' + JSON.stringify(subErrs));
   await ctxSub.close();
 

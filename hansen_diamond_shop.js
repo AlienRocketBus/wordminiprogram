@@ -600,6 +600,7 @@
   var TRIAL_SS = 'hansen_dia_trial';
   function startTrialFor(it, leftSec){
     endTrial(true);
+    try{ sessionStorage.setItem(TRIAL_SS, JSON.stringify({id:it.id, until:Date.now()+Math.max(1000, Math.round(leftSec*1000))})); }catch(e){}
     applyTheme(it.id);
     showTrialBar(it);
     var left=Math.max(1, Math.round(leftSec));
@@ -786,9 +787,8 @@
     applyActiveTheme();
     injectEntry();
   }
-  /* 🔴 v1174: 180ms 启动（晚于 HansenBossTheme 同步挂载，显著缩小与 cinema 80ms lateBoot 间的闪屏窗） */
-  if(document.readyState==='complete'||document.readyState==='interactive'){ setTimeout(start,180); }
-  else{ document.addEventListener('DOMContentLoaded', function(){ setTimeout(start,180); }); }
+  if(document.readyState==='complete'||document.readyState==='interactive'){ setTimeout(start,450); }
+  else{ document.addEventListener('DOMContentLoaded', function(){ setTimeout(start,450); }); }
   /* 🔴 v716(Hansen·主题主页/岛同步根治): 主页↔岛是【整页跳转】(非 iframe·见 hansen_home_link.js)。回主页常走 history.back()=
      bfcache 快照恢复, start() 不会重跑 → 在岛里试用/换的主题, 回到主页(快照=离开时的旧主题)就不同步(Hansen:"主页主题与大冒险完全割裂")。
      补 pageshow(bfcache 恢复)重新应用"当前生效主题"(试用优先·否则装备), 让主页与岛彻底同步。整页跳转时 sessionStorage 同标签共享

@@ -745,9 +745,12 @@ css+=_L+'#hr_toast, '+_L+'#hr_toast *,'+_L+'#hr_empty_msg, '+_L+'#hr_empty_msg *
     css+=_LS+'#kNameAsk input{background:rgba(15,23,42,.88)!important;color:#ffffff!important;border-color:rgba(148,163,184,.55)!important}\n';
     css+=_LS+'#hsnPickProgress button{background:#1e293b!important;color:#f8fafc!important}\n';
     /* 🔴 v1174 补齐卡册/大陆抽卡/宠物进度/学习课音节/设置/游戏内亮色对比度与暗色系三主题同步 */
-    css+=_LS+'#cardsScreen [style*="#dc2626"],'+_LS+'#cardsScreen [style*="#dc2626"] *,'+_LS+'#cardsScreen [style*="#2a1f55"],'+_LS+'#cardsScreen [style*="#2a1f55"] *{color:#ffffff!important}\n';
-    css+=_LS+'#cardsScreen [style*="#2a1f55"] [style*="color:#cbd5e1"]{color:#e2e8f0!important}\n';
-    css+=_LS+'#cardsScreen [style*="#2a1f55"] [style*="color:#fbbf24"],'+_LS+'#cardsScreen [style*="#2a1f55"] [style*="color:#fde047"]{color:#fde047!important}\n';
+    css+=_LS+'#cardsScreen [style*="#dc2626"],'+_LS+'#cardsScreen [style*="#dc2626"] *{color:#ffffff!important}\n';
+    css+=_LS+'#cardsScreen [style*="#2a1f55"]{background:linear-gradient(135deg,#f5f3ff,#ede9fe)!important;color:#1e1b4b!important}\n';
+    css+=_LS+'#cardsScreen [style*="#2a1f55"] [style*="background-clip:text"]{background:none!important;-webkit-background-clip:border-box!important;background-clip:border-box!important;-webkit-text-fill-color:#4c1d95!important;color:#4c1d95!important}\n';
+    css+=_LS+'#cardsScreen [style*="#2a1f55"] [style*="color:#2a1f05"]{color:#2a1f05!important}\n';
+    css+=_LS+'#cardsScreen [style*="#2a1f55"] [style*="color:#cbd5e1"]{color:#334155!important}\n';
+    css+=_LS+'#cardsScreen [style*="#2a1f55"] [style*="color:#fbbf24"],'+_LS+'#cardsScreen [style*="#2a1f55"] [style*="color:#fde047"]{color:#6d28d9!important}\n';
     css+=_LS+'#cardsScreen [style*="background-color:rgba(30,41,59"]{background-color:rgba(255,255,255,.92)!important;border-color:rgba(var(--pal-line-rgb,99,102,241),.22)!important}\n';
     css+=_LS+'#landGachaScreen{background:linear-gradient(180deg,var(--pal-wash-top,#f8fafc) 0%,var(--pal-wash-mid,#eef2ff) 55%,var(--pal-wash-bot,#e0e7ff) 100%)!important}\n';
     css+=_LS+'#landGachaBody #landGachaDrawBtn,'+_LS+'#landGachaBody #landGachaDrawBtn *{color:#ffffff!important}\n';

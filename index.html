@@ -484,7 +484,9 @@ body{
      ② #deco .deco-emoji = JS 生成的【全屏环境浮动 emoji】(14个·随机采样所有主题·🍕🏙️🚌📅🌙📚💎🎁等·opacity:.10 极淡·z-index:-1)——【v734 新增·之前漏掉的真凶】Hansen 反复看到的礼物/书/楼/车/钻石就是它;
      ③ .island .float-bg = 岛卡片内的小装饰(属卡片UI·保留)。
    HansenDiamondShop.applyTheme 装备/试用时给 body 加 .hsn-dia-on(卸下/试用结束自动摘掉·并沿 parent 链同步到顶层主页·首页轮询也兜底)·这里据此一刀切隐藏 ①+②·钻石主题=纯净只剩它自己。!important 压过所有 display 规则。 */
-body.hsn-dia-on .flyer[data-flyer-theme], body.hsn-dia-on .deco, body.hsn-dia-on .cherry-scene, body.hsn-dia-on .ocean-scene, body.hsn-dia-on .forest-scene, body.hsn-dia-on .rainbow-scene, body.hsn-dia-on .peach-scene, body.hsn-dia-on #hsn3dSkyCanvas, body.hsn-theme-only #hsn3dSkyCanvas, html[class*="hsn-pal-"] .cherry-scene, html[class*="hsn-pal-"] .ocean-scene, html[class*="hsn-pal-"] .forest-scene, html[class*="hsn-pal-"] .rainbow-scene, html[class*="hsn-pal-"] .peach-scene{display:none!important}
+body.hsn-dia-on .flyer[data-flyer-theme]{display:none!important}
+body.hsn-dia-on .deco{display:none!important}
+body.hsn-dia-on .cherry-scene, body.hsn-dia-on .ocean-scene, body.hsn-dia-on .forest-scene, body.hsn-dia-on .rainbow-scene, body.hsn-dia-on .peach-scene, body.hsn-dia-on #hsn3dSkyCanvas, body.hsn-theme-only #hsn3dSkyCanvas, html[class*="hsn-pal-"] .cherry-scene, html[class*="hsn-pal-"] .ocean-scene, html[class*="hsn-pal-"] .forest-scene, html[class*="hsn-pal-"] .rainbow-scene, html[class*="hsn-pal-"] .peach-scene{display:none!important}
 /* 🔴 v732(Hansen·主题串台根治2·背景中和): 钻石主题生效时·body 自身的免费主题背景渐变(body{background:...!important}·用 --th-* 变量·随 data-theme 变色)必须被中和——否则浅色免费主题(樱花粉/桃)的亮渐变会从钻石主题的半透明极光层(z-index:-2·blur)底下透出来·导致试用深海等钻石主题时背景整体还是樱花粉(Hansen 实测)。
    解法: 用比 body{} 更高优先级的 body.hsn-dia-on{} + !important 覆盖·背景取钻石主题自己的基色 var(--hsn-dia-bg)(由 hansen_diamond_shop.applyTheme 动态写入 = 该主题 g.bg)·兜底深色#0a0e1a。钻石主题的极光层/场景层(金粒/气泡等)叠在这层纯色基底上→纯净只剩钻石主题。卸下时 hsn-dia-on 摘掉·自动恢复免费主题渐变。 */
 body.hsn-dia-on{background:var(--hsn-dia-bg,#0a0e1a)!important;background-attachment:fixed!important}
