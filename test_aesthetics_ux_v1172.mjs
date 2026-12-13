@@ -52,8 +52,8 @@ const CONTRAST_CHECK = (modalSel) => {
   const sheet = document.querySelector(modalSel);
   if (!sheet) return { ok: false, bad: ['missing ' + modalSel] };
   const pr = (c) => {
-    const m = (c || '').match(/rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)/);
-    return m ? [+m[1], +m[2], +m[3]] : null;
+    const m = (c || '').match(/rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?/);
+    return m ? [+m[1], +m[2], +m[3], m[4] === undefined ? 1 : +m[4]] : null;
   };
   const lum = (r, g, b) => {
     const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
@@ -63,7 +63,35 @@ const CONTRAST_CHECK = (modalSel) => {
     const l1 = lum(...a), l2 = lum(...b);
     return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
   };
-  const darkBg = [22, 31, 52]; /* .hlab-sheet / .hwp-sheet 底色 */
+  const comp = (top, bot) => {
+    const a = top[3];
+    return [top[0] * a + bot[0] * (1 - a), top[1] * a + bot[1] * (1 - a), top[2] * a + bot[2] * (1 - a), 1];
+  };
+  const realBg = (el) => {
+    const layers = [];
+    let cur = el;
+    while (cur && cur !== document.documentElement) {
+      const s = getComputedStyle(cur);
+      if (s.backgroundImage && s.backgroundImage.includes('gradient')) {
+        const stops = [...s.backgroundImage.matchAll(/rgba?\([^)]+\)/g)].map(m => pr(m[0])).filter(Boolean);
+        if (stops.length) {
+          const avg = [0, 1, 2, 3].map(k => stops.reduce((a, x) => a + x[k], 0) / stops.length);
+          layers.push(avg);
+          if (avg[3] >= 0.92) break;
+        }
+      }
+      const bc = pr(s.backgroundColor);
+      if (bc && bc[3] > 0.02) {
+        layers.push(bc);
+        if (bc[3] >= 0.92) break;
+      }
+      if (cur === sheet) break;
+      cur = cur.parentElement;
+    }
+    let base = document.documentElement.classList.contains('hsn-pal-light') ? [248, 250, 252, 1] : [22, 31, 52, 1];
+    for (let i = layers.length - 1; i >= 0; i--) base = layers[i][3] >= 0.95 ? [...layers[i].slice(0, 3), 1] : comp(layers[i], base);
+    return base.slice(0, 3);
+  };
   const bad = [];
   sheet.querySelectorAll('*').forEach(el => {
     const r = el.getBoundingClientRect();
@@ -76,10 +104,9 @@ const CONTRAST_CHECK = (modalSel) => {
     if (!stripped) return;
     const fg = pr(cs.color);
     if (!fg) return;
-    /* 琥珀黄按钮(.hlab-btn.hard)本身是亮底黑字，用自身背景核算 */
-    const bgc = el.classList.contains('hard') ? [245, 158, 11] : darkBg;
+    const bgc = realBg(el);
     const cr = ratio(fg, bgc);
-    if (cr < 4.2) bad.push({ txt: stripped.slice(0, 14), color: cs.color, ratio: +cr.toFixed(2), cls: el.className });
+    if (cr < 4.2) bad.push({ txt: stripped.slice(0, 14), color: cs.color, bg: 'rgb(' + bgc.map(Math.round).join(',') + ')', ratio: +cr.toFixed(2), cls: el.className });
   });
   return { ok: bad.length === 0, bad: bad.slice(0, 8) };
 };

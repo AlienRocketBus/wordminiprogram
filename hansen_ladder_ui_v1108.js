@@ -68,6 +68,42 @@
       '--hpk-btn2:#eef1f6;--hpk-btn2-txt:#1f2937;' +
       '--hpk-av:#e8ecf5;--hpk-av-on:#dbe1ff;--hpk-accent:#4338ca;' +
       '--hpk-sel-bg:#e8ecff;--hpk-ok:#047857;--hpk-bad:#b91c1c;--hpk-mine-bg:#e0e7ff;--hpk-mine-txt:#1e1b4b' +
+    '}' +
+    'html.hsn-pal-violet{' +
+      '--hpk-bg:#0d091f;--hpk-card:#1c1736;--hpk-line:#372e63;' +
+      '--hpk-txt:#f8f7ff;--hpk-dim:#d6ccf5;--hpk-faint:#a695d6;' +
+      '--hpk-in-bg:#131026;--hpk-in-line:#4c3d82;--hpk-btn2:#28214b;--hpk-btn2-txt:#ede9fe;' +
+      '--hpk-av:#28214b;--hpk-av-on:#4c1d95;--hpk-accent:#7c3aed;--hpk-sel-bg:#2e1a66;--hpk-mine-bg:#4c1d95;--hpk-mine-txt:#ffffff' +
+    '}' +
+    'html.hsn-pal-aurora{' +
+      '--hpk-bg:#041118;--hpk-card:#102530;--hpk-line:#254c5f;' +
+      '--hpk-txt:#f0fdfa;--hpk-dim:#bae6e2;--hpk-faint:#7fb8b3;' +
+      '--hpk-in-bg:#08161d;--hpk-in-line:#254c5f;--hpk-btn2:#193746;--hpk-btn2-txt:#ccfbf1;' +
+      '--hpk-av:#193746;--hpk-av-on:#0f766e;--hpk-accent:#0d9488;--hpk-sel-bg:#114c63;--hpk-mine-bg:#0f766e;--hpk-mine-txt:#ffffff' +
+    '}' +
+    'html.hsn-pal-woods{' +
+      '--hpk-bg:#07140d;--hpk-card:#13261d;--hpk-line:#294d3c;' +
+      '--hpk-txt:#f0fdf4;--hpk-dim:#c2e8ce;--hpk-faint:#86b898;' +
+      '--hpk-in-bg:#0b1812;--hpk-in-line:#294d3c;--hpk-btn2:#1d382b;--hpk-btn2-txt:#dcfce7;' +
+      '--hpk-av:#1d382b;--hpk-av-on:#166534;--hpk-accent:#16a34a;--hpk-sel-bg:#175232;--hpk-mine-bg:#166534;--hpk-mine-txt:#ffffff' +
+    '}' +
+    'html.hsn-pal-sakura{' +
+      '--hpk-bg:#fdf3f8;--hpk-card:#ffffff;--hpk-line:#f3d2e2;' +
+      '--hpk-txt:#431c31;--hpk-dim:#5c354c;--hpk-faint:#7a526a;' +
+      '--hpk-in-bg:#fff9fc;--hpk-in-line:#e8bdd2;--hpk-btn2:#fbe8f1;--hpk-btn2-txt:#431c31;' +
+      '--hpk-av:#f7e5ee;--hpk-av-on:#fbcfe8;--hpk-accent:#be185d;--hpk-sel-bg:#fce7f3;--hpk-mine-bg:#fce7f3;--hpk-mine-txt:#831843' +
+    '}' +
+    'html.hsn-pal-cream{' +
+      '--hpk-bg:#fcf6ea;--hpk-card:#fffdf9;--hpk-line:#ead6b8;' +
+      '--hpk-txt:#2e261f;--hpk-dim:#4a4138;--hpk-faint:#645b51;' +
+      '--hpk-in-bg:#fffaf2;--hpk-in-line:#dcc4a0;--hpk-btn2:#f3e6d1;--hpk-btn2-txt:#2e261f;' +
+      '--hpk-av:#f3e6d1;--hpk-av-on:#fde68a;--hpk-accent:#1e40af;--hpk-sel-bg:#eef2ff;--hpk-mine-bg:#e0e7ff;--hpk-mine-txt:#1e3a8a' +
+    '}' +
+    'html.hsn-pal-mint{' +
+      '--hpk-bg:#f2fbf6;--hpk-card:#ffffff;--hpk-line:#cee7d9;' +
+      '--hpk-txt:#15342a;--hpk-dim:#2b5243;--hpk-faint:#507566;' +
+      '--hpk-in-bg:#f7fdf9;--hpk-in-line:#b6dec8;--hpk-btn2:#e5f8ee;--hpk-btn2-txt:#15342a;' +
+      '--hpk-av:#dfefe7;--hpk-av-on:#bbf7d0;--hpk-accent:#047857;--hpk-sel-bg:#dcfce7;--hpk-mine-bg:#dcfce7;--hpk-mine-txt:#064e3b' +
     '}';
 
       /* 🔴v1110：这几条必须 !important。

@@ -40,22 +40,36 @@
     } catch (e) { return ''; }
   }
 
+  function skinBg() {
+    try {
+      var p = localStorage.getItem('hansen_palette_global') || 'cosmos';
+      if (p === 'cloud') return '#f5f8fe';
+      if (p === 'sakura') return '#fef6fa';
+      if (p === 'cream') return '#fcf6ea';
+      if (p === 'mint') return '#f2fbf6';
+      if (p === 'violet') return '#0d091f';
+      if (p === 'aurora') return '#041118';
+      if (p === 'woods') return '#07140d';
+    } catch (e) {}
+    return '#0f172a';
+  }
   function build(key) {
     if (rooms[key]) return rooms[key];
     var cfg = cfgOf(key);
     if (!cfg) return null;
+    var bg = skinBg();
 
     var wrap = document.createElement('div');
     wrap.id = 'hsn_room_' + key;
     wrap.setAttribute('role', 'dialog');
     wrap.setAttribute('aria-label', cfg.title);
-    wrap.style.cssText = 'position:fixed;inset:0;z-index:' + Z + ';background:#0f172a;'
+    wrap.style.cssText = 'position:fixed;inset:0;z-index:' + Z + ';background:' + bg + ';'
       + 'display:none;overflow:hidden';
 
     var ifr = document.createElement('iframe');
     ifr.title = cfg.title;
     ifr.setAttribute('allow', 'autoplay');
-    ifr.style.cssText = 'display:block;width:100%;height:100%;border:0;margin:0;padding:0;background:#0f172a';
+    ifr.style.cssText = 'display:block;width:100%;height:100%;border:0;margin:0;padding:0;background:' + bg;
     var v = ver();
     ifr.src = cfg.url + (v ? ('?v=' + v) : '');
     ifr.addEventListener('load', function () {
@@ -90,6 +104,14 @@
     var r = rooms[key] || build(key);
     if (!r) return false;
     markOpened(key);   /* v1165：孩子真的打开过 → 以后才值得后台预热它 */
+    var bg = skinBg();
+    try { r.wrap.style.background = bg; r.iframe.style.background = bg; } catch (e) {}
+    try {
+      var cw = r.iframe && r.iframe.contentWindow;
+      var pid = localStorage.getItem('hansen_palette_global') || 'cosmos';
+      if (cw && typeof cw.hansenApplyPalette === 'function') cw.hansenApplyPalette(pid, true, true);
+      else if (cw && typeof cw.__hsnSyncGlobalSkin === 'function') cw.__hsnSyncGlobalSkin(pid);
+    } catch (e) {}
     r.wrap.style.display = 'block';
     try { document.documentElement.style.overflow = 'hidden'; } catch (e) {}
     return true;

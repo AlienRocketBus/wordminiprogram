@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
-<head><!--🔴v1085 凭证监视：抓出到底是谁删掉了云端凭证。必须**最先加载**（其它模块之前），否则抓不到早期动作。只观察不改行为。--><!--🔴v1139 顺序铁律：SW 升级门必须是**第一支脚本**。它的作用是在任何业务代码跑之前先升级旧 Service Worker —— 不在最前的话，前面那些脚本就是被旧 SW 缓存的版本，"做出来的东西不显示"那个拖了二十多版的问题会复发。（v1085 把凭证生死簿插到了它前面，本版调回来：生死簿是诊断工具，晚一格不影响抓凭证——凭证操作都在登录时，远在两支脚本之后。）--><script src="hansen_sw_upgrade_gate_v944.js?v=1173"></script><!--🔴v1152 全站发音音量归一：首页也需要。这个引用在 index.html 里长期缺失（至少从 v1077 起），而守着它的测试因为超时被跳过，红了很久没人知道。--><script src="hansen_tts_volume_v1038.js?v=1173"></script><!--🔴v1155 悄悄报错观察者：对战/天梯模块有 56 处空 catch，真出错时没有任何痕迹（今天两个"根本用不了"就是这么藏住的）。这个模块把 error 和 unhandledrejection 记进环形缓冲区，云端自检面板能看到最近 30 条。--><script defer src="hansen_silent_watch_v1155.js?v=1173"></script><!--🔴v1155 对战看门狗：今天的天梯 bug 形态出奇一致 ——"界面进了废掉但没人管的状态"。与其把每条路都堵一遍（总会漏），不如守住必经之地：不管因为什么原因废掉，用户被卡住超时就把人救出来。--><script defer src="hansen_pk_watchdog_v1155.js?v=1173"></script><!--🔴v1156 启动自检：实测三种服务端故障（词库404 / JS全504 / JS被截断），三种下页面都照常渲染、按钮都能点，但核心模块 undefined、且零脚本错误 ——用户看到一个能点却什么都不工作的空壳，还不知道为什么。这个模块等页面稳定后点一次名，缺了就明说是网络问题。--><script defer src="hansen_boot_check_v1156.js?v=1173"></script><!--🔴v1156 页内提示：全站 39 处 alert 在手机上会打断输入焦点、样式和 App 脱节，连续弹几次后浏览器还会给"阻止此页面再弹窗"的选项 ——用户一旦勾了，之后所有错误提示他都看不到了。-->
-<script defer src="hansen_toast_v1156.js?v=1173"></script><!--🔴v1156 天梯排行榜：原来只显示"我 1062 分"，看不到自己排第几，而天梯的核心动力恰恰是"我比别人强多少"。复用已有的 sb_profile 集合，不新建集合。拿不到榜就安静降级 —— 排行榜是锦上添花，不能因为它拿不到就让人打不了排位。--><script defer src="hansen_ladder_board_v1156.js?v=1173"></script><!--🔒 顺序：自救必须排在 SW 升级门**之后**。升级门是第一支脚本这条铁律更硬 —— 它不在最前，前面的脚本就是被旧 SW 缓存的版本。而自救只在 file:// 下才跑，晚一格毫无影响。--><!--🔴v1141 🔒第二道锁：被当成文件下载后的自救。必须**内联**——file:// 下相对路径的外部脚本根本加载不出来，而那正是要救的场景。--><script>(function(){'use strict';
+<head><!--🔴v1085 凭证监视：抓出到底是谁删掉了云端凭证。必须**最先加载**（其它模块之前），否则抓不到早期动作。只观察不改行为。--><!--🔴v1139 顺序铁律：SW 升级门必须是**第一支脚本**。它的作用是在任何业务代码跑之前先升级旧 Service Worker —— 不在最前的话，前面那些脚本就是被旧 SW 缓存的版本，"做出来的东西不显示"那个拖了二十多版的问题会复发。（v1085 把凭证生死簿插到了它前面，本版调回来：生死簿是诊断工具，晚一格不影响抓凭证——凭证操作都在登录时，远在两支脚本之后。）--><script src="hansen_sw_upgrade_gate_v944.js?v=1174"></script><!--🔴v1152 全站发音音量归一：首页也需要。这个引用在 index.html 里长期缺失（至少从 v1077 起），而守着它的测试因为超时被跳过，红了很久没人知道。--><script src="hansen_tts_volume_v1038.js?v=1174"></script><!--🔴v1155 悄悄报错观察者：对战/天梯模块有 56 处空 catch，真出错时没有任何痕迹（今天两个"根本用不了"就是这么藏住的）。这个模块把 error 和 unhandledrejection 记进环形缓冲区，云端自检面板能看到最近 30 条。--><script defer src="hansen_silent_watch_v1155.js?v=1174"></script><!--🔴v1155 对战看门狗：今天的天梯 bug 形态出奇一致 ——"界面进了废掉但没人管的状态"。与其把每条路都堵一遍（总会漏），不如守住必经之地：不管因为什么原因废掉，用户被卡住超时就把人救出来。--><script defer src="hansen_pk_watchdog_v1155.js?v=1174"></script><!--🔴v1156 启动自检：实测三种服务端故障（词库404 / JS全504 / JS被截断），三种下页面都照常渲染、按钮都能点，但核心模块 undefined、且零脚本错误 ——用户看到一个能点却什么都不工作的空壳，还不知道为什么。这个模块等页面稳定后点一次名，缺了就明说是网络问题。--><script defer src="hansen_boot_check_v1156.js?v=1174"></script><!--🔴v1156 页内提示：全站 39 处 alert 在手机上会打断输入焦点、样式和 App 脱节，连续弹几次后浏览器还会给"阻止此页面再弹窗"的选项 ——用户一旦勾了，之后所有错误提示他都看不到了。-->
+<script defer src="hansen_toast_v1156.js?v=1174"></script><!--🔴v1156 天梯排行榜：原来只显示"我 1062 分"，看不到自己排第几，而天梯的核心动力恰恰是"我比别人强多少"。复用已有的 sb_profile 集合，不新建集合。拿不到榜就安静降级 —— 排行榜是锦上添花，不能因为它拿不到就让人打不了排位。--><script defer src="hansen_ladder_board_v1156.js?v=1174"></script><!--🔒 顺序：自救必须排在 SW 升级门**之后**。升级门是第一支脚本这条铁律更硬 —— 它不在最前，前面的脚本就是被旧 SW 缓存的版本。而自救只在 file:// 下才跑，晚一格毫无影响。--><!--🔴v1141 🔒第二道锁：被当成文件下载后的自救。必须**内联**——file:// 下相对路径的外部脚本根本加载不出来，而那正是要救的场景。--><script>(function(){'use strict';
 if(location.protocol!=='file:')return;/* 🔴v1152：**只在真的像"用户下载了文件"时才救。**
    实测踩到：file:// 不只出现在"下载后双击打开"这一种情况 ——
    本地开发、自动化测试也是直接用 file:// 打开页面的。
@@ -35,11 +35,11 @@ else{show();}
 window.addEventListener('load',show);
 /* 主逻辑可能在就绪后重绘整个 body，所以再补一次 */
 setTimeout(function(){shown=false;show();},1200);
-})();</script><script src="hansen_cred_trap_v1085.js?v=1173"></script><!--🔴v1092 凭证守护：刷新失败时把凭证救回来。SDK 源码确认：手机号登录的会话，refresh 一旦失败就没有任何兜底、直接删凭证（匿名会话才有 anonymousLogin 兜底）。这里持续备份影子副本 + 跨页面刷新锁 + 失败即救回。必须在账号模块之前加载。--><script src="hansen_cred_guard_v1092.js?v=1173"></script>
+})();</script><script src="hansen_cred_trap_v1085.js?v=1174"></script><!--🔴v1092 凭证守护：刷新失败时把凭证救回来。SDK 源码确认：手机号登录的会话，refresh 一旦失败就没有任何兜底、直接删凭证（匿名会话才有 anonymousLogin 兜底）。这里持续备份影子副本 + 跨页面刷新锁 + 失败即救回。必须在账号模块之前加载。--><script src="hansen_cred_guard_v1092.js?v=1174"></script>
 <!--🔴v1032: 统一全站发音音量(必须尽早加载,才能在其它脚本发音前完成打补丁)-->
 <!-- v944: 必须是首支脚本，旧SW先升级再执行任何业务代码 -->
-<script src="hansen_backup_bootstrap_v944.js?v=1173"></script><!-- v944: 独立路径跨越旧SW，且必须早于任何玩家状态读取 -->
-<script src="hansen_coin_wallet.js?v=1173"></script><!-- v942: 首页任何金币显示/消费前同步恢复跨页奖励事务 -->
+<script src="hansen_backup_bootstrap_v944.js?v=1174"></script><!-- v944: 独立路径跨越旧SW，且必须早于任何玩家状态读取 -->
+<script src="hansen_coin_wallet.js?v=1174"></script><!-- v942: 首页任何金币显示/消费前同步恢复跨页奖励事务 -->
 <meta charset="utf-8"><script>/* 🔴v787 全局图片加载失败自动重试(自带·不依赖模块)·根治图片偶尔加载不出来一直空白 */(function(){if(window.__hsnGImgErr)return;window.__hsnGImgErr=1;function R(g){if(!g||g.__heBusy)return;g.__heBusy=true;setTimeout(function(){try{g.__heBusy=false;}catch(e){}},0);var t=+(g.dataset.imgTries||0);if(t<3){g.dataset.imgTries=t+1;var b=(g.src||"").split("#")[0].replace(/([?&])__rt=\d+/,"$1").replace(/[?&]$/,"");var s=b.indexOf("?")>=0?"&":"?";setTimeout(function(){try{g.src=b+s+"__rt="+(t+1);}catch(e){}},450*(t+1));}}document.addEventListener("error",function(e){var x=e&&e.target;if(x&&x.tagName==="IMG"){try{R(x);}catch(_e){}}},true);})();</script><!-- 🔴v658 防HTML缓存:部署后更新立即生效(配合腾讯云CDN刷新) --><meta http-equiv="Cache-Control" content="no-cache, must-revalidate"><meta http-equiv="Pragma" content="no-cache">
 <meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover">
 <meta name="theme-color" content="#0c1538">
@@ -484,7 +484,7 @@ body{
      ② #deco .deco-emoji = JS 生成的【全屏环境浮动 emoji】(14个·随机采样所有主题·🍕🏙️🚌📅🌙📚💎🎁等·opacity:.10 极淡·z-index:-1)——【v734 新增·之前漏掉的真凶】Hansen 反复看到的礼物/书/楼/车/钻石就是它;
      ③ .island .float-bg = 岛卡片内的小装饰(属卡片UI·保留)。
    HansenDiamondShop.applyTheme 装备/试用时给 body 加 .hsn-dia-on(卸下/试用结束自动摘掉·并沿 parent 链同步到顶层主页·首页轮询也兜底)·这里据此一刀切隐藏 ①+②·钻石主题=纯净只剩它自己。!important 压过所有 display 规则。 */
-body.hsn-dia-on .flyer[data-flyer-theme], body.hsn-dia-on .deco{display:none!important}
+body.hsn-dia-on .flyer[data-flyer-theme], body.hsn-dia-on .deco, body.hsn-dia-on .cherry-scene, body.hsn-dia-on .ocean-scene, body.hsn-dia-on .forest-scene, body.hsn-dia-on .rainbow-scene, body.hsn-dia-on .peach-scene, body.hsn-dia-on #hsn3dSkyCanvas, body.hsn-theme-only #hsn3dSkyCanvas, html[class*="hsn-pal-"] .cherry-scene, html[class*="hsn-pal-"] .ocean-scene, html[class*="hsn-pal-"] .forest-scene, html[class*="hsn-pal-"] .rainbow-scene, html[class*="hsn-pal-"] .peach-scene{display:none!important}
 /* 🔴 v732(Hansen·主题串台根治2·背景中和): 钻石主题生效时·body 自身的免费主题背景渐变(body{background:...!important}·用 --th-* 变量·随 data-theme 变色)必须被中和——否则浅色免费主题(樱花粉/桃)的亮渐变会从钻石主题的半透明极光层(z-index:-2·blur)底下透出来·导致试用深海等钻石主题时背景整体还是樱花粉(Hansen 实测)。
    解法: 用比 body{} 更高优先级的 body.hsn-dia-on{} + !important 覆盖·背景取钻石主题自己的基色 var(--hsn-dia-bg)(由 hansen_diamond_shop.applyTheme 动态写入 = 该主题 g.bg)·兜底深色#0a0e1a。钻石主题的极光层/场景层(金粒/气泡等)叠在这层纯色基底上→纯净只剩钻石主题。卸下时 hsn-dia-on 摘掉·自动恢复免费主题渐变。 */
 body.hsn-dia-on{background:var(--hsn-dia-bg,#0a0e1a)!important;background-attachment:fixed!important}
@@ -2383,7 +2383,11 @@ html.hsn-pal-light .foot-brand{ color:var(--pal-accent-text,#3730a3) !important;
 html.hsn-pal-light .foot-slogan{ color:var(--pal-accent-text,#3730a3) !important; -webkit-text-stroke:0 !important; text-shadow:none !important; }
 html.hsn-pal-light .foot-tip{ color:#57534e !important; text-shadow:none !important; }
 html.hsn-pal-light #islandFrameWrap, html.hsn-pal-light #islandFrame{ background:var(--pal-surf-2,#f5f8fe) !important; }
+html.hsn-pal-violet #islandFrameWrap, html.hsn-pal-violet #islandFrame, html.hsn-pal-aurora #islandFrameWrap, html.hsn-pal-aurora #islandFrame, html.hsn-pal-woods #islandFrameWrap, html.hsn-pal-woods #islandFrame{ background:var(--th-bg-deep,#0c1538) !important; }
 html.hsn-pal-light #islandLoading{ color:var(--pal-ink,#1c2942) !important; }
+html.hsn-pal-light #islandLoadingBack{ background:rgba(15,23,42,.08) !important; color:#1e293b !important; border:1px solid rgba(15,23,42,.18) !important; }
+html.hsn-pal-light .privacy-body h3{ color:var(--pal-accent-text,#3730a3) !important; }
+html.hsn-pal-light .privacy-body p{ color:#334155 !important; }
 
 /* ⭐ v934 唯一保留的优化(零视觉代价): 滚出屏幕的岛屿卡片, 内部装饰动画自动暂停。
    看不见的东西不该烧 CPU —— 视觉上零差别, 弱机上实打实省电省算力。
@@ -2408,7 +2412,7 @@ html.hsn-pal-light #islandLoading{ color:var(--pal-ink,#1c2942) !important; }
 .privacy-body p{font-size:13.5px;color:#dbeafe;margin:0}
 #privacyClose{display:block;width:100%;margin-top:18px;padding:11px;border:0;border-radius:11px;background:#2563eb;color:#fff;font:inherit;font-weight:800;cursor:pointer}
 </style>
-<!--🔴v1140 「打开变下载」自查：探测各入口的真实响应头，并给出准确的控制台操作指引。首页尤其需要 —— 被下载的正是这一页--><script defer src="hansen_download_fix_v1140.js?v=1173"></script></head>
+<!--🔴v1140 「打开变下载」自查：探测各入口的真实响应头，并给出准确的控制台操作指引。首页尤其需要 —— 被下载的正是这一页--><script defer src="hansen_download_fix_v1140.js?v=1174"></script></head>
 
 <body>
 
@@ -4152,8 +4156,18 @@ document.querySelectorAll('.island').forEach(el=>{
       frame.style.transition = 'none'; frame.style.opacity = '1';
       wrap.style.display = 'block';
       _hideIslandLoading(true);
-      /* 🔴v1165/v1168 保活的岛再显示时刷新顶栏、任务红点及钻石/电影主题：别的岛、首页、拼写蜂在这期间可能改过全局钱包、任务或主题 */
-      try{ var _kw = frame.contentWindow; if(_kw){ if(typeof _kw.updateTopBar === 'function') _kw.updateTopBar(); if(typeof _kw.updateQuestBadge === 'function') _kw.updateQuestBadge(); if(_kw.HansenDiamondShop && typeof _kw.HansenDiamondShop.applyActiveTheme === 'function') _kw.HansenDiamondShop.applyActiveTheme(); } }catch(e){}
+      /* 🔴v1165/v1168/v1174 保活的岛再显示时同步全 4 层皮肤（全局氛围 + 基础主题 + 钻石/影院主题）及顶栏/任务红点 */
+      try{
+        var _kw = frame.contentWindow;
+        if(_kw){
+          if(typeof _kw.updateTopBar === 'function') _kw.updateTopBar();
+          if(typeof _kw.updateQuestBadge === 'function') _kw.updateQuestBadge();
+          if(typeof _kw.hansenApplyPalette === 'function') _kw.hansenApplyPalette(localStorage.getItem('hansen_palette_global') || 'cosmos', true, true);
+          else if(typeof _kw.__hsnSyncGlobalSkin === 'function') _kw.__hsnSyncGlobalSkin(localStorage.getItem('hansen_palette_global') || 'cosmos');
+          if(typeof _kw.applyTheme === 'function') _kw.applyTheme(localStorage.getItem('theme') || 'cosmos', true);
+          if(_kw.HansenDiamondShop && typeof _kw.HansenDiamondShop.applyActiveTheme === 'function') _kw.HansenDiamondShop.applyActiveTheme();
+        }
+      }catch(e){}
       try{ var _kw2 = frame.contentWindow; if(_kw2) _kw2.dispatchEvent(new _kw2.Event('hsn-shell-shown')); }catch(e){}   /* 🔴v1165 复查第 2 轮：岛又露出来了，预载接着下 */
     } else {
       /* 🔴BUG#90 换岛/首次进岛【真·秒进·零闪】: ①先把 iframe 瞬时设透明(transition:none)【再】显示 wrap → wrap 出现时 iframe 已隐藏·绝不闪旧岛画面;
@@ -4306,6 +4320,7 @@ document.querySelectorAll('.island').forEach(el=>{
     }catch(e){}
     try{ renderRecent(); }catch(e){}   /* 返回即刷新首页"最近探险"等进度 */
     try{ if(typeof window.__hsnRefreshSeasonBar === 'function') window.__hsnRefreshSeasonBar(); }catch(e){}   /* 🔴v1168 征服星海女帝回首页立即刷新星海进度条 */
+    try{ if(typeof window.hansenApplyPalette === 'function') window.hansenApplyPalette(localStorage.getItem('hansen_palette_global') || 'cosmos', true, true); }catch(e){}   /* 🔴v1174 岛内换过全局主题氛围，回首页瞬时同频（不依赖 iOS iframe storage 事件） */
     try{ if(window.HansenDiamondShop && typeof window.HansenDiamondShop.applyActiveTheme === 'function') window.HansenDiamondShop.applyActiveTheme(); }catch(e){}   /* 🔴v1168 回首页同步钻石/电影主题（含跨页卸下） */
     try{ if(typeof window.__hsnApplyHomeTheme === 'function') window.__hsnApplyHomeTheme(); }catch(e){}   /* 🔴v1165 岛里换过的主题回首页马上生效（岛开着时首页不再轮询主题） */
     try{ if(typeof window.__hsnAfterIslandClose === 'function') window.__hsnAfterIslandClose(); }catch(e){}   /* 🔴v1165 版本守望者：孩子在岛里时攒着的更新，回到首页再做 */
@@ -4458,7 +4473,7 @@ document.querySelectorAll('.island').forEach(el=>{
     try{ var __tr=JSON.parse(sessionStorage.getItem('hansen_dia_trial')||'null'); if(__tr && __tr.until > Date.now()) _diaOn = true; }catch(e){}
     /* 🔴 v734(Hansen·关键兜底): body 上只要有钻石主题 class(hsn-dia-theme_*·由主题商店 applyTheme 添加·哪怕部署的是旧版 JS 没加 hsn-dia-on)·就判定钻石主题生效→补上 hsn-dia-on。这样即便外部 hansen_diamond_shop.js 是旧缓存(只换了背景没加隐藏标记)·首页轮询也能从 DOM 上的主题 class 认出钻石主题·把免费装饰隐藏掉(根治"换了浏览器/版本号已是新的·但飞行元素+背景小元素仍残留")。 */
     if(!_diaOn && !window.HansenDiamondShop){ try{ if((document.body.className||'').indexOf('hsn-dia-theme')>=0) _diaOn=true; }catch(e){} }
-    if(_diaOn){ document.body.classList.add('hsn-dia-on'); return; }
+    if(_diaOn){ document.body.classList.add('hsn-dia-on'); document.body.removeAttribute('data-theme'); return; }
     document.body.classList.remove('hsn-dia-on');
     if(!name) name = localStorage.getItem('theme') || 'cosmos';
     document.body.dataset.theme = name;
@@ -4510,26 +4525,26 @@ document.querySelectorAll('.island').forEach(el=>{
 </script>
 
 
-<script src="perf_boost.js?v=1173"></script>
-<script src="hansen_preload.js?v=1173"></script>
-<script src="copy_protect.js?v=1173"></script>
-<script src="click_sound.js?v=1173"></script>
-<script src="click_setting.js?v=1173"></script>
-<script defer src="vocab_all.js?v=1173"></script>
+<script src="perf_boost.js?v=1174"></script>
+<script src="hansen_preload.js?v=1174"></script>
+<script src="copy_protect.js?v=1174"></script>
+<script src="click_sound.js?v=1174"></script>
+<script src="click_setting.js?v=1174"></script>
+<script defer src="vocab_all.js?v=1174"></script>
 <script>/* v1165/v1170: 首页岛屿数/单词数等延迟词库加载完现算，释放首屏 302KB 同步阻塞 */document.addEventListener("DOMContentLoaded",function(){try{var v=window.HANSEN_VOCAB_ALL||{},k=Object.keys(v),n=0;k.forEach(function(x){n+=(v[x]||[]).length});if(k.length&&n){document.querySelectorAll("[data-hsn-count=islands]").forEach(function(e){e.textContent=k.length});document.querySelectorAll("[data-hsn-count=words]").forEach(function(e){e.textContent=n})}}catch(e){}},{once:true});</script>
-<script src="hansen_upgrade.js?v=1173"></script>
-<script src="hansen_onboarding.js?v=1173"></script>
-<script src="hansen_theme_shop.js?v=1173"></script>
-<script src="hansen_season.js?v=1173"></script>
-<script src="hansen_cinema_themes.js?v=1173"></script>
-<script src="hansen_diamond_shop.js?v=1173"></script>
-<script src="hansen_gem_system.js?v=1173"></script>
-<script src="hansen_stability.js?v=1173"></script>
-<script src="hansen_home_link.js?v=1173"></script>
-<script src="hansen_palette.js?v=1173"></script><!--🔴v1083 版本守望者：彻底解决「做出来的东西不显示」。SW 有缓存时导航只等几秒，超时就给旧 HTML；而 HTML 不带版本戳会被一直复用，于是用户连着几版跑旧代码而双方都看不出来。本模块去服务器问最新版本(no-store 绕开缓存)，发现落后就自动清缓存硬重载。--><script defer src="hansen_version_watch_v1083.js?v=1173"></script>
-<script defer src="hansen_island_prefetch_v1025.js?v=1173"></script>
-<script defer src="hansen_cloud_config_v965.js?v=1173"></script><script defer src="hansen_backup_v944.js?v=1173"></script><script defer src="hansen_change_notify_v1134.js?v=1173"></script><script defer src="hansen_sb_profile_v1002.js?v=1173"></script><script defer src="hansen_cloud_save_v965.js?v=1173"></script><script defer src="hansen_auth_v1004.js?v=1173"></script><script defer src="hansen_auth_ui_v1004.js?v=1173"></script><script defer src="hansen_cloud_restore_v1048.js?v=1173"></script><script defer src="hansen_signup_gate_v1030.js?v=1173"></script><!--🔴v1025: 主页→岛屿页 触碰即预取；v1168：首页客厅补齐备份/变更通知/资料/云存档/云恢复，彻底打通登录对账与跨页同步-->
-<script src="hansen_perf_v944.js?v=1173"></script><!-- v944 性能引擎: 图片卫生·滚动不暂停主题·新路径跨越旧SW缓存 -->
+<script src="hansen_upgrade.js?v=1174"></script>
+<script src="hansen_onboarding.js?v=1174"></script>
+<script src="hansen_theme_shop.js?v=1174"></script>
+<script src="hansen_season.js?v=1174"></script>
+<script src="hansen_cinema_themes.js?v=1174"></script>
+<script src="hansen_diamond_shop.js?v=1174"></script>
+<script src="hansen_gem_system.js?v=1174"></script>
+<script src="hansen_stability.js?v=1174"></script>
+<script src="hansen_home_link.js?v=1174"></script>
+<script src="hansen_palette.js?v=1174"></script><!--🔴v1083 版本守望者：彻底解决「做出来的东西不显示」。SW 有缓存时导航只等几秒，超时就给旧 HTML；而 HTML 不带版本戳会被一直复用，于是用户连着几版跑旧代码而双方都看不出来。本模块去服务器问最新版本(no-store 绕开缓存)，发现落后就自动清缓存硬重载。--><script defer src="hansen_version_watch_v1083.js?v=1174"></script>
+<script defer src="hansen_island_prefetch_v1025.js?v=1174"></script>
+<script defer src="hansen_cloud_config_v965.js?v=1174"></script><script defer src="hansen_backup_v944.js?v=1174"></script><script defer src="hansen_change_notify_v1134.js?v=1174"></script><script defer src="hansen_sb_profile_v1002.js?v=1174"></script><script defer src="hansen_cloud_save_v965.js?v=1174"></script><script defer src="hansen_auth_v1004.js?v=1174"></script><script defer src="hansen_auth_ui_v1004.js?v=1174"></script><script defer src="hansen_cloud_restore_v1048.js?v=1174"></script><script defer src="hansen_signup_gate_v1030.js?v=1174"></script><!--🔴v1025: 主页→岛屿页 触碰即预取；v1168：首页客厅补齐备份/变更通知/资料/云存档/云恢复，彻底打通登录对账与跨页同步-->
+<script src="hansen_perf_v944.js?v=1174"></script><!-- v944 性能引擎: 图片卫生·滚动不暂停主题·新路径跨越旧SW缓存 -->
 <script>/* 🔴 v733(Hansen): 版本水印取值——从已加载脚本的 ?v= 戳读当前构建号(build.py 每次构建自动维护·永远=真实部署版本·无需手改)。若加载到的是旧缓存 index.html·这里读到的就是旧版号→Hansen 一眼就知道没刷新到新代码。 */
 (function(){try{var el=document.getElementById('hsnVerStamp');if(!el)return;var s=document.querySelector('script[src*="?v="]');var m=s&&s.src.match(/[?&]v=(\d+)/);el.textContent=m?('v'+m[1]):'';}catch(e){}})();</script>
 
@@ -4587,9 +4602,9 @@ document.querySelectorAll('.island').forEach(el=>{
   }
 })();
 </script>
-<script defer src="hansen_3d_stage_v1169.js?v=1173"></script>
-<script defer src="hansen_learning_lab_v1170.js?v=1173"></script>
-<script defer src="hansen_pk_room_v1065.js?v=1173"></script>
-<script defer src="hansen_world_plus_v1171.js?v=1173"></script>
+<script defer src="hansen_3d_stage_v1169.js?v=1174"></script>
+<script defer src="hansen_learning_lab_v1170.js?v=1174"></script>
+<script defer src="hansen_pk_room_v1065.js?v=1174"></script>
+<script defer src="hansen_world_plus_v1171.js?v=1174"></script>
 </body>
 </html>

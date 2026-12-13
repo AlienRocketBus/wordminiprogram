@@ -254,6 +254,10 @@
      '.ms-item','.fs-item','.settings-textarea','.small-btn.gray','.match-back'].forEach(function(sel){
       css+=_L+sel+'{background:'+_SF+'!important;border:'+_BD+'!important;box-shadow:'+_SH+'!important;color:'+_IK+'!important}\n';
     });
+    /* 🔴 v1174: 恢复记忆翻牌已配对绿卡态（上方 .match-back 亮色通用规则之前把 .matched 绿底洗白了） */
+    css+=_LS+'.match-card.matched .match-back{background:linear-gradient(135deg,#dcfce7,#bbf7d0)!important;border-color:#16a34a!important;color:#14532d!important}\n';
+    /* 🔴 v1174: 消除全 27 岛副标题残留的黑底重阴影（特异性 (1,3,3) 盖过 home_link 的 (1,1,2)） */
+    css+=_LS+'#homeScreen > div:first-child > div:last-child{text-shadow:none!important}\n';
     css+=_L+'.exp-card .word{color:'+_IK+'!important}\n';
     css+=_L+'.exp-card .cn{color:'+_IK2+'!important}\n';
     css+=_L+'.cat-title{color:#4338ca!important}\n';
@@ -384,7 +388,7 @@
     css+=_L+'#hr_today[style*="linear-gradient(180deg,#7c2d12"]{background:linear-gradient(180deg,#fff7ed 0%,#fef3c7 55%,#eef2ff 100%)!important}\n';
     // \U0001f534v991\u325c(\u91cd\u5199) \u590d\u4e60\u7cfb\u6d6e\u5c42\u53cc\u8272\u8c03\u5206\u79bb\u2014\u2014\u6539\u7528\u7c7b\u9009\u62e9\u5668
     // \u9996\u8f6e\u7528[style*=color]\u5c5e\u6027\u9009\u62e9\u5668\u5931\u6548: \u672c\u5c42\u6587\u5b57\u8272\u5168\u8d70CSS\u7c7b(\u975e\u884c\u5185), \u63a2\u9488\u5b9e\u6d4b\u5df2\u8bc1
-    ['#hr_center','#hr_flashcard'].forEach(function(ov){
+    ['#hr_center','#hr_flashcard','#hr_wrongbook'].forEach(function(ov){
       css+=_L+ov+'{background:linear-gradient(180deg,var(--pal-wash-top,#f8fafc) 0%,var(--pal-wash-mid,#eef2ff) 60%,var(--pal-wash-bot,#e0e7ff) 100%)!important}\n';
       css+=_L+ov+', '+_L+ov+' *{--pal-ink:#0f172a;--pal-ink-hi:#020617;--pal-ink-2:#334155;--pal-ink-3:#64748b}\n';
       /* \u5750\u5728\u6d45\u5e95\u4e0a\u7684\u5c42\u7ea7\u6587\u5b57 \u2192 \u58a8\u5b57\u7cfb */
@@ -722,22 +726,58 @@ css+=_L+'#hr_toast, '+_L+'#hr_toast *,'+_L+'#hr_empty_msg, '+_L+'#hr_empty_msg *
     //   ② 补齐 27 岛彩色徽章/老鹰/钓鱼/泡泡/小按钮/宠物切换箭头/关卡图亮色可读性
     //   ③ 新增主题 2.0 分组卡片选择器与首页快捷氛围坞样式（零 backdrop-filter、零平面旋转）
     // ══════════════════════════════════════════════════════════════════
-    ['#hsnToastHost','#hsnAskMask','#hsnNotReady','#__hansen_onboarding','#__hs_season_panel','#kNameAsk','.hansen-rank-modal','#hsnPickProgress','.hsn-dark-modal'].forEach(function(dk){
+    ['#hsnToastHost','#hsnAskMask','#hsnNotReady','#__hansen_onboarding','#__hs_season_panel','#__hs_hall_panel','#__hs_bcv','#hsnStoryModal','#hsnArchiveModal','#hsnLandCardDetail','#kNameAsk','#hsn_diag','#hsn_gate','.hansen-rank-modal','#hsnPickProgress','.hsn-dark-modal'].forEach(function(dk){
       css+=_LS+dk+','+_LS+dk+' *{--pal-ink:#f8fafc;--pal-ink-hi:#ffffff;--pal-ink-2:#e2e8f0;--pal-ink-3:#cbd5e1;--pal-accent-text:#fbbf24}\n';
       css+=_LS+dk+'{color:#f8fafc!important}\n';
       css+=_LS+dk+' [style*="color:#fff"],'+_LS+dk+' [style*="color:#ffffff"],'+_LS+dk+' [style*="color:#f8fafc"]{color:#ffffff!important}\n';
       css+=_LS+dk+' [style*="color:#e2e8f0"],'+_LS+dk+' [style*="color:#cbd5e1"]{color:#e2e8f0!important}\n';
       css+=_LS+dk+' [style*="color:#94a3b8"]{color:#cbd5e1!important}\n';
+      css+=_LS+dk+' [style*="color:#c4b5fd"],'+_LS+dk+' [style*="color:#ddd6fe"],'+_LS+dk+' [style*="color:#e9d5ff"],'+_LS+dk+' [style*="color:#a5b4fc"]{color:#e9d5ff!important}\n';
       css+=_LS+dk+' [style*="color:#fbbf24"],'+_LS+dk+' [style*="color:#fde047"],'+_LS+dk+' [style*="color:#fde68a"],'+_LS+dk+' [style*="color:#fcd34d"]{color:#fde047!important}\n';
       css+=_LS+dk+' [style*="color:#86efac"],'+_LS+dk+' [style*="color:#4ade80"],'+_LS+dk+' [style*="color:#22c55e"]{color:#86efac!important}\n';
-      css+=_LS+dk+' [style*="background:rgba(30,41,59,"],'+_LS+dk+' [style*="background:rgba(15,23,42,"],'+_LS+dk+' [style*="background:rgba(8,12,24,"]{color:#f8fafc!important}\n';
+      css+=_LS+dk+' [style*="background:rgba(30,41,59,"],'+_LS+dk+' [style*="background:rgba(15,23,42,"],'+_LS+dk+' [style*="background:rgba(8,12,24,"]{background:rgba(15,23,42,.86)!important;color:#f8fafc!important}\n';
     });
     css+=_LS+'#hsnToastHost > div{color:#ffffff!important}\n';
     css+=_LS+'#hsnToastHost > div[style*="rgba(30,41,59"]{background:rgba(15,23,42,.95)!important;color:#ffffff!important}\n';
     css+=_LS+'#hsnAskMask #hsnAskNo{background:rgba(255,255,255,.14)!important;color:#e2e8f0!important}\n';
-    css+=_LS+'#__hansen_onboarding button,'+_LS+'#__hs_season_panel button{color:#ffffff!important}\n';
-    css+=_LS+'#kNameAsk input,'+_LS+'#kNameAsk #pkNameIn{background:rgba(15,23,42,.88)!important;color:#ffffff!important;border-color:rgba(148,163,184,.55)!important}\n';
+    css+=_LS+'#__hansen_onboarding button:not(#__hsOnbBtn),'+_LS+'#__hs_season_panel button,'+_LS+'#__hs_hall_panel button{color:#ffffff!important}\n';
+    css+=_LS+'#__hansen_onboarding #__hsOnbBtn{color:#1a2660!important}\n';
+    css+=_LS+'#kNameAsk input{background:rgba(15,23,42,.88)!important;color:#ffffff!important;border-color:rgba(148,163,184,.55)!important}\n';
     css+=_LS+'#hsnPickProgress button{background:#1e293b!important;color:#f8fafc!important}\n';
+    /* 🔴 v1174 补齐卡册/大陆抽卡/宠物进度/学习课音节/设置/游戏内亮色对比度与暗色系三主题同步 */
+    css+=_LS+'#cardsScreen [style*="#dc2626"],'+_LS+'#cardsScreen [style*="#dc2626"] *,'+_LS+'#cardsScreen [style*="#2a1f55"],'+_LS+'#cardsScreen [style*="#2a1f55"] *{color:#ffffff!important}\n';
+    css+=_LS+'#cardsScreen [style*="#2a1f55"] [style*="color:#cbd5e1"]{color:#e2e8f0!important}\n';
+    css+=_LS+'#cardsScreen [style*="#2a1f55"] [style*="color:#fbbf24"],'+_LS+'#cardsScreen [style*="#2a1f55"] [style*="color:#fde047"]{color:#fde047!important}\n';
+    css+=_LS+'#cardsScreen [style*="background-color:rgba(30,41,59"]{background-color:rgba(255,255,255,.92)!important;border-color:rgba(var(--pal-line-rgb,99,102,241),.22)!important}\n';
+    css+=_LS+'#landGachaScreen{background:linear-gradient(180deg,var(--pal-wash-top,#f8fafc) 0%,var(--pal-wash-mid,#eef2ff) 55%,var(--pal-wash-bot,#e0e7ff) 100%)!important}\n';
+    css+=_LS+'#landGachaBody #landGachaDrawBtn,'+_LS+'#landGachaBody #landGachaDrawBtn *{color:#ffffff!important}\n';
+    css+=_LS+'#landGachaBody [style*="color:#84cc16"],'+_LS+'#landGachaBody [style*="color:#86efac"]{color:#15803d!important}\n';
+    css+=_LS+'#landGachaBody [style*="color:#c084fc"]{color:#6d28d9!important}\n';
+    css+=_LS+'#landGachaBody [style*="color:#22d3ee"]{color:#0369a1!important}\n';
+    css+=_LS+'#hml_lesson .listen-reveal [style*="color:#a78bfa"]{color:#e9d5ff!important}\n';
+    css+=_LS+'#hml_lesson .listen-reveal [style*="color:#fbbf24"]{color:#fde047!important}\n';
+    css+=_LS+'#hsn_friends_screen #frIdle,'+_LS+'#hsn_friends_screen #frIdle *{color:#ffffff!important}\n';
+    css+=_LS+'#settingsScreen #hcrBtnToggleSection [style*="color:#86efac"],'+_LS+'#hcrBtnToggleSection [style*="color:#86efac"]{color:#15803d!important}\n';
+    css+=_LS+'#petScreen .psw-req-row{background:rgba(15,23,42,.045)!important;border-color:rgba(15,23,42,.12)!important;color:#334155!important}\n';
+    css+=_LS+'#petScreen .psw-req-row b{color:#0f172a!important}\n';
+    css+=_LS+'#petScreen .psw-req-row i{color:#1e40af!important}\n';
+    css+=_LS+'#petScreen .psw-node .dot{border-color:#ffffff!important}\n';
+    css+=_LS+'.typing-cn,'+_LS+'.typing-pn{color:#1e293b!important}\n';
+    css+=_LS+'.eagle-cell{background:linear-gradient(135deg,#ffffff,var(--pal-surf-2,#eef2f8))!important;border-color:rgba(var(--pal-line-rgb,99,102,241),.26)!important;color:#0f172a!important}\n';
+    css+=_LS+'.almost-banner,'+_LS+'.almost-banner *{color:#ffffff!important}\n';
+    css+=_LS+'#eagleComplete [style*="color:#a78bfa"]{color:#5b21b6!important;text-shadow:none!important}\n';
+    css+=_LS+'#hansenPrivacy{background:#ffffff!important;color:#1e293b!important;border-color:rgba(var(--pal-line-rgb,99,102,241),.28)!important}\n';
+    css+=_LS+'#hansenPrivacy h2{color:var(--pal-accent-text,#3730a3)!important}\n';
+    css+=_LS+'#privacyOpen{background:rgba(255,255,255,.92)!important;color:#1e293b!important;border-color:rgba(var(--pal-line-rgb,99,102,241),.32)!important}\n';
+    /* 🔴 v1174 深色系三套精调（暗夜紫/极光青/森野绿）全浮层氛围统一（不碰默认深空 cosmos） */
+    var D3='html.hsn-pal-violet,html.hsn-pal-aurora,html.hsn-pal-woods';
+    ['#hr_center','#hr_today','#hr_flashcard','#hr_wrongbook','#hsn-ml','#hwo_overlay','#hsp_mask','#hsb_prof','#hsn_pk_screen','#landGachaScreen'].forEach(function(ov){
+      css+='html.hsn-pal-violet '+ov+',html.hsn-pal-aurora '+ov+',html.hsn-pal-woods '+ov+'{background:linear-gradient(180deg,var(--th-bg-deep,#0c1538) 0%,var(--th-bg-mid,#1a2660) 60%,var(--th-bg-glow,#1e3a8a) 100%)!important}\n';
+    });
+    ['.gacha-pity','.gacha-rates','.gacha-frag-box','.gacha-frag-tip','#hsn_auth_panel .au_card','#hansenPrivacy'].forEach(function(bx){
+      css+='html.hsn-pal-violet '+bx+',html.hsn-pal-aurora '+bx+',html.hsn-pal-woods '+bx+'{background:var(--pal-surf-2,#1c1736)!important;border-color:rgba(var(--pal-line-rgb,167,139,250),.32)!important}\n';
+    });
+    void D3;
     // 27 岛彩色底/深底控件亮色对比度补漏（.quest-badge/.eagle-prompt/.fish-prompt/.big-bubble/.ach-popup/.small-btn/宠物箭头）
     css+=_LS+'.quest-badge,'+_LS+'.eagle-prompt,'+_LS+'.fish-prompt,'+_LS+'.big-bubble,'+_LS+'.ach-popup .t-btm,'+_LS+'.reward-card .reward-amount,'+_LS+'.small-btn.purple,'+_LS+'.small-btn.green,'+_LS+'.fish-caught .fish-word-tag,'+_LS+'.fish-wrong .fish-word-tag{color:#ffffff!important;text-shadow:0 1px 2px rgba(15,23,42,.35)!important}\n';
     css+=_LS+'.settings-msg.ok{color:#15803d!important}\n';
@@ -791,15 +831,46 @@ css+=_L+'#hr_toast, '+_L+'#hr_toast *,'+_L+'#hr_empty_msg, '+_L+'#hr_empty_msg *
     (document.head||document.documentElement).appendChild(st);
   }
 
-  // ── 应用配色 ──
-  function apply(id, silent){
+  // ── 应用配色（v1174：一换全换 · 主动清互斥旧主题 + 上下帧实时穿透同步） ──
+  function _syncFrameWin(w, id){
+    try{
+      if(!w || w === window) return;
+      if(typeof w.hansenApplyPalette === 'function'){
+        var de = w.document && w.document.documentElement;
+        var wantDefault = (id === 'cosmos');
+        var already = de && (wantDefault ? !/\bhsn-pal-/.test(de.className||'') : de.classList.contains('hsn-pal-' + id));
+        if(!already) w.hansenApplyPalette(id, true, true);
+      } else if(typeof w.__hsnSyncGlobalSkin === 'function'){
+        w.__hsnSyncGlobalSkin(id);
+      }
+    }catch(e){}
+  }
+  function apply(id, silent, _fromSync){
     var p=byId(id); var el=document.documentElement;
     var cur=(el.className||'').split(/\s+/).filter(function(c){return c.indexOf('hsn-pal-')!==0;});
     if(!p.isDefault){ cur.push('hsn-pal-'+p.id); if(p.light) cur.push('hsn-pal-light'); }
     el.className=cur.join(' ').replace(/\s+/g,' ').replace(/^\s|\s$/g,'');
     try{ localStorage.setItem(KEY, p.id); }catch(e){}
+    if(!silent){
+      /* 🔴 v1174 彻底消除层间抢地盘：用户主动点了全局主题氛围 → 自动收起钻石/影院画布与旧基础主题底，立刻完整呈现所选皮肤！ */
+      try{ sessionStorage.removeItem('hansen_dia_trial'); }catch(e){}
+      try{ if(window.HansenDiamondShop && typeof HansenDiamondShop.clearEquipped==='function') HansenDiamondShop.clearEquipped(); }catch(e){}
+      try{ localStorage.setItem('theme', 'cosmos'); if(document.body && document.body.dataset) document.body.dataset.theme = 'cosmos'; }catch(e){}
+      try{ if(typeof window.__hsnApplyHomeTheme === 'function') window.__hsnApplyHomeTheme(); }catch(e){}
+      try{ if(window.parent && window.parent !== window && typeof window.parent.__hsnApplyHomeTheme === 'function') window.parent.__hsnApplyHomeTheme(); }catch(e){}
+    }
     refreshPicker();
     refreshHomeStudio();
+    try{ window.dispatchEvent(new CustomEvent('hsn-palette-changed', { detail: { id: p.id, light: !!p.light, silent: !!silent } })); }catch(e){}
+    /* 🔴 v1174 跨帧穿透实时同步（iOS WebView 同源 iframe storage 事件不稳定时的硬保障）：父壳(_frame/index) ↔ 子岛/拼写蜂/地图/殿堂瞬时同频 */
+    if(!_fromSync){
+      try{ if(window.parent && window.parent !== window) _syncFrameWin(window.parent, p.id); }catch(e){}
+      try{ if(window.top && window.top !== window && window.top !== window.parent) _syncFrameWin(window.top, p.id); }catch(e){}
+      try{
+        var frms = document.querySelectorAll('iframe');
+        for(var fi=0; fi<frms.length; fi++){ _syncFrameWin(frms[fi].contentWindow, p.id); }
+      }catch(e){}
+    }
     if(!silent){ try{ if(window.HansenToast && HansenToast.say) HansenToast.say('🎨 已切换主题氛围：'+p.emoji+' '+p.name); else if(typeof window.showToast==='function') window.showToast('🎨 已切换配色: '+p.emoji+' '+p.name); }catch(e){} }
   }
   window.hansenApplyPalette=apply;

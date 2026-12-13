@@ -1,15 +1,32 @@
 <!doctype html>
 <html lang="zh">
 <head>
-<script src="hansen_sw_upgrade_gate_v944.js?v=1173"></script><!-- v944: 必须是首支脚本，旧SW先升级再执行任何业务代码 -->
-<script src="hansen_backup_bootstrap_v944.js?v=1173"></script><!-- v944: 独立路径跨越旧SW，且必须早于任何玩家状态读取 -->
-<script defer src="hansen_version_watch_v1083.js?v=1173"></script><!-- v1165: 手机框模式下游戏在 iframe 里，检查和刷新都交给顶层，所以顶层也要装版本守望者 -->
+<script src="hansen_sw_upgrade_gate_v944.js?v=1174"></script><!-- v944: 必须是首支脚本，旧SW先升级再执行任何业务代码 -->
+<script src="hansen_backup_bootstrap_v944.js?v=1174"></script><!-- v944: 独立路径跨越旧SW，且必须早于任何玩家状态读取 -->
+<script defer src="hansen_version_watch_v1083.js?v=1174"></script><!-- v1165: 手机框模式下游戏在 iframe 里，检查和刷新都交给顶层，所以顶层也要装版本守望者 -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>单词大冒险</title>
+<script>/* 🎨 v1174 全站皮肤统一：桌面手机框外框与全站 8 套主题实时同频 */
+(function(){try{var p=localStorage.getItem('hansen_palette_global')||'';if(p&&p!=='cosmos'){var de=document.documentElement;de.classList.add('hsn-pal-'+p);if(p==='cloud'||p==='sakura'||p==='cream'||p==='mint')de.classList.add('hsn-pal-light');}}catch(e){}})();</script>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
-html,body{height:100%;width:100%;overflow:hidden;color:#fff;font-family:"Microsoft YaHei","微软雅黑",sans-serif;background:radial-gradient(circle at 50% 28%,#20204a,#0a0a16 72%)}
+html,body{height:100%;width:100%;overflow:hidden;color:#fff;font-family:"Microsoft YaHei","微软雅黑",sans-serif;background:radial-gradient(circle at 50% 28%,#20204a,#0a0a16 72%);transition:background .28s ease,color .2s ease}
+html.hsn-pal-violet body{background:radial-gradient(circle at 50% 28%,#3b1d78,#0d091f 74%)}
+html.hsn-pal-aurora body{background:radial-gradient(circle at 50% 28%,#0d5c75,#041118 74%)}
+html.hsn-pal-woods body{background:radial-gradient(circle at 50% 28%,#1d4d31,#07140d 74%)}
+html.hsn-pal-cloud body{background:radial-gradient(circle at 50% 24%,#ffffff,#dbe7fb 74%);color:#1c2942}
+html.hsn-pal-sakura body{background:radial-gradient(circle at 50% 24%,#fff5f9,#f9d8e8 74%);color:#431c31}
+html.hsn-pal-cream body{background:radial-gradient(circle at 50% 24%,#fffaf2,#f3e0c2 74%);color:#2e261f}
+html.hsn-pal-mint body{background:radial-gradient(circle at 50% 24%,#f6fef9,#d2eede 74%);color:#15342a}
+html.hsn-pal-light h1{background:linear-gradient(90deg,#1e40af,#6d28d9);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+html.hsn-pal-light .sub,html.hsn-pal-light .card .d{color:#475569}
+html.hsn-pal-light .card{background:rgba(255,255,255,.88);border-color:rgba(15,23,42,.14);color:#1c2942;box-shadow:0 8px 24px rgba(15,23,42,.08)}
+html.hsn-pal-light .card:hover{background:#ffffff;border-color:#4f46e5;box-shadow:0 14px 36px rgba(79,70,229,.18)}
+html.hsn-pal-light .card .rec{color:#3730a3;border-color:#4f46e5}
+html.hsn-pal-light #phone{box-shadow:0 18px 60px rgba(15,23,42,.20),0 0 0 8px rgba(255,255,255,.92);background:#f5f8fe}
+html.hsn-pal-light #sw{background:rgba(255,255,255,.90);border-color:rgba(15,23,42,.18);color:#1e293b;box-shadow:0 4px 12px rgba(15,23,42,.08)}
+html.hsn-pal-light #sw:hover{background:#ffffff}
 #wrap{position:fixed;top:0;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px}
 h1{font-size:30px;letter-spacing:2px;margin-bottom:6px;background:linear-gradient(90deg,#8ab4ff,#c99bff);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;text-align:center}
 .sub{color:#9aa0c8;font-size:15px;margin-bottom:28px;text-align:center}
@@ -95,6 +112,19 @@ h1{font-size:30px;letter-spacing:2px;margin-bottom:6px;background:linear-gradien
   var cm=document.getElementById('cm'), cd=document.getElementById('cd');
   if(cm) cm.onclick=function(){ setMode('mobile'); if(getMode()==='mobile'){ try{location.reload();}catch(e){ location.href=location.href; } } else { renderMobile(); } };
   if(cd) cd.onclick=function(){ setMode('desktop'); var du=desktopUrl(); try{location.replace(du);}catch(e){ location.href=du; } };
+  /* 🎨 v1174 外壳皮肤实时监听：手机框内切换任意皮肤，外框舞台当场同频切换 */
+  function syncSkin(id){
+    try{
+      var p = (typeof id === 'string') ? id : (localStorage.getItem('hansen_palette_global') || '');
+      var de = document.documentElement;
+      var keep = (de.className||'').split(/\s+/).filter(function(c){ return c && c.indexOf('hsn-pal-')!==0; });
+      if(p && p!=='cosmos'){ keep.push('hsn-pal-'+p); if(p==='cloud'||p==='sakura'||p==='cream'||p==='mint') keep.push('hsn-pal-light'); }
+      de.className = keep.join(' ');
+    }catch(e){}
+  }
+  window.__hsnSyncGlobalSkin = syncSkin;
+  window.addEventListener('storage', function(e){ if(!e || e.key==='hansen_palette_global' || e.key===null) syncSkin(); });
+  window.addEventListener('pageshow', function(){ syncSkin(); });
 })();
 </script>
 </body>

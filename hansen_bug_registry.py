@@ -365,6 +365,8 @@ REGISTRY = [
      'test_aesthetics_ux_v1172.mjs'),
     ('v1173', '🔴主题 2.0 全面焕新与全站 P0/P1 精修：重塑 8 套深/亮高级氛围色板+全站浮层同色洗底+首页快捷氛围坞+设置页深亮分组预览卡；IMAX 5 场景绘本级重绘+离屏预烘焙去每帧 shadowBlur 与冗余 blur(48px) 极光层+商店 5 档筛选；Boss 晨曦亮底特效切 source-over 不发白隐形；根治 land_map 桌面切 6 岛、亮色 10+ 全局吐司/庆祝弹窗深底暗字、首页三列死 CSS 与卡死 scale(.97)、27 岛深色 .speed-combo 隐形与桌面键盘横溢、抽卡室/宠物页/天梯高亮行/头像窄屏箭头与天梯违规 rotate(±14deg)',
      'test_theme2_and_polish_v1173.mjs'),
+    ('v1174', '🔴全站皮肤「一换全换」彻底统一与跨层冲突清零：打通 4 层皮肤互斥（显式切全局8色自动退钻石画布与旧基础主题、切基础主题自动回 cosmos、启用钻石/IMAX隐藏首页3D星空与27岛伪元素星空并分亮暗护盾）、首页↔保活#islandFrame↔_frame.html双向实时穿透同步并清理过期试用条；补齐_frame/land_map/boss_hall/season_showcase/spelling_bee(含aurora/woods与解除单向锁)全部独立页皮肤；实验室/世界扩展/头像/结晶/装备(auto跟随)/错题本/好友天梯对战全面适配8套皮肤；修复新手引导黄底白字、配对绿卡被刷白、大陆卡详情暗底护盾与全站边角对比度',
+     'test_total_skin_sync_v1174.mjs'),
 ]
 
 # CHANGELOG 里从这一版起开始要求登记（更早的版本不追溯）
