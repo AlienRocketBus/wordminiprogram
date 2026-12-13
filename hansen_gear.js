@@ -142,7 +142,11 @@
     if(p === 'mint') return SKINS.mint;
     return DARK_PAL_SKINS[p] || DARK_PAL_SKINS.cosmos;
   }
-  var curSkin = (function(){ try{ var k=localStorage.getItem(SKIN_KEY); return (k && SKINS[k])?k:'auto'; }catch(e){ return 'auto'; } })();
+  function defaultGearSkin(){
+    try{ if(localStorage.getItem('hansen_palette_global')) return 'auto'; }catch(e){}
+    return 'cream';
+  }
+  var curSkin = (function(){ try{ var k=localStorage.getItem(SKIN_KEY); return (k && SKINS[k])?k:defaultGearSkin(); }catch(e){ return 'cream'; } })();
   function applySkin(key, silent){
     if(!SKINS[key]) key='auto';
     curSkin=key;
@@ -307,6 +311,7 @@
       });
     }
     mask.classList.add('show');
+    try{ var _skNow=localStorage.getItem(SKIN_KEY); curSkin=(_skNow && SKINS[_skNow])?_skNow:defaultGearSkin(); }catch(e){}
     applySkin(curSkin, true);   // 🎨 应用当前皮肤(默认跟随全站 8 套主题实时换装)
     render();
   }

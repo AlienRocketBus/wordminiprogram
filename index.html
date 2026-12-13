@@ -4475,7 +4475,8 @@ document.querySelectorAll('.island').forEach(el=>{
     try{ var __tr=JSON.parse(sessionStorage.getItem('hansen_dia_trial')||'null'); if(__tr && __tr.until > Date.now()) _diaOn = true; }catch(e){}
     /* 🔴 v734(Hansen·关键兜底): body 上只要有钻石主题 class(hsn-dia-theme_*·由主题商店 applyTheme 添加·哪怕部署的是旧版 JS 没加 hsn-dia-on)·就判定钻石主题生效→补上 hsn-dia-on。这样即便外部 hansen_diamond_shop.js 是旧缓存(只换了背景没加隐藏标记)·首页轮询也能从 DOM 上的主题 class 认出钻石主题·把免费装饰隐藏掉(根治"换了浏览器/版本号已是新的·但飞行元素+背景小元素仍残留")。 */
     if(!_diaOn && !window.HansenDiamondShop){ try{ if((document.body.className||'').indexOf('hsn-dia-theme')>=0) _diaOn=true; }catch(e){} }
-    if(_diaOn){ document.body.classList.add('hsn-dia-on'); document.body.removeAttribute('data-theme'); return; }
+    if(_diaOn){ document.body.removeAttribute('data-theme'); }
+    if(_diaOn){ document.body.classList.add('hsn-dia-on'); return; }
     document.body.classList.remove('hsn-dia-on');
     if(!name) name = localStorage.getItem('theme') || 'cosmos';
     document.body.dataset.theme = name;
