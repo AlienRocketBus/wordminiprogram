@@ -427,7 +427,8 @@
       if(meta.boost>0) reward.push('⚡ 记忆强化 <b>'+meta.boost+'</b> 分钟');
       var foot=mode==='season'?'8 个 Land 真实通关 + Lv6 赛尔娅胜利已核验':('本轮 '+meta.total+' 个 Boss 各胜 1 次，已全部核验');
       var mask=document.createElement('div');
-      mask.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;padding:30px;animation:hrrFade .3s ease';
+      mask.className='hsn-dark-modal';
+      mask.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(2,6,23,.88);display:flex;align-items:center;justify-content:center;padding:30px;animation:hrrFade .3s ease';
       mask.innerHTML='<div style="background:linear-gradient(135deg,#1e3a8a,#0b1437);border:3px solid #fbbf24;border-radius:20px;padding:30px 26px;text-align:center;color:#fff;max-width:350px;box-shadow:0 0 60px rgba(251,191,36,.55);animation:hrrPop .32s ease">'
         +'<div style="font-size:72px;line-height:1;margin-bottom:12px">🏆</div>'
         +'<div style="font-size:21px;font-weight:900;color:#fbbf24;margin-bottom:8px">'+title+'</div>'

@@ -227,7 +227,8 @@
   // 解锁动画弹窗
   function showUnlockBanner(newLv){
     var mask = document.createElement('div');
-    mask.style.cssText = 'position:fixed;inset:0;z-index:99997;background:rgba(0,0,0,0.85);display:flex;align-items:center;justify-content:center;padding:30px;animation:hbpFade 0.3s';
+    mask.className = 'hsn-dark-modal';
+    mask.style.cssText = 'position:fixed;inset:0;z-index:99997;background:rgba(2,6,23,0.88);display:flex;align-items:center;justify-content:center;padding:30px;animation:hbpFade 0.3s';
     mask.innerHTML = '<div style="background:linear-gradient(135deg,#7c3aed,#1e1b4b);border:3px solid #fbbf24;border-radius:20px;padding:30px;text-align:center;color:#fff;max-width:340px;box-shadow:0 0 60px rgba(251,191,36,0.6)">' +
       '<div style="font-size:80px;line-height:1;margin-bottom:14px">🔓</div>' +
       '<div style="font-size:22px;font-weight:900;color:#fbbf24;margin-bottom:10px">新 Boss 解锁!</div>' +

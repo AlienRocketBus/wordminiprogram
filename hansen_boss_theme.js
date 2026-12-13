@@ -374,15 +374,20 @@
       + '<div style="font-size:12px;color:var(--pal-ink-2,#cbd5e1);margin-bottom:10px">只影响打Boss画面 · 背景干净, 不抢 boss 的戏 · 每个字都清清楚楚</div>'
       + '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:9px">';
     for (var i = 0; i < THEMES.length; i++) {
-      var t = THEMES[i], on = (t.id === c);
-      h += '<div class="hsn-bt-sw" data-bt="' + t.id + '" style="cursor:pointer;border-radius:12px;padding:8px 5px;text-align:center;'
+      var t = THEMES[i], on = (t.id === c), isLt = (t.id === 'light');
+      var txtCol = isLt ? '#0f172a' : '#fff';
+      var txtShd = isLt ? 'none' : '0 1px 3px rgba(0,0,0,.78)';
+      var actCol = isLt ? '#15803d' : '#bbf7d0';
+      var miniBar = isLt ? 'rgba(30,64,175,.72)' : (t.id === 'cinema' ? 'rgba(255,255,255,.78)' : 'rgba(253,230,138,.85)');
+      h += '<button type="button" class="hsn-bt-sw" data-bt="' + t.id + '" aria-pressed="' + (on ? 'true' : 'false') + '" style="appearance:none;-webkit-appearance:none;font-family:inherit;cursor:pointer;border-radius:14px;padding:9px 6px;text-align:center;min-height:44px;'
         + 'background:' + t.sw + ';'
-        + 'border:' + (on ? '3px solid #22c55e' : '2px solid rgba(148,163,184,.45)') + ';'
-        + 'box-shadow:' + (on ? '0 0 12px rgba(34,197,94,.55)' : 'none') + '">'
+        + 'border:' + (on ? '2.5px solid #16a34a' : (isLt ? '1.5px solid rgba(59,130,246,.38)' : '1.5px solid rgba(148,163,184,.45)')) + ';'
+        + 'box-shadow:' + (on ? '0 0 0 2px rgba(34,197,94,.28),0 6px 14px rgba(15,23,42,.16)' : '0 2px 8px rgba(15,23,42,.10)') + '">'
         + '<div style="font-size:20px;line-height:1.1">' + t.emoji + '</div>'
-        + '<div style="font-size:12px;font-weight:800;margin-top:3px;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.95),0 0 8px rgba(0,0,0,.8)">' + t.name + '</div>'
-        + (on ? '<div style="font-size:10px;font-weight:800;color:#bbf7d0;text-shadow:0 1px 3px rgba(0,0,0,.95)">使用中</div>' : '')
-        + '</div>';
+        + '<div style="height:4px;width:54%;margin:5px auto 4px;border-radius:99px;background:' + miniBar + '"></div>'
+        + '<div style="font-size:12px;font-weight:900;color:' + txtCol + ';text-shadow:' + txtShd + '">' + t.name + '</div>'
+        + (on ? '<div style="font-size:10px;font-weight:900;margin-top:2px;color:' + actCol + ';text-shadow:' + txtShd + '">✓ 使用中</div>' : '')
+        + '</button>';
     }
     var aliveOn = true;
     try { aliveOn = localStorage.getItem('hansen_boss_alive_on') !== '0'; } catch (e) { aliveOn = true; }
@@ -393,7 +398,7 @@
       + '<div style="margin-top:12px;padding-top:10px;border-top:1px solid rgba(148,163,184,.25);display:flex;align-items:center;justify-content:space-between;gap:10px">'
       + '<div style="min-width:0"><div style="font-size:13px;font-weight:800;color:var(--pal-ink,#f8fafc)">🎬 Boss 动态立绘（动画版）</div>'
       + '<div style="font-size:11px;color:var(--pal-ink-2,#cbd5e1);margin-top:2px">战斗时 Boss 会呼吸、衣焰律动、出招扑击与受击反馈</div></div>'
-      + '<button type="button" id="hsnBossAliveBtn" style="flex-shrink:0;min-height:44px;min-width:74px;padding:0 14px;border-radius:12px;border:none;cursor:pointer;font-size:13px;font-weight:900;color:#fff;background:' + (aliveOn ? '#15803d' : '#475569') + '">' + (aliveOn ? '已开启' : '已关闭') + '</button>'
+      + '<button type="button" id="hsnBossAliveBtn" style="flex-shrink:0;min-height:44px;min-width:74px;padding:0 14px;border-radius:12px;border:none;cursor:pointer;font-size:13px;font-weight:900;color:#fff;background:' + (aliveOn ? 'linear-gradient(135deg,#16a34a,#15803d)' : 'linear-gradient(135deg,#475569,#334155)') + '">' + (aliveOn ? '已开启' : '已关闭') + '</button>'
       + '</div>';
     box.innerHTML = h;
     var sws = box.querySelectorAll('.hsn-bt-sw');

@@ -24,7 +24,7 @@
       '  box-shadow:0 -8px 30px rgba(0,0,0,.4);max-height:92vh;overflow-y:auto}',
       '#' + ID + ' .au_hd{display:flex;align-items:center;margin-bottom:14px}',
       '#' + ID + ' .au_t{font-size:19px;font-weight:900;letter-spacing:.4px}',
-      '#' + ID + ' .au_x{margin-left:auto;background:rgba(255,255,255,.12);color:#e8eefc;border:0;border-radius:50%;width:34px;height:34px;font-size:17px;font-weight:900;cursor:pointer}',
+      '#' + ID + ' .au_x{margin-left:auto;background:rgba(255,255,255,.12);color:#e8eefc;border:0;border-radius:50%;width:44px;height:44px;font-size:19px;font-weight:900;cursor:pointer}',
       '#' + ID + ' .au_tabs{display:flex;gap:8px;margin-bottom:14px}',
       '#' + ID + ' .au_tab{flex:1;background:rgba(255,255,255,.08);color:#cbd5e1;border:1px solid rgba(255,255,255,.12);',
       '  border-radius:12px;padding:10px 8px;font:inherit;font-weight:800;font-size:13.5px;cursor:pointer}',
@@ -400,7 +400,8 @@
      opts.relogin：直接给登录表单（本机还记着「已登录」也一样）；opts.legacy：旧版本用户名注册的账号 */
   function open(opts) {
     if (!window.HansenAuth || !HansenAuth.ready()) {
-      alert('云服务还没配置好，暂时不能登录。');
+      if (window.HansenToast && HansenToast.say) HansenToast.say('云服务还没配置好，暂时不能登录。');
+      else alert('云服务还没配置好，暂时不能登录。');
       return;
     }
     if (opts && (opts.mode === 'phone' || opts.mode === 'password')) mode = opts.mode;

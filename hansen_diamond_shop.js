@@ -240,13 +240,16 @@
       var g = THEME_GRAD[themeId]; if(!g) return;
       // 套用 (themeId 已含 theme_ 前缀, class 直接用 hsn-dia-<themeId>)
       body.className = (body.className + ' hsn-dia-' + themeId).trim();
-      body.classList.add('hsn-dia-on');   // 🔴 v731(Hansen): 钻石主题(装备/试用)生效标记→CSS 据此隐藏所有免费主题飞行元素(防正在用的免费主题如海洋蓝的帆船/海豚/鲸/章鱼残留漂在钻石主题背景上·看不清钻石主题真面目)
-      var stars=document.createElement('div'); stars.className='hsn-dia-stars'; body.appendChild(stars);
-      var a=document.createElement('div'); a.className='hsn-dia-aurora-layer a'; a.style.background=g.a; body.appendChild(a);
-      var bb=document.createElement('div'); bb.className='hsn-dia-aurora-layer b'; bb.style.background=g.b; body.appendChild(bb);
+      body.classList.add('hsn-dia-on');   // 🔴 v731(Hansen): 钻石主题(装备/试用)生效标记→CSS 据此隐藏所有免费主题飞行元素
+      var hasCinema = !!(window.HansenCinema && typeof window.HansenCinema.owns === 'function' && window.HansenCinema.owns(themeId));
+      if(!hasCinema){
+        var stars=document.createElement('div'); stars.className='hsn-dia-stars'; body.appendChild(stars);
+        var a=document.createElement('div'); a.className='hsn-dia-aurora-layer a'; a.style.background=g.a; body.appendChild(a);
+        var bb=document.createElement('div'); bb.className='hsn-dia-aurora-layer b'; bb.style.background=g.b; body.appendChild(bb);
+      }
       body.style.backgroundColor=g.bg;
-      body.style.setProperty('--hsn-dia-bg', g.bg);   // 🔴 v732(Hansen): 把钻石主题基色喂给 CSS·body.hsn-dia-on{background:var(--hsn-dia-bg)!important} 据此中和免费主题背景渐变(否则浅色免费主题渐变从半透明极光层底下透出·背景串台)
-      try{ if(window.HansenCinema)window.HansenCinema.apply(themeId); }catch(e1){}   /* 🎬 v540: IMAX/画廊主题由影院引擎接管大场面(非影院 id 内部自动忽略)。🗑️v743: 原 buildScene(流光6主题专属场景)已随流光主题删除 */
+      body.style.setProperty('--hsn-dia-bg', g.bg);   // 🔴 v732(Hansen): 把钻石主题基色喂给 CSS·body.hsn-dia-on{background:var(--hsn-dia-bg)!important} 据此中和免费主题背景渐变
+      try{ if(window.HansenCinema)window.HansenCinema.apply(themeId); }catch(e1){}   /* 🎬 v540: IMAX/画廊主题由影院引擎接管大场面 */
       }
     }catch(e){ try{console.warn('[DiaTheme]',e);}catch(_){} }
     // 🔴 v716(Hansen): 主题在岛(iframe)里切换/试用后, 顶层主页(index.html 世界地图)也要同步生效。
@@ -282,34 +285,69 @@
     (document.getElementById('app')||document.body).appendChild(screen);   // ★放进 #app(像 home/boss 等正常页面一样紧贴顶栏), 不再挂 body 之外导致顶部大空隙
   }
 
+  var _shopTab = 'all';
+  window.__hsnDiaTab = function(tab){
+    _shopTab = tab || 'all';
+    var body = document.getElementById('diaShopBody'); if(!body) return;
+    var tabs = body.querySelectorAll('.dia-tab');
+    for(var i=0;i<tabs.length;i++){
+      var on = tabs[i].getAttribute('data-tab') === _shopTab;
+      tabs[i].classList.toggle('is-on', on);
+      tabs[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+    var secs = body.querySelectorAll('.dia-sec');
+    for(var j=0;j<secs.length;j++){
+      var k = secs[j].getAttribute('data-sec');
+      var showSec = (_shopTab === 'all' || _shopTab === 'owned' || _shopTab === k);
+      secs[j].style.display = showSec ? '' : 'none';
+      if(showSec){
+        var cards = secs[j].querySelectorAll('.dia-item');
+        var vis = 0;
+        for(var m=0;m<cards.length;m++){
+          var ok = (_shopTab !== 'owned') || cards[m].getAttribute('data-owned') === '1';
+          cards[m].style.display = ok ? '' : 'none';
+          if(ok) vis++;
+        }
+        if(_shopTab === 'owned' && vis === 0) secs[j].style.display = 'none';
+      }
+    }
+  };
   function renderShop(){
     var body=document.getElementById('diaShopBody'); if(!body) return;
     var gems = window.HansenGems ? HansenGems.get() : 0;
     var data=_read();
     var h='';
     h+='<div class="dia-bal">💎 我的钻石：<b>'+gems+'</b></div>';
-    /* v1165: 孩子看得懂的话；精确的来源清单收进「规则」里给家长看（以前满屏 focused Bee / gem1 / 旧新词位） */
-    /* 🔴v1165 复查第 2 轮：写的必须是真的。以前写「打败 Boss、完成成就」能得钻石 —— 打普通 Boss 只给金币，144 个成就里只有
-       「第一颗钻石」给钻石；最容易拿钻石的「连续复习 7 / 14 / 30 天」（hansen_review_rewards_v963 MILESTONES）却没写。
-       test_diamond_copy_v1165 对照各模块真正发钻石的代码逐条检查。 */
+    /* v1165: 孩子看得懂的话；精确的来源清单收进「规则」里给家长看 */
     h+='<div class="dia-tip">💎 钻石怎么来：在聚焦拼写蜂里把一个词练到 5 颗星、连续复习 7 天、一轮打败全部 Boss（大满贯）。'+
        '<details class="dia-rules" style="margin-top:4px"><summary style="cursor:pointer;opacity:.85">规则</summary>'+
        '钻石只来自：聚焦拼写蜂把单词练到 5 颗星（还有探险家段位、一个岛的词全记牢的奖励）、连续复习 7 / 14 / 30 天（以后每满 30 天）、Boss 大满贯、星海女帝终战、「第一颗钻石」成就。打普通 Boss、别的成就给的是金币；普通拼写蜂的旧里程碑已经停用，每日签到不直接给钻石。</details></div>';
-    /* 🎬 v540: 两个系列分开陈列, IMAX 史诗系列置顶(镇店之宝) */
-    h+='<div class="dia-cat">🎬 IMAX 史诗主题 · 影院级动态大场面</div>';
-    h+='<div class="dia-imax-tip">每款都有一个周期上演的「招牌大场面」：梦境流星雨 / 火山糖果喷发 / 闪电劈落 / 流星雨 / 花吹雪 / 鱼群巡游 / 数据光波 / 金环冲击。建议先点「试用」亲眼看 60 秒。</div>';
-    h+=renderSeries('imax', data);
+    /* 🎨 v1173 主题工坊 2.0 分类筛选条（默认「全部」，不隐藏任何初始条目） */
+    h+='<div class="dia-tabs" role="tablist" aria-label="主题分类筛选">'
+      +'<button type="button" class="dia-tab'+(_shopTab==='all'?' is-on':'')+'" data-tab="all" aria-pressed="'+(_shopTab==='all'?'true':'false')+'" onclick="window.__hsnDiaTab(\'all\')">全部 (32)</button>'
+      +'<button type="button" class="dia-tab'+(_shopTab==='imax'?' is-on':'')+'" data-tab="imax" aria-pressed="'+(_shopTab==='imax'?'true':'false')+'" onclick="window.__hsnDiaTab(\'imax\')">🎬 IMAX (8)</button>'
+      +'<button type="button" class="dia-tab'+(_shopTab==='gallery'?' is-on':'')+'" data-tab="gallery" aria-pressed="'+(_shopTab==='gallery'?'true':'false')+'" onclick="window.__hsnDiaTab(\'gallery\')">🖼️ 画廊 (18)</button>'
+      +'<button type="button" class="dia-tab'+(_shopTab==='basic'?' is-on':'')+'" data-tab="basic" aria-pressed="'+(_shopTab==='basic'?'true':'false')+'" onclick="window.__hsnDiaTab(\'basic\')">🎨 经典 (6)</button>'
+      +'<button type="button" class="dia-tab'+(_shopTab==='owned'?' is-on':'')+'" data-tab="owned" aria-pressed="'+(_shopTab==='owned'?'true':'false')+'" onclick="window.__hsnDiaTab(\'owned\')">✓ 已拥有</button>'
+      +'</div>';
+    /* 🎬 v540 / v1173: IMAX 史诗系列置顶（更新为真实在售 8 大场面，保留锁校验关键词） */
+    h+='<div class="dia-sec" data-sec="imax"><div class="dia-cat">🎬 IMAX 史诗主题 · 影院级动态大场面</div>';
+    h+='<div class="dia-imax-tip">每款都有周期上演的「招牌大场面」：梦境流星雨 / 火山糖果喷发 / 音符螺旋狂欢 / 湖面烟花盛典 / 糖果彩虹雨 / 云端横幅飞机 / 珊瑚鲸鱼巡游 / 火箭星际穿梭。建议先点「试用」亲眼看 60 秒。</div>';
+    h+=renderSeries('imax', data)+'</div>';
     /* 🖼️ v735(Hansen): 典藏画廊 — 18款手绘场景主题, 每款仅30钻, 人人买得起 */
-    h+='<div class="dia-cat" style="margin-top:22px">🖼️ 典藏画廊 · 手绘场景主题</div>';
+    h+='<div class="dia-sec" data-sec="gallery"><div class="dia-cat" style="margin-top:22px">🖼️ 典藏画廊 · 手绘场景主题</div>';
     h+='<div class="dia-imax-tip">18 款全图手绘场景，配星光浮动氛围特效。每款只要 30💎，挑你最喜欢的，先点「试用」看 60 秒。</div>';
-    h+=renderSeries('gallery', data);
+    h+=renderSeries('gallery', data)+'</div>';
     if(data.equipped){
       h+='<div style="text-align:center;margin-top:14px"><button class="dia-unequip" onclick="window.__hsnDiaUnequip()">恢复默认背景</button></div>';
     }
+    h+='<div class="dia-sec" data-sec="basic">';
     h+=renderBasicThemes(data);   /* 🔴 v718: 最初 6 款基础主题·金币购买(从首页搬进商店·统一来源) */
+    h+='</div>';
     h+='<div class="dia-cat" style="margin-top:24px">🔜 即将上线</div>'+
        '<div class="dia-soon">👑 顶级头像框 · 🐾 稀有宠物 · 更多主题……敬请期待</div>';
     body.innerHTML=h;
+    if(_shopTab !== 'all') window.__hsnDiaTab(_shopTab);
   }
   /* 🎬 v540: 按系列渲染商品列表(imax 卡片带系列徽标+招牌台词) */
   function renderSeries(series, data){
@@ -324,8 +362,8 @@
       else{ btn='<button class="dia-btn try" onclick="window.__hsnDiaTry(\''+it.id+'\')">试用</button>'+
                 '<button class="dia-btn buy" onclick="window.__hsnDiaBuy(\''+it.id+'\')">💎 '+it.price+'</button>'; }
       var imax=(series==='imax');
-      h+='<div class="dia-item'+(imax?' dia-item-imax':'')+'">'+
-           '<div class="dia-preview dia-prev-'+it.id+'"'+(it.img?(' style="background-image:url(\''+it.img+'?v=1172\');background-size:cover;background-position:center"'):'')+'>'+(imax?'<span class="dia-imax-badge">IMAX</span>':'')+(it.img?'':('<span class="dia-prev-emoji">'+it.emoji+'</span>'))+'</div>'+
+      h+='<div class="dia-item'+(imax?' dia-item-imax':'')+'" data-owned="'+(owned?'1':'0')+'">'+
+           '<div class="dia-preview dia-prev-'+it.id+'"'+(it.img?(' style="background-image:url(\''+it.img+'?v=1173\');background-size:cover;background-position:center"'):'')+'>'+(imax?'<span class="dia-imax-badge">IMAX</span>':'')+(it.img?'':('<span class="dia-prev-emoji">'+it.emoji+'</span>'))+'</div>'+
            '<div class="dia-info"><div class="dia-name">'+it.name+(owned?' <span class="owned-tag">已拥有</span>':'')+'</div>'+
            '<div class="dia-desc">'+it.desc+'</div></div>'+
            '<div class="dia-action">'+btn+'</div>'+
@@ -438,7 +476,7 @@
       if(active){ btn='<button class="dia-btn equipped" disabled>使用中 ✓</button>'; }
       else if(unlocked){ btn='<button class="dia-btn use" onclick="window.__hsnUseBasic(\''+t.key+'\')">使用</button>'; }
       else{ btn='<button class="dia-btn buy" onclick="window.__hsnBuyBasic(\''+t.key+'\')">💰 '+t.price+'</button>'; }
-      h+='<div class="dia-item">'+
+      h+='<div class="dia-item" data-owned="'+(unlocked?'1':'0')+'">'+
            '<div class="dia-preview" style="background:linear-gradient(135deg,'+t.c1+','+t.c2+')"><span class="dia-prev-emoji">'+t.emoji+'</span></div>'+
            '<div class="dia-info"><div class="dia-name">'+t.name+(free?' <span class="owned-tag">免费</span>':(unlocked?' <span class="owned-tag">已拥有</span>':''))+'</div>'+
            '<div class="dia-desc">'+(unlocked?(active?'正在使用':t.desc):('💰 '+t.price+' 金币解锁 · '+t.desc))+'</div></div>'+
@@ -481,7 +519,7 @@
   // 买
   window.__hsnDiaBuy = function(id){
     var it=ITEMS.find(function(x){return x.id===id;}); if(!it) return;
-    var GM=window.HansenGems;if(!GM||typeof GM.get!=='function'||typeof GM.spend!=='function'){alert('钻石系统未就绪');return;}
+    var GM=window.HansenGems;if(!GM||typeof GM.get!=='function'||typeof GM.spend!=='function'){shopToast('钻石系统未就绪');return;}
     var prior=recoverPendingPurchase(false);
     if(prior.status==='pending'){shopToast('上一笔购买仍在恢复，本次未扣钻石');return;}
     if(prior.status==='committed'){renderShop();shopToast('上一笔购买已恢复；本次没有再次扣钻石');return;}
@@ -565,7 +603,7 @@
   };
 
   function shopToast(msg){
-    var t=document.createElement('div'); t.className='dia-toast'; t.textContent=msg;
+    var t=document.createElement('div'); t.className='dia-toast hsn-dark-modal'; t.textContent=msg;
     document.body.appendChild(t);
     requestAnimationFrame(function(){ t.classList.add('show'); });
     setTimeout(function(){ t.classList.remove('show'); setTimeout(function(){t.remove();},300); }, 2400);
@@ -588,7 +626,10 @@
     '.owned-tag{font-size:11px;color:#22d3ee;background:rgba(34,211,238,.15);padding:1px 7px;border-radius:8px;font-weight:700}'+
     '.dia-desc{font-size:12px;color:#cbd5e1;margin-top:3px;line-height:1.5}'+
     '.dia-action{flex-shrink:0;display:flex;flex-direction:column;gap:5px}'+
-    '.dia-btn{border:none;border-radius:10px;padding:7px 14px;font-weight:800;font-size:13px;cursor:pointer;font-family:inherit;white-space:nowrap}'+
+    '.dia-btn{border:none;border-radius:11px;min-height:38px;padding:8px 14px;font-weight:800;font-size:13px;cursor:pointer;font-family:inherit;white-space:nowrap}'+
+    '.dia-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}'+
+    '.dia-tab{appearance:none;-webkit-appearance:none;min-height:36px;padding:6px 11px;border-radius:99px;border:1px solid rgba(148,163,184,.30);background:rgba(15,23,42,.48);color:#cbd5e1;font-size:12px;font-weight:800;cursor:pointer;font-family:inherit;transition:all .16s ease}'+
+    '.dia-tab.is-on{background:linear-gradient(135deg,#6366f1,#4f46e5);border-color:#a5b4fc;color:#ffffff;box-shadow:0 3px 10px rgba(79,70,229,.30)}'+
     '.dia-btn.buy{background:linear-gradient(90deg,#06b6d4,#0891b2);color:#fff}'+
     '.dia-btn.try{background:rgba(167,139,250,.2);color:#c4b5fd;border:1px solid rgba(167,139,250,.5)}'+
     '.dia-btn.use{background:linear-gradient(90deg,#7c3aed,#6d28d9);color:#fff}'+
@@ -599,16 +640,16 @@
     '.dia-imax-tip{font-size:11.5px;color:#c4b5fd;background:rgba(124,58,237,.12);border:1px solid rgba(167,139,250,.3);border-radius:10px;padding:8px 11px;line-height:1.6;margin:0 0 10px}'+
     '.dia-item-imax{border:1.5px solid rgba(251,191,36,.55)!important;box-shadow:0 0 14px rgba(251,191,36,.18),inset 0 1px 0 rgba(255,255,255,.06)}'+
     '.dia-imax-badge{position:absolute;top:4px;left:4px;font-size:8px;font-weight:900;letter-spacing:1px;color:#1a1206;background:linear-gradient(135deg,#fde68a,#f59e0b);padding:1.5px 5px;border-radius:5px;box-shadow:0 1px 4px rgba(0,0,0,.4)}'+
-    '.dia-prev-theme_clouddream{background:url(themes/cloud_dream.jpg?v=1172) center 28%/cover}'+
-    '.dia-prev-theme_rainbowsweet{background:url(themes/rainbow_sweet.jpg?v=1172) center 22%/cover}'+
-    '.dia-prev-theme_zombiedance{background:url(themes/zombie_dance.jpg?v=1172) center 42%/cover}'+
-    '.dia-prev-theme_fireworks{background:linear-gradient(160deg,#5b3fc4,#ff6b9d)}'+
-    '.dia-prev-theme_candyland{background:linear-gradient(160deg,#7ec8ff,#ffb3d1)}'+
-    '.dia-prev-theme_balloon{background:linear-gradient(160deg,#41b8f5,#ffe680)}'+
-    '.dia-prev-theme_lagoon{background:linear-gradient(160deg,#27b6dd,#0a5ea0)}'+
-    '.dia-prev-theme_spacepark{background:linear-gradient(160deg,#311b92,#4dd0e1)}'+
-    // 试用提示条(顶部)
-    '.dia-trial-bar{position:fixed;top:0;left:0;right:0;z-index:99998;background:linear-gradient(90deg,#7c3aed,#db2777);color:#fff;display:flex;align-items:center;justify-content:center;gap:10px;padding:10px 12px;font-size:13px;font-weight:700;transform:translateY(-100%);transition:transform .3s;flex-wrap:wrap}'+
+    '.dia-prev-theme_clouddream{background:url(themes/cloud_dream.jpg?v=1173) center 28%/cover}'+
+    '.dia-prev-theme_rainbowsweet{background:url(themes/rainbow_sweet.jpg?v=1173) center 22%/cover}'+
+    '.dia-prev-theme_zombiedance{background:url(themes/zombie_dance.jpg?v=1173) center 42%/cover}'+
+    '.dia-prev-theme_fireworks{background:radial-gradient(circle at 72% 28%,rgba(255,214,102,.85),transparent 36%),radial-gradient(circle at 28% 36%,rgba(244,114,182,.75),transparent 42%),linear-gradient(180deg,#0f1542 0%,#3d2a8f 58%,#933f7d 100%)}'+
+    '.dia-prev-theme_candyland{background:radial-gradient(circle at 50% 95%,rgba(197,240,184,.95),transparent 52%),radial-gradient(circle at 25% 22%,rgba(255,255,255,.78),transparent 35%),linear-gradient(180deg,#7ec8ff 0%,#ffd6ec 65%,#fff3c4 100%)}'+
+    '.dia-prev-theme_balloon{background:radial-gradient(circle at 82% 20%,rgba(255,244,170,.92),transparent 36%),linear-gradient(180deg,#38bdf8 0%,#93dcff 62%,#e0f5ff 100%)}'+
+    '.dia-prev-theme_lagoon{background:radial-gradient(circle at 50% 10%,rgba(255,255,230,.55),transparent 48%),linear-gradient(180deg,#66e3ea 0%,#1ca7d6 55%,#084f8e 100%)}'+
+    '.dia-prev-theme_spacepark{background:radial-gradient(circle at 78% 24%,rgba(255,209,128,.82),transparent 34%),radial-gradient(circle at 22% 72%,rgba(168,85,247,.55),transparent 48%),linear-gradient(160deg,#1e1466 0%,#1f4dbf 55%,#0e7490 100%)}'+
+    // 试用提示条(顶部 + iOS 刘海安全区)
+    '.dia-trial-bar{position:fixed;top:0;left:0;right:0;z-index:99998;background:linear-gradient(90deg,#7c3aed,#db2777);color:#fff;display:flex;align-items:center;justify-content:center;gap:10px;padding:max(10px,env(safe-area-inset-top)) 12px 10px;font-size:13px;font-weight:700;transform:translateY(-100%);transition:transform .3s;flex-wrap:wrap}'+
     '.dia-trial-bar.show{transform:translateY(0)}'+
     '.dia-trial-bar b{font-size:16px;color:#fde047}'+
     '.dia-trial-bar button{background:#fff;color:#7c3aed;border:none;border-radius:8px;padding:5px 12px;font-size:12px;font-weight:800;cursor:pointer;font-family:inherit}'+
@@ -638,7 +679,9 @@
     'html.hsn-pal-light #diamondshopScreen .dia-btn.buy{background:#0f766e!important;color:#fff!important;-webkit-text-fill-color:#fff!important;text-shadow:none!important}'+
     'html.hsn-pal-light #diamondshopScreen .dia-btn.equipped{background:#e0f2fe!important;color:#075985!important;border:1px solid #0284c7!important;-webkit-text-fill-color:#075985!important;text-shadow:none!important}'+
     'html.hsn-pal-light #diamondshopScreen .dia-unequip{background:#fff!important;color:#334155!important;border-color:#64748b!important;-webkit-text-fill-color:#334155!important;text-shadow:none!important}'+
-    'html.hsn-pal-light #diamondshopScreen .dia-soon{background:var(--hsn-shop-surface,#fff)!important;color:#475569!important;border:1px solid var(--hsn-shop-border,#64748b)!important;text-shadow:none!important}';
+    'html.hsn-pal-light #diamondshopScreen .dia-soon{background:var(--hsn-shop-surface,#fff)!important;color:#475569!important;border:1px solid var(--hsn-shop-border,#64748b)!important;text-shadow:none!important}'+
+    'html.hsn-pal-light #diamondshopScreen .dia-tab{background:#ffffff!important;color:#334155!important;border-color:rgba(15,23,42,.16)!important;box-shadow:0 1px 4px rgba(15,23,42,.05)!important}'+
+    'html.hsn-pal-light #diamondshopScreen .dia-tab.is-on{background:var(--hsn-shop-accent,#3730a3)!important;color:#ffffff!important;border-color:var(--hsn-shop-accent,#3730a3)!important}';
     var st=document.createElement('style'); st.id='hsnDiaShopCSS'; st.textContent=css; document.head.appendChild(st);
   }
 

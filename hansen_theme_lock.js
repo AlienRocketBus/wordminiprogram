@@ -137,6 +137,7 @@
     if(!(key in THEME_PRICE)) return;
     var price=THEME_PRICE[key], coins=getWallet(), enough=coins>=price;
     var mask=document.createElement('div');
+    mask.className='hsn-dark-modal';
     mask.style.cssText='position:fixed;inset:0;z-index:2147483550;background:rgba(12,21,56,.86);display:flex;align-items:center;justify-content:center;padding:24px;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif';
     var box=document.createElement('div');
     box.style.cssText='width:100%;max-width:320px;background:linear-gradient(160deg,#1a2660,#0c1538);border:2px solid rgba(251,191,36,.5);border-radius:22px;box-shadow:0 18px 50px rgba(0,0,0,.6);padding:28px 22px;text-align:center';
@@ -147,11 +148,13 @@
       '<div style="background:rgba(251,191,36,.12);border-radius:12px;padding:12px;margin-bottom:8px"><div style="font-size:15px;color:#fbbf24;font-weight:800">💰 '+price+' 金币</div></div>'+
       '<div style="font-size:13px;color:'+(enough?'#94a3b8':'#f87171')+';margin-bottom:18px">你有 💰 '+coins+(enough?'':'（还差 '+(price-coins)+'）')+'</div>'+
       '<div style="display:flex;gap:10px">'+
-        '<div id="__tl_cancel" style="flex:1;padding:12px;border-radius:12px;background:#334155;color:#cbd5e1;font-weight:700;cursor:pointer">取消</div>'+
-        '<div id="__tl_buy" style="flex:1.4;padding:12px;border-radius:12px;font-weight:900;cursor:pointer;'+(enough?'background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#1a2660':'background:#475569;color:#94a3b8')+'">'+(enough?'✅ 解锁':'金币不足')+'</div>'+
+        '<button type="button" id="__tl_cancel" style="flex:1;min-height:44px;padding:12px;border:none;border-radius:12px;background:#334155;color:#cbd5e1;font-weight:700;font-family:inherit;cursor:pointer">取消</button>'+
+        '<button type="button" id="__tl_buy" style="flex:1.4;min-height:44px;padding:12px;border:none;border-radius:12px;font-weight:900;font-family:inherit;cursor:pointer;'+(enough?'background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#1a2660':'background:#475569;color:#94a3b8')+'">'+(enough?'✅ 解锁':'金币不足')+'</button>'+
       '</div>';
     mask.appendChild(box); document.body.appendChild(mask);
-    function close(){ if(mask.parentNode) mask.parentNode.removeChild(mask); }
+    function onEsc(ev){ if(ev && ev.key==='Escape') close(); }
+    function close(){ document.removeEventListener('keydown',onEsc); if(mask.parentNode) mask.parentNode.removeChild(mask); }
+    document.addEventListener('keydown',onEsc);
     var c=document.getElementById('__tl_cancel'); if(c) c.addEventListener('click',close);
     mask.addEventListener('click',function(e){ if(e.target===mask) close(); });
     if(enough){

@@ -363,6 +363,8 @@ REGISTRY = [
      'test_perfection_v1171.mjs'),
     ('v1172', '🔴v1172 苛刻美学/亮色对比度/人体工学 9 项精修：27 岛 #hsnIslandPetCheer 迁出 76px 圆形 .pet-slot 防压扁头像与误触弹窗、#hsnLabModal/#hsnWorldPlusModal 亮色主题深底白字高对比护盾（阻断 hansen_palette.js 全局文字变暗规则，全 9 页签达 WCAG AA）、Boss 选关界面净场不误现大招条、背景滚穿透锁定、iOS 安全区适配、FSRS 进度条与算法反馈、0.65x 慢速跟读与圆角海报/班级奖牌分享',
      'test_aesthetics_ux_v1172.mjs'),
+    ('v1173', '🔴主题 2.0 全面焕新与全站 P0/P1 精修：重塑 8 套深/亮高级氛围色板+全站浮层同色洗底+首页快捷氛围坞+设置页深亮分组预览卡；IMAX 5 场景绘本级重绘+离屏预烘焙去每帧 shadowBlur 与冗余 blur(48px) 极光层+商店 5 档筛选；Boss 晨曦亮底特效切 source-over 不发白隐形；根治 land_map 桌面切 6 岛、亮色 10+ 全局吐司/庆祝弹窗深底暗字、首页三列死 CSS 与卡死 scale(.97)、27 岛深色 .speed-combo 隐形与桌面键盘横溢、抽卡室/宠物页/天梯高亮行/头像窄屏箭头与天梯违规 rotate(±14deg)',
+     'test_theme2_and_polish_v1173.mjs'),
 ]
 
 # CHANGELOG 里从这一版起开始要求登记（更早的版本不追溯）

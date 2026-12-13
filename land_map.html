@@ -7,8 +7,8 @@
 ============================================================
 -->
 <html lang="zh-CN">
-<head><!--🔴v1085 凭证监视：抓出到底是谁删掉了云端凭证。必须**最先加载**（其它模块之前），否则抓不到早期动作。只观察不改行为。--><!--🔴v1139 顺序铁律：SW 升级门必须是**第一支脚本**。它的作用是在任何业务代码跑之前先升级旧 Service Worker —— 不在最前的话，前面那些脚本就是被旧 SW 缓存的版本，"做出来的东西不显示"那个拖了二十多版的问题会复发。（v1085 把凭证生死簿插到了它前面，本版调回来：生死簿是诊断工具，晚一格不影响抓凭证——凭证操作都在登录时，远在两支脚本之后。）--><script src="hansen_sw_upgrade_gate_v944.js?v=1172"></script><!--🔴v1152 全站发音音量归一 —— 位置紧跟 SW 升级门之后，且**不能用 defer**：它要在任何人 new SpeechSynthesisUtterance 之前完成劫持，defer 会推迟到文档解析完，那时早就有脚本用过语音了。此前散落在各处、有的页面干脆没有，而守着它的测试因为超时被跳过，红了很久没人知道。--><script src="hansen_tts_volume_v1038.js?v=1172"></script><!--🔴v1155 悄悄报错观察者：对战/天梯模块有 56 处空 catch，真出错时没有任何痕迹（今天两个"根本用不了"就是这么藏住的）。这个模块把 error 和 unhandledrejection 记进环形缓冲区，云端自检面板能看到最近 30 条。--><script defer src="hansen_silent_watch_v1155.js?v=1172"></script><!--🔴v1155 对战看门狗：今天的天梯 bug 形态出奇一致 ——"界面进了废掉但没人管的状态"。与其把每条路都堵一遍（总会漏），不如守住必经之地：不管因为什么原因废掉，用户被卡住超时就把人救出来。--><script defer src="hansen_pk_watchdog_v1155.js?v=1172"></script><!--🔴v1156 启动自检：实测三种服务端故障（词库404 / JS全504 / JS被截断），三种下页面都照常渲染、按钮都能点，但核心模块 undefined、且零脚本错误 ——用户看到一个能点却什么都不工作的空壳，还不知道为什么。这个模块等页面稳定后点一次名，缺了就明说是网络问题。--><script defer src="hansen_boot_check_v1156.js?v=1172"></script><!--🔴v1156 页内提示：全站 39 处 alert 在手机上会打断输入焦点、样式和 App 脱节，连续弹几次后浏览器还会给"阻止此页面再弹窗"的选项 ——用户一旦勾了，之后所有错误提示他都看不到了。-->
-<script defer src="hansen_toast_v1156.js?v=1172"></script><!--🔴v1156 天梯排行榜：原来只显示"我 1062 分"，看不到自己排第几，而天梯的核心动力恰恰是"我比别人强多少"。复用已有的 sb_profile 集合，不新建集合。拿不到榜就安静降级 —— 排行榜是锦上添花，不能因为它拿不到就让人打不了排位。--><script defer src="hansen_ladder_board_v1156.js?v=1172"></script><!--🔒 顺序：自救必须排在 SW 升级门**之后**。升级门是第一支脚本这条铁律更硬 —— 它不在最前，前面的脚本就是被旧 SW 缓存的版本。而自救只在 file:// 下才跑，晚一格毫无影响。--><!--🔴v1141 🔒第二道锁：被当成文件下载后的自救。必须**内联**——file:// 下相对路径的外部脚本根本加载不出来，而那正是要救的场景。--><script>(function(){'use strict';
+<head><!--🔴v1085 凭证监视：抓出到底是谁删掉了云端凭证。必须**最先加载**（其它模块之前），否则抓不到早期动作。只观察不改行为。--><!--🔴v1139 顺序铁律：SW 升级门必须是**第一支脚本**。它的作用是在任何业务代码跑之前先升级旧 Service Worker —— 不在最前的话，前面那些脚本就是被旧 SW 缓存的版本，"做出来的东西不显示"那个拖了二十多版的问题会复发。（v1085 把凭证生死簿插到了它前面，本版调回来：生死簿是诊断工具，晚一格不影响抓凭证——凭证操作都在登录时，远在两支脚本之后。）--><script src="hansen_sw_upgrade_gate_v944.js?v=1173"></script><!--🔴v1152 全站发音音量归一 —— 位置紧跟 SW 升级门之后，且**不能用 defer**：它要在任何人 new SpeechSynthesisUtterance 之前完成劫持，defer 会推迟到文档解析完，那时早就有脚本用过语音了。此前散落在各处、有的页面干脆没有，而守着它的测试因为超时被跳过，红了很久没人知道。--><script src="hansen_tts_volume_v1038.js?v=1173"></script><!--🔴v1155 悄悄报错观察者：对战/天梯模块有 56 处空 catch，真出错时没有任何痕迹（今天两个"根本用不了"就是这么藏住的）。这个模块把 error 和 unhandledrejection 记进环形缓冲区，云端自检面板能看到最近 30 条。--><script defer src="hansen_silent_watch_v1155.js?v=1173"></script><!--🔴v1155 对战看门狗：今天的天梯 bug 形态出奇一致 ——"界面进了废掉但没人管的状态"。与其把每条路都堵一遍（总会漏），不如守住必经之地：不管因为什么原因废掉，用户被卡住超时就把人救出来。--><script defer src="hansen_pk_watchdog_v1155.js?v=1173"></script><!--🔴v1156 启动自检：实测三种服务端故障（词库404 / JS全504 / JS被截断），三种下页面都照常渲染、按钮都能点，但核心模块 undefined、且零脚本错误 ——用户看到一个能点却什么都不工作的空壳，还不知道为什么。这个模块等页面稳定后点一次名，缺了就明说是网络问题。--><script defer src="hansen_boot_check_v1156.js?v=1173"></script><!--🔴v1156 页内提示：全站 39 处 alert 在手机上会打断输入焦点、样式和 App 脱节，连续弹几次后浏览器还会给"阻止此页面再弹窗"的选项 ——用户一旦勾了，之后所有错误提示他都看不到了。-->
+<script defer src="hansen_toast_v1156.js?v=1173"></script><!--🔴v1156 天梯排行榜：原来只显示"我 1062 分"，看不到自己排第几，而天梯的核心动力恰恰是"我比别人强多少"。复用已有的 sb_profile 集合，不新建集合。拿不到榜就安静降级 —— 排行榜是锦上添花，不能因为它拿不到就让人打不了排位。--><script defer src="hansen_ladder_board_v1156.js?v=1173"></script><!--🔒 顺序：自救必须排在 SW 升级门**之后**。升级门是第一支脚本这条铁律更硬 —— 它不在最前，前面的脚本就是被旧 SW 缓存的版本。而自救只在 file:// 下才跑，晚一格毫无影响。--><!--🔴v1141 🔒第二道锁：被当成文件下载后的自救。必须**内联**——file:// 下相对路径的外部脚本根本加载不出来，而那正是要救的场景。--><script>(function(){'use strict';
 if(location.protocol!=='file:')return;/* 🔴v1152：**只在真的像"用户下载了文件"时才救。**
    实测踩到：file:// 不只出现在"下载后双击打开"这一种情况 ——
    本地开发、自动化测试也是直接用 file:// 打开页面的。
@@ -42,11 +42,11 @@ else{show();}
 window.addEventListener('load',show);
 /* 主逻辑可能在就绪后重绘整个 body，所以再补一次 */
 setTimeout(function(){shown=false;show();},1200);
-})();</script><script src="hansen_cred_trap_v1085.js?v=1172"></script><!--🔴v1092 凭证守护：刷新失败时把凭证救回来。SDK 源码确认：手机号登录的会话，refresh 一旦失败就没有任何兜底、直接删凭证（匿名会话才有 anonymousLogin 兜底）。这里持续备份影子副本 + 跨页面刷新锁 + 失败即救回。必须在账号模块之前加载。--><script src="hansen_cred_guard_v1092.js?v=1172"></script>
+})();</script><script src="hansen_cred_trap_v1085.js?v=1173"></script><!--🔴v1092 凭证守护：刷新失败时把凭证救回来。SDK 源码确认：手机号登录的会话，refresh 一旦失败就没有任何兜底、直接删凭证（匿名会话才有 anonymousLogin 兜底）。这里持续备份影子副本 + 跨页面刷新锁 + 失败即救回。必须在账号模块之前加载。--><script src="hansen_cred_guard_v1092.js?v=1173"></script>
 <!-- v944: 必须是首支脚本，旧SW先升级再执行任何业务代码 -->
-<script src="hansen_backup_bootstrap_v944.js?v=1172"></script><!--🔴v1083 版本守望者：去服务器问最新版本，发现本机落后就自动清缓存硬重载。--><script defer src="hansen_version_watch_v1083.js?v=1172"></script><!-- v944: 独立路径跨越旧SW，且必须早于任何玩家状态读取 -->
+<script src="hansen_backup_bootstrap_v944.js?v=1173"></script><!--🔴v1083 版本守望者：去服务器问最新版本，发现本机落后就自动清缓存硬重载。--><script defer src="hansen_version_watch_v1083.js?v=1173"></script><!-- v944: 独立路径跨越旧SW，且必须早于任何玩家状态读取 -->
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>单词大陆 · 冒险地图</title>
 <style>
@@ -70,38 +70,39 @@ html,body{width:100%;height:100%;overflow:hidden;font-family:"PingFang SC","Micr
 #empress .ring{--sz:78px;border-color:rgba(255,220,180,.7)}
 #empress.locked .ring{border-color:rgba(180,160,170,.7)}
 #empress .crown{font-size:30px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.6))}
-#topbar{position:absolute;top:10px;left:0;right:0;text-align:center;z-index:10;pointer-events:none}
-#topbar .pt{display:inline-block;background:rgba(216,194,152,.95);border:1.5px solid #6f5a3c;border-radius:20px;padding:6px 18px;font-size:13px;color:#4a3c28;font-weight:800;box-shadow:0 2px 8px rgba(0,0,0,.3)}
-#backBtn{position:absolute;top:8px;left:10px;z-index:11;background:rgba(216,194,152,.95);border:1.5px solid #6f5a3c;border-radius:18px;padding:6px 13px;font-size:13px;color:#4a3c28;font-weight:800;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.3)}
-#hint{position:absolute;bottom:12px;left:0;right:0;text-align:center;font-size:12px;color:#fff;z-index:10;pointer-events:none;font-weight:700;text-shadow:0 1px 4px rgba(0,0,0,.8)}
-#overlay{position:fixed;inset:0;background:rgba(20,14,8,.6);display:none;align-items:center;justify-content:center;z-index:30;padding:16px}
+#topbar{position:absolute;top:max(10px,env(safe-area-inset-top));left:0;right:0;text-align:center;z-index:10;pointer-events:none;padding:0 12px}
+#topbar .pt{display:inline-block;background:rgba(246,238,218,.96);border:1.5px solid #6f5a3c;border-radius:20px;padding:7px 18px;font-size:13px;color:#3d2f1c;font-weight:800;box-shadow:0 3px 10px rgba(0,0,0,.32)}
+#backBtn{position:absolute;top:max(8px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));z-index:11;min-height:44px;min-width:68px;background:rgba(246,238,218,.96);border:1.5px solid #6f5a3c;border-radius:22px;padding:8px 14px;font-size:13px;color:#3d2f1c;font-weight:800;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.32)}
+@media (max-width:400px){#topbar{padding-left:86px;text-align:left}#topbar .pt{padding:7px 12px;font-size:12px}}
+#hint{position:absolute;bottom:max(12px,env(safe-area-inset-bottom));left:0;right:0;text-align:center;font-size:12px;color:#fff;z-index:10;pointer-events:none;font-weight:700;text-shadow:0 1px 4px rgba(0,0,0,.85);padding:0 12px}
+#overlay{position:fixed;inset:0;background:rgba(20,14,8,.62);display:none;align-items:center;justify-content:center;z-index:30;padding:16px}
 #overlay.show{display:flex}
-#panel{width:100%;max-width:340px;max-height:84%;background:#f3ecd8;border-radius:16px;border:3px solid #6f5a3c;box-shadow:0 12px 40px rgba(0,0,0,.6);display:flex;flex-direction:column;overflow:hidden;transform:scale(.9);opacity:0;transition:.2s}
+#panel{width:100%;max-width:340px;max-height:84%;background:#f7f1e1;border-radius:18px;border:3px solid #6f5a3c;box-shadow:0 14px 42px rgba(0,0,0,.62);display:flex;flex-direction:column;overflow:hidden;transform:scale(.9);opacity:0;transition:.2s}
 #overlay.show #panel{transform:scale(1);opacity:1}
-#phead{padding:14px 16px 10px;border-bottom:2px solid #d8c8a8;position:relative;flex-shrink:0}
-#phead h2{font-size:18px;color:#4a3c28;font-weight:800}
-#phead .th{font-size:12px;color:#8a6f48;margin-top:3px}
-#pclose{position:absolute;top:10px;right:12px;width:30px;height:30px;border:none;background:#e0d0b0;border-radius:50%;font-size:18px;color:#6f5a3c;cursor:pointer;line-height:1}
+#phead{padding:14px 52px 10px 16px;border-bottom:2px solid #d8c8a8;position:relative;flex-shrink:0}
+#phead h2{font-size:18px;color:#2f261b;font-weight:800}
+#phead .th{font-size:12px;color:#5a4d3c;margin-top:3px}
+#pclose{position:absolute;top:8px;right:8px;width:44px;height:44px;border:none;background:#e4d5b7;border-radius:50%;font-size:20px;color:#3d2f1c;cursor:pointer;line-height:1;display:flex;align-items:center;justify-content:center}
 #pboss{padding:10px 14px;background:#efe4c8;flex-shrink:0;border-bottom:1px solid #d8c8a8}
-#pboss .bt{font-size:12px;color:#8a5030;font-weight:800;margin-bottom:6px}
-.brow{display:flex;align-items:center;gap:7px;padding:3px 2px;font-size:12px;color:#5a4630;font-weight:700}
+#pboss .bt{font-size:12px;color:#3730a3;font-weight:800;margin-bottom:6px}
+.brow{display:flex;align-items:center;gap:7px;padding:3px 2px;font-size:12px;color:#334155;font-weight:700}
 .brow .bst{flex:0 0 18px;text-align:center}
 .brow .bnm{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.brow.guard .bnm{color:#a03a20}
+.brow.guard .bnm{color:#9f1239;font-weight:800}
 #pwords{overflow-y:auto;padding:6px 12px;flex:1;-webkit-overflow-scrolling:touch}
 .wrow{display:flex;align-items:baseline;padding:7px 8px;border-bottom:1px solid #e6dcc2;gap:8px}
 .wrow:last-child{border-bottom:none}
-.wen{font-size:15px;font-weight:700;color:#3a3020;min-width:96px}
-.wpn{font-size:11px;color:#a08858;flex:1}
-.wcn{font-size:13px;color:#6a5838;text-align:right}
+.wen{font-size:15px;font-weight:700;color:#1e293b;min-width:96px}
+.wpn{font-size:11.5px;color:#475569;flex:1}
+.wcn{font-size:13px;color:#334155;text-align:right;font-weight:600}
 #pfoot{padding:12px 16px;flex-shrink:0;border-top:2px solid #d8c8a8;display:flex;gap:10px}
-.pbtn{flex:1;padding:11px;border:none;border-radius:10px;font-size:15px;font-weight:800;cursor:pointer}
-.pbtn.enter{background:linear-gradient(#e0a850,#c88830);color:#fff;box-shadow:0 3px 0 #a86818}
+.pbtn{flex:1;min-height:44px;padding:11px;border:none;border-radius:12px;font-size:15px;font-weight:800;cursor:pointer}
+.pbtn.enter{background:linear-gradient(135deg,#4f46e5,#3730a3);color:#fff;box-shadow:0 3px 0 #1e1b4b}
 .pbtn:active{transform:translateY(2px);box-shadow:none}
 /* v943: 保留依赖 keyframes 的定位；只缩短界面 transition，装饰脉冲单独静态化。 */
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto!important}*,*::before,*::after{transition-duration:.01ms!important}.pulse{animation:none!important;opacity:.28!important}}
 </style>
-<!--🔴v1140 「打开变下载」自查：探测各入口的真实响应头，并给出准确的控制台操作指引。首页尤其需要 —— 被下载的正是这一页--><script defer src="hansen_download_fix_v1140.js?v=1172"></script><script src="hansen_perf_v944.js?v=1172"></script></head>
+<!--🔴v1140 「打开变下载」自查：探测各入口的真实响应头，并给出准确的控制台操作指引。首页尤其需要 —— 被下载的正是这一页--><script defer src="hansen_download_fix_v1140.js?v=1173"></script><script src="hansen_perf_v944.js?v=1173"></script></head>
 <body>
 <div id="stage"></div>
 <button id="backBtn" onclick="goBack()">← 返回</button>
@@ -125,24 +126,39 @@ const stage=document.getElementById('stage');
 stage.style.backgroundImage='url('+window.MAP_BG+')';
 function layoutStage(){
   const vw=window.innerWidth, vh=window.innerHeight;
-  let w,h; if(vh/vw>AR){h=vh;w=vh/AR;}else{w=vw;h=vw*AR;}
+  /* 🔴v1173：桌面/平板/横屏（vh/vw <= AR）改用 contain 居中完整展示 8 岛，根治 6 岛被切出 overflow:hidden 视口外无法点击！ */
+  let w,h;
+  if(vh/vw>AR){ h=vh; w=vh/AR; }
+  else{ h=vh; w=Math.min(vw, vh/AR); }
   stage.style.width=w+'px';stage.style.height=h+'px';
 }
 layoutStage();
 var _layoutTimer=null;
 window.addEventListener('resize',function(){clearTimeout(_layoutTimer);_layoutTimer=setTimeout(function(){layoutStage();fitSpots();},100)});
-/* v1165 窄屏（320/360/375 宽）上地图按高度铺满、左右各切掉一截，④、⑧ 两个岛连名字被切到屏幕外：
-   每次排版后，被切到的岛（连名字标签）挪回屏幕里、左右各留 8px；没被切到的（390、414 宽）原地不动。只改位置，不加动画。 */
+/* v1165 / v1173：窄屏与宽屏均保证全部 8 岛+女帝留在安全可视区内（左右留 8px、上下避开顶栏与底部提示） */
 function fitSpots(){
   try{
-    const vw=window.innerWidth, w=parseFloat(stage.style.width)||vw, left=(vw-w)/2;
+    const vw=window.innerWidth, vh=window.innerHeight;
+    const w=parseFloat(stage.style.width)||vw, h=parseFloat(stage.style.height)||vh;
+    const left=(vw-w)/2, top=(vh-h)/2;
     stage.querySelectorAll('.spot').forEach(function(s){
-      const x0=Number(s.dataset.x); if(!isFinite(x0)) return;
-      s.style.left=x0+'%';
-      const half=s.getBoundingClientRect().width/2, c=left+x0/100*w;
-      if(c-half>=0 && c+half<=vw) return;
-      const fit=Math.min(Math.max(c,8+half),vw-8-half);
-      s.style.left=((fit-left)/w*100)+'%';
+      const x0=Number(s.dataset.x); if(isFinite(x0)){
+        s.style.left=x0+'%';
+        const r=s.getBoundingClientRect(), half=r.width/2, c=left+x0/100*w;
+        if(c-half<0 || c+half>vw){
+          const fit=Math.min(Math.max(c,8+half),vw-8-half);
+          s.style.left=((fit-left)/w*100)+'%';
+        }
+      }
+      const y0=Number(s.dataset.y); if(isFinite(y0)){
+        s.style.top=y0+'%';
+        const r2=s.getBoundingClientRect(), halfH=r2.height/2, cy=top+y0/100*h;
+        const minY=58+halfH, maxY=vh-38-halfH;
+        if(minY<maxY && (cy<minY || cy>maxY)){
+          const fitY=Math.min(Math.max(cy,minY),maxY);
+          s.style.top=((fitY-top)/h*100)+'%';
+        }
+      }
     });
   }catch(e){}
 }
@@ -194,7 +210,7 @@ function renderMapSpots(){
     s.type='button';
     s.className='spot'+(isDone?' done':'');
     s.setAttribute('aria-label',g.name+'，30个单词，'+g.bosses.length+'位Boss'+(isDone?'，已通关':'，查看详情'));
-    s.style.left=p[0]+'%'; s.style.top=p[1]+'%'; s.dataset.x=p[0];
+    s.style.left=p[0]+'%'; s.style.top=p[1]+'%'; s.dataset.x=p[0]; s.dataset.y=p[1];
     s.style.setProperty('--sz','54px');
     s.innerHTML=(isDone?'':'<div class="pulse" style="--sz:54px"></div>')+
       '<div class="ring"><span class="num">'+NUM[n-1]+'</span>'+(isDone?'<span class="flag">🚩</span>':'')+'</div>'+
@@ -293,7 +309,7 @@ try{
         /* 🔴v1165 复查第 2 轮：预热的地址要和真进岛时一字不差。在首页外壳里，外壳打开的是 island_landN.html?v=版本号
            （和首页预取同一个地址），以前这里预热的是不带 ?v= 的那个 —— 永远用不上，点进岛时整页再下一遍（约 200KB）。
            单独打开的地图进岛走 location.assign(不带 ?v=)，就照旧预热不带的。 */
-        var _q='';try{if(window.parent!==window&&typeof window.parent.openIsland==='function')_q=window.parent.HSN_BUILD?('?v='+window.parent.HSN_BUILD):'?v=1172';}catch(_eq){}
+        var _q='';try{if(window.parent!==window&&typeof window.parent.openIsland==='function')_q=window.parent.HSN_BUILD?('?v='+window.parent.HSN_BUILD):'?v=1173';}catch(_eq){}
         try{fetch('island_land'+next+'.html'+_q,{cache:'force-cache',credentials:'same-origin',priority:'low'}).catch(function(){});}catch(_e){}
       }
     });
@@ -312,6 +328,6 @@ document.addEventListener('keydown',function(e){
   }
 });
 </script>
-<script defer src="hansen_3d_stage_v1169.js?v=1172"></script>
+<script defer src="hansen_3d_stage_v1169.js?v=1173"></script>
 </body>
 </html>
