@@ -624,7 +624,8 @@
       '<button onclick="window.__hsnDiaBuyFromTrial(\''+it.id+'\')">💎 '+it.price+' 买下</button>'+
       '<button class="trial-stop" onclick="window.__hsnDiaStopTrial()">结束</button>';
     document.body.appendChild(_trialBar);
-    requestAnimationFrame(function(){ _trialBar.classList.add('show'); });
+    var barRef = _trialBar;
+    requestAnimationFrame(function(){ if(barRef && barRef === _trialBar) barRef.classList.add('show'); });
   }
   function endTrial(silent){
     try{ sessionStorage.removeItem(TRIAL_SS); }catch(e){}
