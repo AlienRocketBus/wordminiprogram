@@ -258,6 +258,8 @@
       + '@media (max-width:340px){#hsnLivePetDock{flex-wrap:wrap}.h3d-pet-actions{flex-direction:row;width:100%;justify-content:flex-end}}\n'
       + '#h3dUltWrap{position:relative;z-index:12;max-width:340px;margin:6px auto 4px;padding:6px 12px;border-radius:14px;'
       + 'background:rgba(15,23,42,.72);border:1px solid rgba(56,189,248,.38);color:#f8fafc;display:flex;align-items:center;gap:10px;font-size:12px;font-weight:800}\n'
+      + 'html.hsn-bt-light #h3dUltWrap{background:rgba(255,255,255,.94)!important;border-color:rgba(79,70,229,.42)!important;color:#1e293b!important;box-shadow:0 3px 12px rgba(15,23,42,.09)!important}\n'
+      + 'html.hsn-bt-light #h3dUltTrack{background:rgba(15,23,42,.12)!important}\n'
       + '#h3dUltTrack{flex:1;height:10px;border-radius:999px;background:rgba(255,255,255,.14);overflow:hidden}\n'
       + '#h3dUltFill{height:100%;width:0%;border-radius:999px;background:linear-gradient(90deg,#38bdf8,#a855f7,#f59e0b);transition:width .25s ease}\n'
       + '#h3dUltWrap.ready{border-color:#fbbf24;box-shadow:0 0 18px rgba(251,191,36,.45)}\n'
@@ -282,6 +284,14 @@
 
   /* ── 2. 3D 天幕景深画布（首页 & 大陆地图） ── */
   function themePalette() {
+    var cl = document.documentElement && document.documentElement.classList;
+    if (cl && cl.contains('hsn-pal-sakura')) return { c1: 'rgba(244,114,182,', c2: 'rgba(192,132,252,', cloud: 'rgba(255,255,255,.26)' };
+    if (cl && cl.contains('hsn-pal-cream')) return { c1: 'rgba(251,146,60,', c2: 'rgba(250,204,21,', cloud: 'rgba(255,255,255,.26)' };
+    if (cl && cl.contains('hsn-pal-mint')) return { c1: 'rgba(52,211,153,', c2: 'rgba(45,212,191,', cloud: 'rgba(255,255,255,.24)' };
+    if (cl && cl.contains('hsn-pal-cloud')) return { c1: 'rgba(99,102,241,', c2: 'rgba(56,189,248,', cloud: 'rgba(255,255,255,.26)' };
+    if (cl && cl.contains('hsn-pal-violet')) return { c1: 'rgba(192,132,252,', c2: 'rgba(244,114,182,', cloud: 'rgba(237,233,254,.10)' };
+    if (cl && cl.contains('hsn-pal-aurora')) return { c1: 'rgba(45,212,191,', c2: 'rgba(56,189,248,', cloud: 'rgba(204,251,241,.10)' };
+    if (cl && cl.contains('hsn-pal-woods')) return { c1: 'rgba(74,222,128,', c2: 'rgba(253,224,71,', cloud: 'rgba(220,252,231,.10)' };
     var t = (document.body && document.body.dataset && document.body.dataset.theme) || 'cosmos';
     if (t === 'ocean') return { c1: 'rgba(125,211,252,', c2: 'rgba(56,189,248,', cloud: 'rgba(255,255,255,.16)' };
     if (t === 'forest') return { c1: 'rgba(167,243,208,', c2: 'rgba(253,224,71,', cloud: 'rgba(255,255,255,.15)' };

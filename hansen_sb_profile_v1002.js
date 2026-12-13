@@ -331,10 +331,11 @@
          以前 z-index 70 开在大PK屏**后面**，孩子点了什么都看不见，只能一直叫「无名蜂」。
          放在大PK屏、天梯 / 好友（2147483500）之上，对战屏（2147483600）之下。 */
       '#hsb_prof{position:fixed;inset:0;z-index:2147483550;display:none;overflow-y:auto;-webkit-overflow-scrolling:touch;',
-      '  background:linear-gradient(180deg,#0f172a 0%,#1e1b4b 55%,#312e81 100%);color:#e8eefc;padding:14px 12px 30px}',
+      '  background:linear-gradient(180deg,#0f172a 0%,#1e1b4b 55%,#312e81 100%);color:#e8eefc;padding:max(14px,env(safe-area-inset-top)) 12px max(34px,env(safe-area-inset-bottom))}',
+      '#hsb_prof > *{max-width:540px;margin-left:auto;margin-right:auto}',
       '#hsb_prof.on{display:block}',
       '#hsb_prof .pf_top{display:flex;align-items:center;gap:10px;margin-bottom:12px}',
-      '#hsb_prof .pf_back{background:rgba(255,255,255,.12);color:#e8eefc;border:0;border-radius:11px;padding:9px 13px;font:inherit;font-weight:800;cursor:pointer}',
+      '#hsb_prof .pf_back{background:rgba(255,255,255,.12);color:#e8eefc;border:0;border-radius:11px;min-height:44px;padding:9px 14px;font:inherit;font-weight:800;cursor:pointer}',
       '#hsb_prof .pf_ttl{font-size:17px;font-weight:900;letter-spacing:.3px}',
       '#hsb_prof .pf_card{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:14px;margin-bottom:11px}',
       '#hsb_prof .pf_id{display:flex;align-items:center;gap:12px}',

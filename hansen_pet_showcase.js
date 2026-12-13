@@ -373,7 +373,7 @@ function globalMastered(){
 '.pcv{position:fixed;inset:0;z-index:9000;display:none;flex-direction:column;background:rgba(4,6,12,.84);opacity:0;transition:opacity .26s ease;font-family:"PingFang SC","Microsoft YaHei","HarmonyOS Sans SC","MiSans","Source Han Sans SC","Noto Sans SC","Heiti SC",sans-serif}',
 '.pcv.open{display:flex;opacity:1}',
 '.pcv-top{display:flex;justify-content:flex-end;padding:14px 16px 6px}',
-'.pcv-x{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-size:18px;color:#fff;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.2);cursor:pointer}',
+'.pcv-x{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:20px;color:#fff;background:rgba(0,0,0,.42);border:1px solid rgba(255,255,255,.26);cursor:pointer}',
 '.pcv-wrap{flex:1;overflow-y:auto;display:flex;flex-direction:column;align-items:center;padding:0 16px 16px}',
 '.pcv-card{flex-shrink:0;width:100%;max-width:376px;border-radius:24px;padding:18px 16px 22px;position:relative;overflow:hidden;border:1px solid rgba(255,255,255,.14);box-shadow:0 18px 46px rgba(0,0,0,.55);transition:background .45s ease}',/*🔴BUG#82 v674 卡片flex-shrink:0(矮屏不被压缩):卡牌器卡片是pcv-wrap的flex子项·默认flex-shrink:1·矮屏(腾讯webapp顶栏吃高度)下卡片被压缩到比内容矮+overflow:hidden→裁掉底部宠物名/描述/状态(v672放大宠物后内容更高·该裁切暴露=Hansen截图星雾之卵被裁)。修:flex-shrink:0令卡片恒为内容满高·改由pcv-wrap滚动·文字永不被裁。铁律#0.3:改尺寸/位置必跑hansen_overflow_audit.py验文字不被挤出框/裁切*/
 '.pcv-card::after{content:"";position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(1.3px 1.3px at 18% 16%,#fff,transparent),radial-gradient(1.1px 1.1px at 74% 12%,#fff9,transparent),radial-gradient(1.4px 1.4px at 40% 64%,#fff6,transparent),radial-gradient(1.1px 1.1px at 86% 56%,#fffa,transparent),radial-gradient(1.2px 1.2px at 62% 86%,#fff7,transparent);opacity:.45}',
@@ -441,7 +441,7 @@ function globalMastered(){
 '.pcv-card.lt .pcv-pos{color:#36405e}',
 '.pcv-card.lt::after{opacity:.16}',
 '.psw-hero.lt .nm{color:#1b2440}',
-'.psw-hero.lt .sg{color:#9a6a12}',
+'.psw-hero.lt .sg{color:#1e40af}',
 '.psw-hero.lt .qt{color:#46506e}',
 '.psw-hero.lt .nm,.psw-hero.lt .sg,.psw-hero.lt .qt{text-shadow:0 1px 2px rgba(255,255,255,.5)}',
 '.psw-hero.lt .psw-barlab{color:#46506e}',

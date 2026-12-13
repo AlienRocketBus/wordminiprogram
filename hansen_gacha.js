@@ -436,6 +436,7 @@
   window.renderGachaSafe = function(){ try{ renderGacha(); }catch(e){} };
 
   function showGachaToast(msg){
+    try{ if(window.HansenToast && typeof HansenToast.say==='function'){ HansenToast.say(msg); return; } }catch(e){}
     var t=document.createElement('div'); t.className='gacha-toast'; t.textContent=msg;
     document.body.appendChild(t);
     requestAnimationFrame(function(){ t.classList.add('show'); });
@@ -481,14 +482,28 @@
     '.gr-charge{position:absolute;z-index:4;display:flex;align-items:center;justify-content:center}'+
     '.gr-orb{width:110px;height:110px;border-radius:50%;background:radial-gradient(circle at 50% 42%,#fff,#c4b5fd 40%,#7c3aed 68%,transparent 74%);box-shadow:0 0 55px 18px rgba(167,139,250,.6);animation:grOrb 1.2s ease-in forwards}'+
     '@keyframes grOrb{0%{transform:scale(.25);opacity:.4}55%{transform:scale(1);opacity:1}82%{transform:scale(1.18)}100%{transform:scale(.05);opacity:0}}'+
-    '.gr-ring{position:absolute;width:152px;height:152px;border-radius:50%;border:4px solid var(--rc,#f472b6);border-top-color:transparent;border-bottom-color:transparent;opacity:.85;animation:grSpin .45s linear infinite}'+
-    '@keyframes grSpin{to{transform:rotate(0deg)}}'+
+    '.gr-ring{position:absolute;width:152px;height:152px;border-radius:50%;border:4px solid var(--rc,#f472b6);border-top-color:transparent;border-bottom-color:transparent;opacity:.85;animation:grRingPulse .85s ease-in-out infinite}'+
+    '@keyframes grRingPulse{0%,100%{transform:scale(.94);opacity:.62}50%{transform:scale(1.06);opacity:1}}'+
     '.gr-hint{position:absolute;top:calc(50% + 100px);width:260px;text-align:center;font-size:15px;font-weight:800;color:#e9d5ff;letter-spacing:1px;text-shadow:0 0 12px rgba(167,139,250,.85);animation:grBlink .8s ease-in-out infinite}'+
     '@keyframes grBlink{0%,100%{opacity:.45}50%{opacity:1}}'+
     '.gr-rays{position:absolute;z-index:1;width:150vmax;height:150vmax;opacity:0;background:repeating-conic-gradient(from 0deg,var(--glow,rgba(255,255,255,.5)) 0deg 2.5deg,transparent 2.5deg 24deg)}'+
-    '.gr-rays.go{animation:grRaysIn .5s ease-out forwards,grRaysSpin 14s linear infinite}'+
+    '.gr-rays.go{animation:grRaysIn .5s ease-out forwards}'+
     '@keyframes grRaysIn{to{opacity:.45}}'+
-    '@keyframes grRaysSpin{to{transform:rotate(0deg)}}'+
+    /* 🔴 v1173 抽卡室亮色主题全套瓷白高对比适配 */
+    'html.hsn-pal-light #gachaScreen .gacha-top{color:#1e293b!important}'+
+    'html.hsn-pal-light #gachaScreen .gacha-owned b,html.hsn-pal-light #gachaScreen .gacha-coins b{color:var(--pal-accent-text,#3730a3)!important}'+
+    'html.hsn-pal-light #gachaScreen .gacha-pity{background:linear-gradient(135deg,#ffffff,#f5f3ff)!important;border-color:rgba(124,58,237,.32)!important;box-shadow:0 4px 16px rgba(15,23,42,.08)!important}'+
+    'html.hsn-pal-light #gachaScreen .gacha-pity-row{color:#1e293b!important}'+
+    'html.hsn-pal-light #gachaScreen .gacha-pity-row b{color:#9d174d!important}'+
+    'html.hsn-pal-light #gachaScreen .gacha-pity-bar{background:rgba(15,23,42,.10)!important}'+
+    'html.hsn-pal-light #gachaScreen .gacha-pity-tip{color:#5b21b6!important}'+
+    'html.hsn-pal-light #gachaScreen .gacha-rates,html.hsn-pal-light #gachaScreen .gacha-frag-box,html.hsn-pal-light #gachaScreen .gacha-frag-tip{background:rgba(255,255,255,.92)!important;border:1px solid rgba(15,23,42,.10)!important;box-shadow:0 3px 12px rgba(15,23,42,.06)!important;color:#334155!important}'+
+    'html.hsn-pal-light #gachaScreen .gr-title{color:var(--pal-accent-text,#3730a3)!important}'+
+    'html.hsn-pal-light #gachaScreen .gr-row,html.hsn-pal-light #gachaScreen .frag-have{color:#334155!important}'+
+    'html.hsn-pal-light #gachaScreen .gacha-frag-tip b{color:#5b21b6!important}'+
+    'html.hsn-pal-light #gachaScreen .frag-no{color:#475569!important}'+
+    'html.hsn-pal-light #gachaScreen .frag-done{color:#15803d!important}'+
+    'html.hsn-pal-light #gachaScreen .gacha-draw-btn,html.hsn-pal-light #gachaScreen .gacha-draw-btn *,html.hsn-pal-light #gachaScreen .frag-btn{color:#ffffff!important}'+
     '.gacha-reveal-overlay.tier0 .gr-rays,.gacha-reveal-overlay.tier1 .gr-rays{display:none}'+
     '.gr-reveal{position:relative;z-index:3;text-align:center}'+
     '.gr-card-wrap{position:relative;opacity:0;perspective:1100px;-webkit-perspective:1100px}'+

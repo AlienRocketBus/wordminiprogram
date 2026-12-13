@@ -890,7 +890,7 @@
       + '.hwp-tab,.hwp-btn,.hwp-close,.hwp-input,.hwp-bld{font-family:inherit;box-sizing:border-box}\n'
       + '.hwp-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}\n'
       + '.hwp-title{font-size:18px;font-weight:900;color:#fef08a}\n'
-      + '.hwp-close{width:36px;height:36px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.1);color:#fff;font-size:18px;font-weight:800;cursor:pointer}\n'
+      + '.hwp-close{width:44px;height:44px;border-radius:12px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.12);color:#fff;font-size:20px;font-weight:800;cursor:pointer;display:grid;place-items:center}\n'
       + '.hwp-tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-bottom:12px}\n'
       + '.hwp-tab{border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#cbd5e1;border-radius:11px;padding:6px 2px;font-size:11px;font-weight:800;cursor:pointer}\n'
       + '.hwp-tab.on{background:linear-gradient(135deg,#ec4899,#8b5cf6);color:#fff;border-color:rgba(255,255,255,.35)}\n'

@@ -229,7 +229,8 @@
     // 字符串匹配父元素 style. 浏览器会自动重写 inline style (inset:0 → inset: 0px), 选择器失配, null.remove()
     // 静默报错, "收下" 按钮点了没反应, 玩家被卡死. 修复方式: 用闭包持有 mask 引用直接 remove, 不靠任何字符串匹配.
     var mask = document.createElement('div');
-    mask.style.cssText = 'position:fixed;inset:0;z-index:99998;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;padding:30px;animation:hanFade .3s';
+    mask.className = 'hsn-dark-modal';
+    mask.style.cssText = 'position:fixed;inset:0;z-index:99998;background:rgba(2,6,23,.88);display:flex;align-items:center;justify-content:center;padding:30px;animation:hanFade .3s';
     mask.innerHTML = '<div style="background:linear-gradient(135deg,#7c3aed,#1e1b4b);border:3px solid #fbbf24;border-radius:20px;padding:30px;text-align:center;color:#fff;max-width:320px;box-shadow:0 0 60px rgba(251,191,36,.6)">' +
       '<div style="font-size:80px;margin-bottom:14px;animation:hanBounce 1s ease infinite">🎉</div>' +
       '<div style="font-size:20px;font-weight:900;color:#fbbf24;margin-bottom:10px">连续 ' + m.days + ' 天里程碑!</div>' +

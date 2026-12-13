@@ -20,56 +20,60 @@
   //       ink/inkHi/ink2/ink3=文字四阶 | line=描边rgb | glassA/glassB=设置区玻璃底
   // body: deep/mid/glow=星空底 | n1..n4=星云四团
   var PALETTES=[
-    {id:'cosmos', name:'深空蓝', emoji:'🌌', light:false, isDefault:true},
-    {id:'violet', name:'暗夜紫', emoji:'🔮', light:false, vars:{
-      c1:'#2e1065',c2:'#4c1d95',c1rgb:'46,16,101',navA:'rgba(46,16,101,.92)',navB:'rgba(23,10,50,.95)',
-      s1:'#191033',s2:'#251a44',s3:'#37295e',s4:'#4a3a78',
-      ink:'#fff',inkHi:'#ede9fe',ink2:'#d6ccf5',ink3:'#a695d6',line:'167,139,250',
-      glassA:'rgba(37,26,68,.60)',glassB:'rgba(25,16,51,.60)',
-      deep:'#170b30',mid:'#2b1657',glow:'#4c1d95',
-      n1:'rgba(192,132,252,.35)',n2:'rgba(129,140,248,.35)',n3:'rgba(236,72,153,.22)',n4:'rgba(56,189,248,.18)'}},
-    {id:'aurora', name:'极光青', emoji:'🌊', light:false, vars:{
-      c1:'#083344',c2:'#155e75',c1rgb:'8,51,68',navA:'rgba(8,51,68,.92)',navB:'rgba(4,25,31,.95)',
-      s1:'#0a222b',s2:'#123441',s3:'#1c4a59',s4:'#2a6173',
-      ink:'#fff',inkHi:'#e0fbf6',ink2:'#c4ece4',ink3:'#85bdb2',line:'45,212,191',
-      glassA:'rgba(18,52,65,.60)',glassB:'rgba(10,34,43,.60)',
-      deep:'#04191f',mid:'#0b3a45',glow:'#0e7490',
-      n1:'rgba(45,212,191,.30)',n2:'rgba(34,211,238,.32)',n3:'rgba(59,130,246,.22)',n4:'rgba(163,230,53,.14)'}},
-    {id:'woods', name:'森野绿', emoji:'🌲', light:false, vars:{
-      c1:'#14532d',c2:'#166534',c1rgb:'20,83,45',navA:'rgba(20,83,45,.92)',navB:'rgba(9,30,17,.95)',
-      s1:'#0f2417',s2:'#1a3524',s3:'#274a33',s4:'#366146',
-      ink:'#fff',inkHi:'#e7fbe9',ink2:'#cfeed4',ink3:'#93bf9d',line:'74,222,128',
-      glassA:'rgba(26,53,36,.60)',glassB:'rgba(15,36,23,.60)',
-      deep:'#0b1f11',mid:'#1c4426',glow:'#3f6212',
-      n1:'rgba(74,222,128,.28)',n2:'rgba(163,230,53,.26)',n3:'rgba(253,224,71,.16)',n4:'rgba(45,212,191,.16)'}},
-    {id:'cloud', name:'云端白', emoji:'☁️', light:true, vars:{
-      c1:'#ffffff',c2:'#eef2ff',c1rgb:'255,255,255',navA:'rgba(255,255,255,.94)',navB:'rgba(238,242,255,.96)',
-      s1:'#e3eaf6',s2:'#f4f7fd',s3:'#ffffff',s4:'#d3ddee',
-      ink:'#1c2942',inkHi:'#24324d',ink2:'#46587a',ink3:'#7387a8',accentText:'#3730a3',line:'99,102,241',
-      glassA:'rgba(255,255,255,.80)',glassB:'rgba(238,243,252,.72)',
+    {id:'cosmos', name:'深空蓝', sub:'星际夜航', emoji:'🌌', light:false, isDefault:true},
+    {id:'violet', name:'暗夜紫', sub:'丝绒星夜', emoji:'🔮', light:false, vars:{
+      c1:'#24134a',c2:'#3d1f7a',c1rgb:'36,19,74',navA:'rgba(24,14,48,.94)',navB:'rgba(13,9,31,.97)',
+      s1:'#131026',s2:'#1c1736',s3:'#28214b',s4:'#372e63',
+      ink:'#f8f7ff',inkHi:'#ede9fe',ink2:'#d6ccf5',ink3:'#a695d6',line:'167,139,250',
+      glassA:'rgba(28,23,54,.72)',glassB:'rgba(19,16,38,.78)',
+      deep:'#0d091f',mid:'#1e1342',glow:'#3b1d78',
+      n1:'rgba(192,132,252,.28)',n2:'rgba(129,140,248,.28)',n3:'rgba(244,114,182,.18)',n4:'rgba(56,189,248,.16)'}},
+    {id:'aurora', name:'极光青', sub:'北欧峡湾', emoji:'🌊', light:false, vars:{
+      c1:'#0a2838',c2:'#114c63',c1rgb:'10,40,56',navA:'rgba(10,32,44,.94)',navB:'rgba(5,17,24,.97)',
+      s1:'#08161d',s2:'#102530',s3:'#193746',s4:'#254c5f',
+      ink:'#f0fdfa',inkHi:'#ccfbf1',ink2:'#bae6e2',ink3:'#7fb8b3',line:'45,212,191',
+      glassA:'rgba(16,37,48,.72)',glassB:'rgba(8,22,29,.78)',
+      deep:'#041118',mid:'#0a2936',glow:'#0d5c75',
+      n1:'rgba(45,212,191,.26)',n2:'rgba(56,189,248,.26)',n3:'rgba(99,102,241,.18)',n4:'rgba(163,230,53,.12)'}},
+    {id:'woods', name:'森野绿', sub:'岚山雪松', emoji:'🌲', light:false, vars:{
+      c1:'#113723',c2:'#175232',c1rgb:'17,55,35',navA:'rgba(13,38,24,.94)',navB:'rgba(7,20,13,.97)',
+      s1:'#0b1812',s2:'#13261d',s3:'#1d382b',s4:'#294d3c',
+      ink:'#f0fdf4',inkHi:'#dcfce7',ink2:'#c2e8ce',ink3:'#86b898',line:'74,222,128',
+      glassA:'rgba(19,38,29,.72)',glassB:'rgba(11,24,18,.78)',
+      deep:'#07140d',mid:'#112e1e',glow:'#254d2b',
+      n1:'rgba(74,222,128,.24)',n2:'rgba(163,230,53,.20)',n3:'rgba(253,224,71,.14)',n4:'rgba(45,212,191,.16)'}},
+    {id:'cloud', name:'云端白', sub:'晴空瓷白', emoji:'☁️', light:true, vars:{
+      c1:'#ffffff',c2:'#eef3ff',c1rgb:'255,255,255',navA:'rgba(255,255,255,.96)',navB:'rgba(238,243,255,.97)',
+      s1:'#e5edf9',s2:'#f5f8fe',s3:'#ffffff',s4:'#d4dff2',
+      ink:'#1c2942',inkHi:'#24324d',ink2:'#46587a',ink3:'#64748b',accentText:'#3730a3',line:'99,102,241',
+      glassA:'rgba(255,255,255,.88)',glassB:'rgba(241,245,255,.82)',
+      washTop:'#f8fbff',washMid:'#eef4ff',washBot:'#e2ecff',ink2Tint:'#475569',
       deep:'#e8effc',mid:'#f6f9ff',glow:'#dbe7fb',
-      n1:'rgba(129,140,248,.20)',n2:'rgba(56,189,248,.18)',n3:'rgba(244,114,182,.12)',n4:'rgba(52,211,153,.12)'}},
-    {id:'sakura', name:'樱花粉', emoji:'🌸', light:true, vars:{
-      c1:'#fff1f7',c2:'#fce7f1',c1rgb:'255,241,247',navA:'rgba(255,244,249,.94)',navB:'rgba(252,231,241,.96)',
-      s1:'#f6e3ec',s2:'#fdf4f8',s3:'#ffffff',s4:'#ecd2de',
-      ink:'#431c31',inkHi:'#4f2440',ink2:'#7c4a63',ink3:'#a97e92',accentText:'#9f1239',line:'236,72,153',
-      glassA:'rgba(255,246,250,.82)',glassB:'rgba(251,233,241,.74)',
+      n1:'rgba(129,140,248,.18)',n2:'rgba(56,189,248,.16)',n3:'rgba(244,114,182,.10)',n4:'rgba(52,211,153,.10)'}},
+    {id:'sakura', name:'樱花粉', sub:'初樱柔雾', emoji:'🌸', light:true, vars:{
+      c1:'#fff5f9',c2:'#fde9f2',c1rgb:'255,245,249',navA:'rgba(255,247,251,.96)',navB:'rgba(253,233,242,.97)',
+      s1:'#f7e5ee',s2:'#fef6fa',s3:'#ffffff',s4:'#eed4e1',
+      ink:'#431c31',inkHi:'#4f2440',ink2:'#5c354c',ink3:'#845b72',accentText:'#9f1239',line:'236,72,153',
+      glassA:'rgba(255,250,252,.90)',glassB:'rgba(253,238,245,.84)',
+      washTop:'#fff9fc',washMid:'#fdf0f6',washBot:'#fae3ee',ink2Tint:'#5c354c',
       deep:'#fbe7f0',mid:'#fdf3f8',glow:'#f9d8e8',
-      n1:'rgba(244,114,182,.20)',n2:'rgba(192,132,252,.14)',n3:'rgba(251,191,36,.10)',n4:'rgba(56,189,248,.10)'}},
-    {id:'cream', name:'奶油杏', emoji:'🍦', light:true, vars:{
-      c1:'#fff8ed',c2:'#faedd6',c1rgb:'255,248,237',navA:'rgba(255,250,240,.94)',navB:'rgba(250,237,214,.96)',
-      s1:'#f2e4cd',s2:'#fbf3e4',s3:'#fffdf7',s4:'#e8d3b2',
-      ink:'#43301a',inkHi:'#4d3a22',ink2:'#79603f',ink3:'#a68a63',accentText:'#1e40af',line:'217,119,6',
-      glassA:'rgba(255,250,241,.82)',glassB:'rgba(250,240,220,.74)',
+      n1:'rgba(244,114,182,.18)',n2:'rgba(192,132,252,.13)',n3:'rgba(251,191,36,.09)',n4:'rgba(56,189,248,.09)'}},
+    {id:'cream', name:'奶油杏', sub:'暖光晨纸', emoji:'🍦', light:true, vars:{
+      c1:'#fffaf2',c2:'#fbefdc',c1rgb:'255,250,242',navA:'rgba(255,251,244,.96)',navB:'rgba(251,239,220,.97)',
+      s1:'#f3e6d1',s2:'#fcf6ea',s3:'#fffdf9',s4:'#ead6b8',
+      ink:'#2e261f',inkHi:'#382f27',ink2:'#4a4138',ink3:'#645b51',accentText:'#1e40af',line:'217,119,6',
+      glassA:'rgba(255,252,245,.90)',glassB:'rgba(251,242,226,.84)',
+      washTop:'#fffdf8',washMid:'#fbf4e6',washBot:'#f6ead4',ink2Tint:'#4a4138',
       deep:'#f7ecd9',mid:'#fcf6ea',glow:'#f3e0c2',
-      n1:'rgba(251,146,60,.16)',n2:'rgba(251,191,36,.16)',n3:'rgba(244,114,182,.10)',n4:'rgba(163,230,53,.08)'}},
-    {id:'mint', name:'薄荷绿', emoji:'🌿', light:true, vars:{
-      c1:'#f4fdf8',c2:'#e2f6ec',c1rgb:'244,253,248',navA:'rgba(246,253,249,.94)',navB:'rgba(226,246,236,.96)',
-      s1:'#ddefe5',s2:'#f1faf5',s3:'#ffffff',s4:'#cbe5d6',
-      ink:'#15342a',inkHi:'#1d4033',ink2:'#46705f',ink3:'#729a89',accentText:'#065f46',line:'16,185,129',
-      glassA:'rgba(246,253,249,.82)',glassB:'rgba(228,246,237,.74)',
+      n1:'rgba(251,146,60,.14)',n2:'rgba(251,191,36,.14)',n3:'rgba(244,114,182,.09)',n4:'rgba(163,230,53,.08)'}},
+    {id:'mint', name:'薄荷绿', sub:'清露抹茶', emoji:'🌿', light:true, vars:{
+      c1:'#f6fef9',c2:'#e5f8ee',c1rgb:'246,254,249',navA:'rgba(248,254,250,.96)',navB:'rgba(229,248,238,.97)',
+      s1:'#dfefe7',s2:'#f2fbf6',s3:'#ffffff',s4:'#cee7d9',
+      ink:'#15342a',inkHi:'#1d4033',ink2:'#2b5243',ink3:'#507566',accentText:'#065f46',line:'16,185,129',
+      glassA:'rgba(248,254,251,.90)',glassB:'rgba(232,248,239,.84)',
+      washTop:'#f7fdf9',washMid:'#eaf9f0',washBot:'#dcf3e6',ink2Tint:'#2b5243',
       deep:'#e2f5ea',mid:'#f2fbf6',glow:'#d2eede',
-      n1:'rgba(52,211,153,.18)',n2:'rgba(45,212,191,.16)',n3:'rgba(56,189,248,.12)',n4:'rgba(163,230,53,.10)'}}
+      n1:'rgba(52,211,153,.16)',n2:'rgba(45,212,191,.14)',n3:'rgba(56,189,248,.11)',n4:'rgba(163,230,53,.09)'}}
   ];
 
   function byId(id){ for(var i=0;i<PALETTES.length;i++) if(PALETTES[i].id===id) return PALETTES[i]; return PALETTES[0]; }
@@ -84,7 +88,8 @@
         +'--pal-nav-a:'+v.navA+';--pal-nav-b:'+v.navB+';'
         +'--pal-surf-1:'+v.s1+';--pal-surf-2:'+v.s2+';--pal-surf-3:'+v.s3+';--pal-surf-4:'+v.s4+';'
         +'--pal-ink:'+v.ink+';--pal-ink-hi:'+v.inkHi+';--pal-ink-2:'+v.ink2+';--pal-ink-3:'+v.ink3+';--pal-accent-text:'+(v.accentText||v.inkHi)+';'
-        +'--pal-line-rgb:'+v.line+';--pal-glass-a:'+v.glassA+';--pal-glass-b:'+v.glassB+'}\n';
+        +'--pal-line-rgb:'+v.line+';--pal-glass-a:'+v.glassA+';--pal-glass-b:'+v.glassB
+        +(v.washTop?(';--pal-wash-top:'+v.washTop+';--pal-wash-mid:'+v.washMid+';--pal-wash-bot:'+v.washBot+';--pal-ink2-tint:'+v.ink2Tint):'')+'}\n';
       // body 星空底: html.hsn-pal-X body 比 body[data-theme] 优先级高 → 配色接管背景(默认深空不接管·旧主题照旧)
       css+='html.hsn-pal-'+p.id+' body{'
         +'--th-bg-deep:'+v.deep+';--th-bg-mid:'+v.mid+';--th-bg-glow:'+v.glow+';'
@@ -159,8 +164,11 @@
       css+='#hsnSeasonEntry [style*="color:'+gold+'"]{color:'+gold+'!important}\n';
     });
     // 🔴v863第二批(复扫收尾): 
-    // ⑧ 亮色系ink-2/3统一深化(mint的ink-2=浅绿灰压浅页仅2.9·cream同病)→浅页可读性治本
+    // ⑧ 亮色系ink-2/3统一深化(mint的ink-2=浅绿灰压浅页仅2.9·cream同病)→浅页可读性治本；各亮色保留雅致高对比调色
     css+=L+'body{--pal-ink-2:#475569;--pal-ink-3:#64748b}\n';
+    css+='html.hsn-pal-sakura body{--pal-ink-2:#5c354c;--pal-ink-3:#6f455e}\n';
+    css+='html.hsn-pal-cream body{--pal-ink-2:#4a4138;--pal-ink-3:#645b51}\n';
+    css+='html.hsn-pal-mint body{--pal-ink-2:#2b5243;--pal-ink-3:#3f6657}\n';
     // ⑨ 返回钮(深胶囊)字回浅(⑧深化后会深压深)
     css+=L+'.back-btn{color:#e2e8f0!important}\n';
     // ⑩ 成就卡脚注金字(类色·非inline)
@@ -236,13 +244,13 @@
     var _L='html.hsn-pal-light ';
     var _LS='html[class*="hsn-pal-"].hsn-pal-light ';  /* \U0001f534v994: \u9ad8\u7279\u5f02\u6027\u524d\u7f00(\u538b\u8fc7\u901a\u7528\u94a9\u5b50) */
     var _SF='linear-gradient(135deg,#ffffff,var(--pal-surf-2,#eef2f8))';
-    var _BD='1px solid rgba(var(--pal-line-rgb,99,102,241),.28)';
-    var _SH='0 2px 10px rgba(30,41,59,.07)';
+    var _BD='1px solid rgba(var(--pal-line-rgb,99,102,241),.22)';
+    var _SH='0 1px 0 rgba(255,255,255,.92) inset,0 2px 5px rgba(15,23,42,.04),0 10px 24px -8px rgba(var(--pal-line-rgb,99,102,241),.14)';
     var _AM='var(--pal-accent-text,#1e40af)'; // 浅底强调文字：主题化高对比蓝/紫/红/绿，禁止旧驼棕色族
     var _IK='var(--pal-ink,#1c2942)';
     var _IK2='var(--pal-ink-2,#46587a)';
     ['.exp-card','.modal','.mode-card','.util-card','.ach-card2','.ach-total','.ach-bar',
-     '.psw-cap','.psw-hero','.psw-ped','.psw-bar','.psw-pethalo','.scramble-cn','.moles-prompt',
+     '.psw-cap','.psw-hero','.psw-bar','.scramble-cn','.moles-prompt',
      '.ms-item','.fs-item','.settings-textarea','.small-btn.gray','.match-back'].forEach(function(sel){
       css+=_L+sel+'{background:'+_SF+'!important;border:'+_BD+'!important;box-shadow:'+_SH+'!important;color:'+_IK+'!important}\n';
     });
@@ -360,7 +368,7 @@
     css+=_L+'#cardsScreen [style*="color:#86efac"]{color:#15803d!important}\n';
     // \U0001f534v991\u325a(\u91cd\u5199) \u4eca\u65e5\u590d\u4e60\u5c42(#hr_today) \u6539\u4e3a\u771f\u53cc\u8272\u8c03\u5206\u79bb
     // v990 \u66fe\u7528"\u51bb\u4f4f\u6df1\u5e95"\u4fdd\u62a4\u6587\u5b57; \u7528\u6237\u660e\u786e\u8981\u6c42\u4eae\u8272\u8c03\u5c31\u8be5\u4eae\u5e95\u9ed1\u5b57, \u6545\u6539\u4e3a\u6574\u5c42\u7ffb\u8f6c
-    css+=_L+'#hr_today{background:linear-gradient(180deg,#f8fafc 0%,#eef2ff 60%,#e0e7ff 100%)!important}\n';
+    css+=_L+'#hr_today{background:linear-gradient(180deg,var(--pal-wash-top,#f8fafc) 0%,var(--pal-wash-mid,#eef2ff) 60%,var(--pal-wash-bot,#e0e7ff) 100%)!important}\n';
     css+=_L+'#hr_today, '+_L+'#hr_today *{--pal-ink:#0f172a;--pal-ink-hi:#020617;--pal-ink-2:#334155;--pal-ink-3:#64748b}\n';
     css+=_L+'#hr_today [style*="color:#fff"]{color:#0f172a!important}\n';
     css+=_L+'#hr_today [style*="color:#cbd5e1"]{color:#334155!important}\n';
@@ -377,7 +385,7 @@
     // \U0001f534v991\u325c(\u91cd\u5199) \u590d\u4e60\u7cfb\u6d6e\u5c42\u53cc\u8272\u8c03\u5206\u79bb\u2014\u2014\u6539\u7528\u7c7b\u9009\u62e9\u5668
     // \u9996\u8f6e\u7528[style*=color]\u5c5e\u6027\u9009\u62e9\u5668\u5931\u6548: \u672c\u5c42\u6587\u5b57\u8272\u5168\u8d70CSS\u7c7b(\u975e\u884c\u5185), \u63a2\u9488\u5b9e\u6d4b\u5df2\u8bc1
     ['#hr_center','#hr_flashcard'].forEach(function(ov){
-      css+=_L+ov+'{background:linear-gradient(180deg,#f8fafc 0%,#eef2ff 60%,#e0e7ff 100%)!important}\n';
+      css+=_L+ov+'{background:linear-gradient(180deg,var(--pal-wash-top,#f8fafc) 0%,var(--pal-wash-mid,#eef2ff) 60%,var(--pal-wash-bot,#e0e7ff) 100%)!important}\n';
       css+=_L+ov+', '+_L+ov+' *{--pal-ink:#0f172a;--pal-ink-hi:#020617;--pal-ink-2:#334155;--pal-ink-3:#64748b}\n';
       /* \u5750\u5728\u6d45\u5e95\u4e0a\u7684\u5c42\u7ea7\u6587\u5b57 \u2192 \u58a8\u5b57\u7cfb */
       css+=_L+ov+' .hr_title,'+_L+ov+' .hr_wb_title{color:var(--pal-accent-text,#1e40af)!important}\n';
@@ -407,7 +415,7 @@
       css+=_L+ov+' .hr_stat .lbl{color:#475569!important}\n';
     });
     // v1165 错题总览(#hwo_overlay) 也翻成亮底黑字：首页横幅现在真的会打开它，以前亮色主题下深底配深字看不清
-    css+=_L+'#hwo_overlay{background:linear-gradient(180deg,#f8fafc 0%,#eef2ff 60%,#e0e7ff 100%)!important}\n';
+    css+=_L+'#hwo_overlay{background:linear-gradient(180deg,var(--pal-wash-top,#f8fafc) 0%,var(--pal-wash-mid,#eef2ff) 60%,var(--pal-wash-bot,#e0e7ff) 100%)!important}\n';
     css+=_L+'#hwo_overlay, '+_L+'#hwo_overlay *{--pal-ink:#0f172a;--pal-ink-hi:#020617;--pal-ink-2:#334155;--pal-ink-3:#64748b}\n';
     css+=_L+'#hwo_overlay .hwo_title{color:var(--pal-accent-text,#1e40af)!important}\n';
     css+=_L+'#hwo_overlay .hwo_sub,'+_L+'#hwo_overlay .hwo_btm,'+_L+'#hwo_overlay [style*="color:#94a3b8"]{color:#475569!important}\n';
@@ -422,7 +430,7 @@
     css+=_L+'#hwo_overlay .hwo_total_n{color:#fde047!important}\n';
     // \U0001f534v992\u325d \u6211\u7684\u5b66\u4e60\u9875(#hsn-ml) \u771f\u53cc\u8272\u8c03\u5206\u79bb\u2014\u2014\u540c\u65cf\u6700\u540e\u4e00\u4e2a\u6df1\u5e95\u6d6e\u5c42
     // v988\u3257 \u66fe\u53ea\u6539\u6587\u5b57\u8272(\u5e95\u4ecd\u6df1\u7d2b) \u2192 \u5c9b\u5c7f\u540d\u6df1\u5b57\u538b\u6df1\u5e95\u5168\u7cca; \u672c\u7248\u6539\u4e3a\u6574\u5c42\u7ffb\u4eae
-    css+=_L+'#hsn-ml{background:linear-gradient(180deg,#f8fafc 0%,#eef2ff 55%,#e0e7ff 100%)!important}\n';
+    css+=_L+'#hsn-ml{background:linear-gradient(180deg,var(--pal-wash-top,#f8fafc) 0%,var(--pal-wash-mid,#eef2ff) 55%,var(--pal-wash-bot,#e0e7ff) 100%)!important}\n';
     css+=_L+'#hsn-ml, '+_L+'#hsn-ml *{--pal-ink:#0f172a;--pal-ink-hi:#020617;--pal-ink-2:#334155;--pal-ink-3:#64748b}\n';
     /* \u5750\u6d45\u5e95\u7684\u5c42\u7ea7\u6587\u5b57 \u2192 \u58a8\u5b57\u7cfb */
     css+=_L+'#hsn-ml .hsn-ml-title{color:#0f172a!important}\n';
@@ -504,7 +512,7 @@
     css+=_LS+'.cloze-opt.wrong{background:linear-gradient(135deg,#fee2e2,#fecaca)!important;border-color:#dc2626!important;color:#7f1d1d!important}/*HSN-RED-OK 答错语义*/\n';
     // \U0001f534v1002\u3263 \u62fc\u5199\u8702\u4e2a\u4eba\u8d44\u6599\u9875(#hsb_prof) \u771f\u53cc\u8272\u8c03\u5206\u79bb
     // \u5efa\u5c42\u5373\u5efa\u5408\u540c: \u4eae\u8272\u8c03=\u4eae\u5e95\u58a8\u5b57, \u6697\u8272\u8c03=\u6df1\u5e95\u6d45\u5b57(\u6a21\u5757\u81ea\u5e26)
-    css+=_LS+'#hsb_prof{background:linear-gradient(180deg,#f8fafc 0%,#eef2ff 55%,#e0e7ff 100%)!important;color:#0f172a!important}\n';
+    css+=_LS+'#hsb_prof{background:linear-gradient(180deg,var(--pal-wash-top,#f8fafc) 0%,var(--pal-wash-mid,#eef2ff) 55%,var(--pal-wash-bot,#e0e7ff) 100%)!important;color:#0f172a!important}\n';
     css+=_LS+'#hsb_prof .pf_ttl,'+_LS+'#hsb_prof .pf_name{color:#0f172a!important}\n';
     css+=_LS+'#hsb_prof .pf_back{background:rgba(15,23,42,.08)!important;color:#334155!important}\n';
     css+=_LS+'#hsb_prof .pf_card{background:#ffffff!important;border:1px solid rgba(15,23,42,.10)!important;box-shadow:0 2px 8px rgba(15,23,42,.06)!important}\n';
@@ -520,7 +528,8 @@
     css+=_LS+'#hsb_prof .pf_btn{color:#fff!important}\n';
     // \U0001f534v1002\u3264 \u62fc\u5199\u5927PK \u9875(spelling_pk.html) \u53cc\u8272\u8c03（v1166：只作用于 spelling_pk.html，避免覆盖各岛与首页的樱粉/奶油/薄荷等亮色底）
     if(/spelling_pk\.html/i.test(location.pathname||'')){
-      css+=_LS+'body{background:linear-gradient(180deg,#f8fafc 0%,#eef2ff 55%,#e0e7ff 100%)!important}\n';
+      css+=_LS+'body{background:linear-gradient(180deg,var(--pal-wash-top,#f8fafc) 0%,var(--pal-wash-mid,#eef2ff) 55%,var(--pal-wash-bot,#e0e7ff) 100%)!important}\n';
+      css+='html.hsn-pal-violet body,html.hsn-pal-aurora body,html.hsn-pal-woods body{background:linear-gradient(180deg,var(--th-bg-deep,#0c1538) 0%,var(--th-bg-mid,#1a2660) 60%,var(--th-bg-glow,#1e3a8a) 100%)!important}\n';
     }
     css+=_LS+'.pk_h1,'+_LS+'.pk_nm,'+_LS+'.pk_rn,'+_LS+'.pk_v{color:#0f172a!important}\n';
     css+=_LS+'.pk_sub,'+_LS+'.pk_l,'+_LS+'.pk_rm,'+_LS+'.pk_sec,'+_LS+'.pk_empty,'+_LS+'.pk_cid{color:#475569!important;opacity:1!important}\n';
@@ -537,7 +546,7 @@
     css+=_LS+'.pk_ab.primary,'+_LS+'.pk_ab.primary *{color:#fff!important}\n';
     css+=_LS+'.pk_acct_tip{color:#475569!important;opacity:1!important}\n';
     // \U0001f534v1022 \u62fc\u5199\u5927PK \u9875\u9762\u5185\u5c4f\u53cc\u8272\u8c03
-    css+=_LS+'#hsn_pk_screen{background:linear-gradient(180deg,#f8fafc 0%,#eef2ff 55%,#e0e7ff 100%)!important;color:#0f172a!important}\n';
+    css+=_LS+'#hsn_pk_screen{background:linear-gradient(180deg,var(--pal-wash-top,#f8fafc) 0%,var(--pal-wash-mid,#eef2ff) 55%,var(--pal-wash-bot,#e0e7ff) 100%)!important;color:#0f172a!important}\n';
     css+=_LS+'#hsn_pk_screen .k_h1,'+_LS+'#hsn_pk_screen .k_nm,'+_LS+'#hsn_pk_screen .k_v{color:#0f172a!important}\n';
     css+=_LS+'#hsn_pk_screen .k_sub,'+_LS+'#hsn_pk_screen .k_l,'+_LS+'#hsn_pk_screen .k_sec,'+_LS+'#hsn_pk_screen .k_cid,'+_LS+'#hsn_pk_screen .k_tip{color:#475569!important;opacity:1!important}\n';
     css+=_LS+'#hsn_pk_screen .k_back,'+_LS+'#hsn_pk_screen .k_ab{background:rgba(15,23,42,.06)!important;color:#334155!important;border-color:rgba(15,23,42,.14)!important}\n';
@@ -545,16 +554,19 @@
     css+=_LS+'#hsn_pk_screen .k_it{background:rgba(15,23,42,.05)!important}\n';
     css+=_LS+'#hsn_pk_screen .k_tier{color:var(--pal-accent-text,#1e3a8a)!important}\n';
     css+=_LS+'#hsn_pk_screen .k_ava{background:radial-gradient(circle at 50% 42%,rgba(15,23,42,.10),rgba(15,23,42,.04) 65%,transparent 74%)!important}\n';
-    // \u5f69\u5e95\u5361\u4e0e\u4e3b\u6309\u94ae\u5185\u767d\u5b57\u4fdd\u7559
-    css+=_LS+'#hsn_pk_screen .k_card,'+_LS+'#hsn_pk_screen .k_card *,'+_LS+'#hsn_pk_screen .k_ab.primary{color:#fff!important}\n';
-    // \U0001f534v1004\u3265 \u767b\u5f55\u9762\u677f\u53cc\u8272\u8c03
-    css+=_LS+'#hsn_auth_panel .au_card{background:#ffffff!important;color:#0f172a!important}\n';
+    // 彩底卡与主按钮内白字保留（含 v1168 新增好友入口 .k_fcard）
+    css+=_LS+'#hsn_pk_screen .k_card,'+_LS+'#hsn_pk_screen .k_card *,'+_LS+'#hsn_pk_screen .k_fcard,'+_LS+'#hsn_pk_screen .k_fcard *,'+_LS+'#hsn_pk_screen .k_ab.primary{color:#fff!important}\n';
+    // 🔴v1004 ㉥ 登录面板双色调（v1173 补全提示/跳过/错字高对比）
+    css+=_LS+'#hsn_auth_panel .au_card{background:#ffffff!important;color:#0f172a!important;box-shadow:0 16px 40px rgba(15,23,42,.18)!important}\n';
     css+=_LS+'#hsn_auth_panel .au_t,'+_LS+'#hsn_auth_panel .au_lb{color:#0f172a!important;opacity:1!important}\n';
     css+=_LS+'#hsn_auth_panel .au_x,'+_LS+'#hsn_auth_panel .au_send{background:rgba(15,23,42,.08)!important;color:#334155!important}\n';
     css+=_LS+'#hsn_auth_panel .au_tab{background:rgba(15,23,42,.05)!important;color:#475569!important;border-color:rgba(15,23,42,.12)!important}\n';
     css+=_LS+'#hsn_auth_panel .au_tab.on,'+_LS+'#hsn_auth_panel .au_go{color:#fff!important}\n';
     css+=_LS+'#hsn_auth_panel .au_in{background:#f8fafc!important;color:#0f172a!important;border-color:rgba(15,23,42,.18)!important}\n';
-    css+=_LS+'#hsn_auth_panel .au_tip{color:#64748b!important;opacity:1!important}\n';
+    css+=_LS+'#hsn_auth_panel .au_tip{color:#475569!important;opacity:1!important}\n';
+    css+=_LS+'#hsn_auth_panel .au_skip{color:#3730a3!important;opacity:1!important}\n';
+    css+=_LS+'#hsn_auth_panel .au_msg.ok{color:#15803d!important}\n';
+    css+=_LS+'#hsn_auth_panel .au_msg.err{color:#b91c1c!important}/*HSN-RED-OK 答错语义*/\n';
     // \U0001f534v1007\u3266 \u6253\u5730\u9f20\u4eae\u8272\u8c03\u6574\u4f53\u91cd\u914d(\u7528\u6237\u62a5"\u9ed1\u4e0d\u9686\u51ac\u4ec0\u4e48\u90fd\u770b\u4e0d\u6e05")
     // \u539f: \u573a\u5730\u6df1\u58a8\u7eff #365314\u2192#1a2e05 / \u6d1e\u8fd1\u4e4e\u5168\u9ed1 #3f2317\u2192#1c0e05
     // \u65b0: \u9633\u5149\u8349\u576a + \u6d45\u8272\u571f\u6d1e, \u4fdd\u7559\u6df1\u5ea6\u611f\u4f46\u6574\u4f53\u660e\u4eae
@@ -679,7 +691,7 @@ css+=_L+'#hr_toast, '+_L+'#hr_toast *,'+_L+'#hr_empty_msg, '+_L+'#hr_empty_msg *
 
     // \U0001f534v991\u325b \u62fc\u5199\u7ec3\u4e60\u5c42(#hsp_mask) \u771f\u53cc\u8272\u8c03\u5206\u79bb
     // \u7528\u6237\u660e\u786e\u8981\u6c42: \u4eae\u8272\u8c03=\u4eae\u5e95\u9ed1\u5b57, \u6697\u8272\u8c03=\u6df1\u5e95\u6d45\u5b57\u2014\u2014\u4e0d\u662f\u628a\u6df1\u5e95\u51bb\u4f4f, \u800c\u662f\u6574\u5c42\u8ddf\u7740\u8272\u8c03\u7ffb
-    css+=_L+'#hsp_mask{background:linear-gradient(180deg,#f8fafc 0%,#eef2ff 55%,#e0e7ff 100%)!important}\n';
+    css+=_L+'#hsp_mask{background:linear-gradient(180deg,var(--pal-wash-top,#f8fafc) 0%,var(--pal-wash-mid,#eef2ff) 55%,var(--pal-wash-bot,#e0e7ff) 100%)!important}\n';
     css+=_L+'#hsp_mask, '+_L+'#hsp_mask *{--pal-ink:#0f172a;--pal-ink-hi:#020617;--pal-ink-2:#334155;--pal-ink-3:#64748b}\n';
     // \u9898\u9762\u4e3b\u6587\u5b57(\u767d\u5b57\u7cfb) \u2192 \u58a8\u5b57
     css+=_L+'#hsp_mask [style*="color:#fff"],'+_L+'#hsp_mask [style*="color:#ffffff"]{color:#0f172a!important}\n';
@@ -704,6 +716,75 @@ css+=_L+'#hr_toast, '+_L+'#hr_toast *,'+_L+'#hr_empty_msg, '+_L+'#hr_empty_msg *
     css+=_L+'.d-label.boss-card-label{text-shadow:none!important}\n';  // 白字压在浅蓝boss图上 2.14:1 → 加重描边
     css+=_L+'[style*="color:#e9d5ff"],'+_L+'[style*="color:#a78bfa"],'+_L+'[style*="color:#c4b5fd"],'+_L+'[style*="color:#ddd6fe"]{color:#5b21b6!important}\n'; // 设置页淡紫字 1.36:1 → 深紫
     css+=_L+'.stat-card,'+_L+'.stats-card,'+_L+'.st-card{background:'+_SF+'!important;border:'+_BD+'!important;color:'+_IK+'!important}\n';
+    // ══════════════════════════════════════════════════════════════════
+    // 🔴 v1173 主题 2.0 全面护盾：
+    //   ① 补齐全部 10+ 固定深底吐司/庆祝/引导/赛季/起名浮层在亮色主题下的白/金/银字高对比保护（根治深底暗字 1.0~1.7:1）
+    //   ② 补齐 27 岛彩色徽章/老鹰/钓鱼/泡泡/小按钮/宠物切换箭头/关卡图亮色可读性
+    //   ③ 新增主题 2.0 分组卡片选择器与首页快捷氛围坞样式（零 backdrop-filter、零平面旋转）
+    // ══════════════════════════════════════════════════════════════════
+    ['#hsnToastHost','#hsnAskMask','#hsnNotReady','#__hansen_onboarding','#__hs_season_panel','#kNameAsk','.hansen-rank-modal','#hsnPickProgress','.hsn-dark-modal'].forEach(function(dk){
+      css+=_LS+dk+','+_LS+dk+' *{--pal-ink:#f8fafc;--pal-ink-hi:#ffffff;--pal-ink-2:#e2e8f0;--pal-ink-3:#cbd5e1;--pal-accent-text:#fbbf24}\n';
+      css+=_LS+dk+'{color:#f8fafc!important}\n';
+      css+=_LS+dk+' [style*="color:#fff"],'+_LS+dk+' [style*="color:#ffffff"],'+_LS+dk+' [style*="color:#f8fafc"]{color:#ffffff!important}\n';
+      css+=_LS+dk+' [style*="color:#e2e8f0"],'+_LS+dk+' [style*="color:#cbd5e1"]{color:#e2e8f0!important}\n';
+      css+=_LS+dk+' [style*="color:#94a3b8"]{color:#cbd5e1!important}\n';
+      css+=_LS+dk+' [style*="color:#fbbf24"],'+_LS+dk+' [style*="color:#fde047"],'+_LS+dk+' [style*="color:#fde68a"],'+_LS+dk+' [style*="color:#fcd34d"]{color:#fde047!important}\n';
+      css+=_LS+dk+' [style*="color:#86efac"],'+_LS+dk+' [style*="color:#4ade80"],'+_LS+dk+' [style*="color:#22c55e"]{color:#86efac!important}\n';
+      css+=_LS+dk+' [style*="background:rgba(30,41,59,"],'+_LS+dk+' [style*="background:rgba(15,23,42,"],'+_LS+dk+' [style*="background:rgba(8,12,24,"]{color:#f8fafc!important}\n';
+    });
+    css+=_LS+'#hsnToastHost > div{color:#ffffff!important}\n';
+    css+=_LS+'#hsnToastHost > div[style*="rgba(30,41,59"]{background:rgba(15,23,42,.95)!important;color:#ffffff!important}\n';
+    css+=_LS+'#hsnAskMask #hsnAskNo{background:rgba(255,255,255,.14)!important;color:#e2e8f0!important}\n';
+    css+=_LS+'#__hansen_onboarding button,'+_LS+'#__hs_season_panel button{color:#ffffff!important}\n';
+    css+=_LS+'#kNameAsk input,'+_LS+'#kNameAsk #pkNameIn{background:rgba(15,23,42,.88)!important;color:#ffffff!important;border-color:rgba(148,163,184,.55)!important}\n';
+    css+=_LS+'#hsnPickProgress button{background:#1e293b!important;color:#f8fafc!important}\n';
+    // 27 岛彩色底/深底控件亮色对比度补漏（.quest-badge/.eagle-prompt/.fish-prompt/.big-bubble/.ach-popup/.small-btn/宠物箭头）
+    css+=_LS+'.quest-badge,'+_LS+'.eagle-prompt,'+_LS+'.fish-prompt,'+_LS+'.big-bubble,'+_LS+'.ach-popup .t-btm,'+_LS+'.reward-card .reward-amount,'+_LS+'.small-btn.purple,'+_LS+'.small-btn.green,'+_LS+'.fish-caught .fish-word-tag,'+_LS+'.fish-wrong .fish-word-tag{color:#ffffff!important;text-shadow:0 1px 2px rgba(15,23,42,.35)!important}\n';
+    css+=_LS+'.settings-msg.ok{color:#15803d!important}\n';
+    css+=_LS+'.settings-msg.err{color:#b91c1c!important}/*HSN-RED-OK 答错语义*/\n';
+    css+=_LS+'.scramble-progress,'+_LS+'.match-info{background:rgba(255,255,255,.88)!important;border:1px solid rgba(var(--pal-line-rgb,99,102,241),.22)!important;color:#0f172a!important;box-shadow:0 2px 8px rgba(15,23,42,.06)!important}\n';
+    css+=_LS+'#alertInner [style*="color:#86efac"]{color:#15803d!important}\n';
+    css+=_LS+'.game-btn[style*="background:#334155"],'+_LS+'.game-btn[style*="background:#475569"]{background:linear-gradient(135deg,#64748b,#475569)!important;color:#ffffff!important}\n';
+    css+=_LS+'.psw-arw{background:rgba(15,23,42,.08)!important;border-color:rgba(15,23,42,.22)!important;color:#0f172a!important}\n';
+    css+=_LS+'.psw-dispst{color:#334155!important}\n';
+    css+=_LS+'#hsnCloudSync,'+_LS+'#hsnCloudRestore{color:#ffffff!important}\n';
+    // ── 主题 2.0 现代分组选择器 & 首页快捷氛围坞（零 backdrop-filter · 零旋转 · WCAG AA） ──
+    css+='.hsn-pal-grp{font-size:11.5px;font-weight:800;letter-spacing:.3px;color:var(--pal-ink-2,#cbd5e1);margin:10px 0 7px;display:flex;align-items:center;gap:6px}\n';
+    css+='.hsn-pal-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}\n';
+    css+='.hsn-pal-sw{appearance:none;-webkit-appearance:none;border:1.5px solid rgba(var(--pal-line-rgb,99,102,241),.28);background:rgba(15,23,42,.36);border-radius:14px;padding:7px 5px 8px;cursor:pointer;text-align:center;color:inherit;font-family:inherit;transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease;-webkit-tap-highlight-color:transparent;min-height:44px;display:flex;flex-direction:column;align-items:center;gap:5px;position:relative}\n';
+    css+='.hsn-pal-sw:active{transform:scale(.96)}\n';
+    css+='.hsn-pal-sw:focus-visible{outline:2px solid #fbbf24;outline-offset:2px}\n';
+    css+='.hsn-pal-sw.is-on{border-color:#fbbf24;box-shadow:0 0 0 2px rgba(251,191,36,.32),0 6px 16px rgba(0,0,0,.24)}\n';
+    css+='.hsn-pal-mini{width:100%;height:42px;border-radius:10px;position:relative;overflow:hidden;border:1px solid rgba(255,255,255,.18);display:flex;flex-direction:column;justify-content:space-between;padding:4px;box-sizing:border-box}\n';
+    css+='.hsn-pal-mini-bar{height:6px;border-radius:99px;width:62%;opacity:.92}\n';
+    css+='.hsn-pal-mini-card{height:15px;border-radius:5px;width:100%;display:flex;align-items:center;justify-content:space-between;padding:0 4px;box-sizing:border-box;font-size:11px;line-height:1}\n';
+    css+='.hsn-pal-mini-dot{width:12px;height:4px;border-radius:99px}\n';
+    css+='.hsn-pal-lbl{font-size:11.5px;font-weight:900;line-height:1.15;color:var(--pal-ink,#f8fafc)}\n';
+    css+='.hsn-pal-sub{font-size:10px;font-weight:700;opacity:.82;color:var(--pal-ink-2,#cbd5e1);line-height:1.1}\n';
+    css+='.hsn-pal-chk{position:absolute;top:4px;right:4px;width:16px;height:16px;border-radius:99px;background:#16a34a;color:#fff;font-size:10px;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 4px rgba(0,0,0,.35)}\n';
+    css+='.hsn-pal-shop-cta{margin-top:10px;width:100%;min-height:42px;border-radius:12px;border:1px solid rgba(var(--pal-line-rgb,99,102,241),.36);background:linear-gradient(135deg,rgba(79,70,229,.28),rgba(124,58,237,.24));color:var(--pal-ink,#f8fafc);font-size:12.5px;font-weight:800;cursor:pointer;font-family:inherit;display:flex;align-items:center;justify-content:center;gap:6px}\n';
+    css+=_LS+'.hsn-pal-sw{background:rgba(255,255,255,.88)!important;border-color:rgba(var(--pal-line-rgb,99,102,241),.24)!important;box-shadow:0 2px 8px rgba(15,23,42,.06)!important}\n';
+    css+=_LS+'.hsn-pal-sw.is-on{border-color:var(--pal-accent-text,#3730a3)!important;box-shadow:0 0 0 2px rgba(var(--pal-line-rgb,99,102,241),.28),0 6px 14px rgba(15,23,42,.10)!important}\n';
+    css+=_LS+'.hsn-pal-lbl{color:#0f172a!important}\n';
+    css+=_LS+'.hsn-pal-sub{color:#475569!important}\n';
+    css+=_LS+'.hsn-pal-shop-cta{background:linear-gradient(135deg,#eef2ff,#f5f3ff)!important;color:#312e81!important;border-color:rgba(79,70,229,.30)!important}\n';
+    // 首页快捷主题氛围坞(#hsnPalStudioHome)
+    css+='#hsnPalStudioHome{max-width:720px;margin:10px auto 0;padding:10px 12px;border-radius:18px;box-sizing:border-box;background:linear-gradient(135deg,rgba(15,23,42,.72),rgba(30,27,75,.68));border:1px solid rgba(var(--pal-line-rgb,99,102,241),.32);box-shadow:0 8px 24px rgba(2,6,23,.24)}\n';
+    css+='#hsnPalStudioHome .hps-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;flex-wrap:wrap}\n';
+    css+='#hsnPalStudioHome .hps-title{font-size:12.5px;font-weight:900;color:#f8fafc;display:flex;align-items:center;gap:5px}\n';
+    css+='#hsnPalStudioHome .hps-badge{font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:99px;background:rgba(99,102,241,.28);color:#e0e7ff;border:1px solid rgba(165,180,252,.35)}\n';
+    css+='#hsnPalStudioHome .hps-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}\n';
+    css+='#hsnPalStudioHome .hps-btn{appearance:none;-webkit-appearance:none;min-height:38px;padding:5px 6px;border-radius:11px;border:1.5px solid rgba(255,255,255,.14);background:rgba(15,23,42,.52);color:#e2e8f0;font-size:11.5px;font-weight:800;font-family:inherit;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:transform .14s ease,border-color .14s ease;-webkit-tap-highlight-color:transparent}\n';
+    css+='#hsnPalStudioHome .hps-btn:active{transform:scale(.96)}\n';
+    css+='#hsnPalStudioHome .hps-btn:focus-visible{outline:2px solid #fbbf24;outline-offset:2px}\n';
+    css+='#hsnPalStudioHome .hps-dot{width:12px;height:12px;border-radius:99px;flex-shrink:0;border:1.5px solid rgba(255,255,255,.55)}\n';
+    css+='#hsnPalStudioHome .hps-btn.is-on{border-color:#fbbf24;background:rgba(251,191,36,.18);color:#fef08a;box-shadow:0 2px 10px rgba(251,191,36,.22)}\n';
+    css+=_LS+'#hsnPalStudioHome{background:rgba(255,255,255,.90)!important;border-color:rgba(var(--pal-line-rgb,99,102,241),.24)!important;box-shadow:0 1px 0 rgba(255,255,255,.95) inset,0 8px 22px -6px rgba(15,23,42,.10)!important}\n';
+    css+=_LS+'#hsnPalStudioHome .hps-title{color:#0f172a!important}\n';
+    css+=_LS+'#hsnPalStudioHome .hps-badge{background:rgba(var(--pal-line-rgb,99,102,241),.12)!important;color:var(--pal-accent-text,#3730a3)!important;border-color:rgba(var(--pal-line-rgb,99,102,241),.28)!important}\n';
+    css+=_LS+'#hsnPalStudioHome .hps-btn{background:#f8fafc!important;color:#1e293b!important;border-color:rgba(15,23,42,.12)!important}\n';
+    css+=_LS+'#hsnPalStudioHome .hps-btn.is-on{background:var(--pal-surf-1,#e5edf9)!important;border-color:var(--pal-accent-text,#3730a3)!important;color:var(--pal-accent-text,#3730a3)!important;box-shadow:0 2px 8px rgba(var(--pal-line-rgb,99,102,241),.18)!important}\n';
+    css+='@media(max-width:360px){.hsn-pal-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#hsnPalStudioHome .hps-row{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}#hsnPalStudioHome .hps-btn{font-size:10.5px;padding:5px 3px}}\n';
     // ⚠️ 不能一刀切改所有金色行内字: 有些金字是【压在深色/饱和卡上的】, 改深了反而更看不清。
     //    只接管【确定坐在浅底上】的那几处(顶栏/底栏已单独处理), 其余保持原样。
     var st=document.createElement('style'); st.id='hsnPaletteCSS'; st.textContent=css;
@@ -718,44 +799,104 @@ css+=_L+'#hr_toast, '+_L+'#hr_toast *,'+_L+'#hr_empty_msg, '+_L+'#hr_empty_msg *
     el.className=cur.join(' ').replace(/\s+/g,' ').replace(/^\s|\s$/g,'');
     try{ localStorage.setItem(KEY, p.id); }catch(e){}
     refreshPicker();
-    if(!silent){ try{ if(typeof window.showToast==='function') window.showToast('🎨 已切换配色: '+p.emoji+' '+p.name); }catch(e){} }
+    refreshHomeStudio();
+    if(!silent){ try{ if(window.HansenToast && HansenToast.say) HansenToast.say('🎨 已切换主题氛围：'+p.emoji+' '+p.name); else if(typeof window.showToast==='function') window.showToast('🎨 已切换配色: '+p.emoji+' '+p.name); }catch(e){} }
   }
   window.hansenApplyPalette=apply;
 
   function current(){ var c=''; try{ c=localStorage.getItem(KEY)||''; }catch(e){} return byId(c).id; }
 
-  // ── 设置页选择器(注入 settingsContent 顶部·幂等) ──
+  // ── 设置页选择器(主题 2.0：深色/亮色分组迷你 UI 预览卡 · 幂等原地刷新) ──
   function swatchBg(p){
-    if(p.isDefault) return 'linear-gradient(135deg,#1a2660,#0c1538)';
+    if(p.isDefault) return 'linear-gradient(135deg,#1e3a8a,#1a2660 55%,#0c1538)';
     return 'linear-gradient(135deg,'+p.vars.c2+','+p.vars.mid+' 55%,'+p.vars.deep+')';
+  }
+  function miniCardHtml(p, on){
+    var barBg = p.isDefault ? '#6366f1' : (p.light ? (p.vars.accentText||'#3730a3') : ('rgb('+p.vars.line+')'));
+    var cardBg = p.isDefault ? 'rgba(30,41,59,.86)' : (p.light ? 'rgba(255,255,255,.94)' : p.vars.s2);
+    var dotBg = p.isDefault ? '#fbbf24' : (p.light ? barBg : '#fde68a');
+    return '<button type="button" class="hsn-pal-sw'+(on?' is-on':'')+'" data-pal="'+p.id+'" aria-pressed="'+(on?'true':'false')+'" onclick="hansenApplyPalette(\''+p.id+'\')">'
+      +(on?'<span class="hsn-pal-chk" aria-hidden="true">✓</span>':'')
+      +'<span class="hsn-pal-mini" style="background:'+swatchBg(p)+'">'
+        +'<span class="hsn-pal-mini-bar" style="background:'+barBg+'"></span>'
+        +'<span class="hsn-pal-mini-card" style="background:'+cardBg+'">'
+          +'<span>'+p.emoji+'</span>'
+          +'<span class="hsn-pal-mini-dot" style="background:'+dotBg+'"></span>'
+        +'</span>'
+      +'</span>'
+      +'<span class="hsn-pal-lbl">'+p.name+'</span>'
+      +'<span class="hsn-pal-sub">'+(p.sub||(p.isDefault?'默认':''))+'</span>'
+      +'</button>';
   }
   function ensurePicker(){
     var sc=document.getElementById('settingsContent');
     if(!sc || document.getElementById('hsnPalPicker')) return;
     var cur=current();
+    var darks=PALETTES.filter(function(p){return !p.light;});
+    var lights=PALETTES.filter(function(p){return !!p.light;});
+    var hasShop=!!(window.HansenDiamondShop && typeof window.HansenDiamondShop.open==='function');
     var h='<div class="settings-section" id="hsnPalPicker">'
-      +'<h3 style="margin:0 0 4px">🎨 整体配色</h3>'
-      +'<div style="font-size:12px;color:var(--pal-ink-3,#94a3b8);margin-bottom:10px">整个游戏换个颜色 · 全部免费 · 全岛通用</div>'
-      +'<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px">';
-    for(var i=0;i<PALETTES.length;i++){
-      var p=PALETTES[i]; var on=(p.id===cur);
-      h+='<div class="hsn-pal-sw" data-pal="'+p.id+'" onclick="hansenApplyPalette(\''+p.id+'\')" style="cursor:pointer;text-align:center;-webkit-tap-highlight-color:transparent">'
-        +'<div style="position:relative;width:46px;height:46px;margin:0 auto 5px;border-radius:50%;background:'+swatchBg(p)+';border:'+(on?'3px solid #fbbf24':'2px solid rgba(var(--pal-line-rgb,99,102,241),.45)')+';box-shadow:0 3px 10px rgba(0,0,0,.22)">'
-        +'<span style="position:absolute;top:-2px;right:-4px;font-size:15px">'+(on?'✅':'')+'</span>'
-        +'<span style="position:absolute;left:0;right:0;top:11px;font-size:17px;line-height:1">'+p.emoji+'</span>'
-        +'</div>'
-        +'<div style="font-size:11.5px;font-weight:800;color:'+(on?'#fbbf24':'var(--pal-ink-2,#cbd5e1)')+'">'+p.name+(p.isDefault?'<span style="font-weight:600;opacity:.75">(默认)</span>':'')+'</div>'
-        +'</div>';
-    }
-    h+='</div></div>';
+      +'<h3 style="margin:0 0 3px">🎨 主题氛围 2.0（整体配色）</h3>'
+      +'<div style="font-size:12px;color:var(--pal-ink-2,#cbd5e1);margin-bottom:6px">8 套精调深/亮质感皮肤 · 全岛与首页即时同步 · 全部免费</div>'
+      +'<div class="hsn-pal-grp">🌙 深色质感（护眼沉浸）</div>'
+      +'<div class="hsn-pal-grid">'+darks.map(function(p){return miniCardHtml(p, p.id===cur);}).join('')+'</div>'
+      +'<div class="hsn-pal-grp">☀️ 晴朗亮色（高对比清透瓷感）</div>'
+      +'<div class="hsn-pal-grid">'+lights.map(function(p){return miniCardHtml(p, p.id===cur);}).join('')+'</div>'
+      +(hasShop?'<button type="button" class="hsn-pal-shop-cta" onclick="HansenDiamondShop.open()">✨ 去主题商店探索 32 款动态大场面场景 →</button>':'')
+      +'</div>';
     var d=document.createElement('div'); d.innerHTML=h;
     sc.insertBefore(d.firstChild, sc.firstChild);
   }
   function refreshPicker(){
     var pk=document.getElementById('hsnPalPicker');
     if(!pk) return;
-    pk.parentNode.removeChild(pk);
-    ensurePicker();
+    var cur=current();
+    var btns=pk.querySelectorAll('.hsn-pal-sw');
+    for(var i=0;i<btns.length;i++){
+      var b=btns[i], on=b.getAttribute('data-pal')===cur;
+      b.classList.toggle('is-on', on);
+      b.setAttribute('aria-pressed', on?'true':'false');
+      var chk=b.querySelector('.hsn-pal-chk');
+      if(on && !chk){
+        var sp=document.createElement('span'); sp.className='hsn-pal-chk'; sp.setAttribute('aria-hidden','true'); sp.textContent='✓';
+        b.insertBefore(sp, b.firstChild);
+      } else if(!on && chk && chk.parentNode){ chk.parentNode.removeChild(chk); }
+    }
+  }
+  // ── 首页世界地图快捷主题氛围坞（仅首页挂载 · 零旧弹窗冲突） ──
+  function ensureHomeStudio(){
+    try{
+      if(document.getElementById('hsnPalStudioHome')) return;
+      var anchor=document.getElementById('hsnWorldPlusBar')||document.getElementById('hsnLabBar')||document.getElementById('hsnLivePetDock');
+      if(!anchor || !anchor.parentNode) return;
+      if(!document.querySelector('.islands')) return;
+      var cur=current(), cp=byId(cur);
+      var box=document.createElement('section');
+      box.id='hsnPalStudioHome';
+      box.setAttribute('aria-label','主题氛围快速切换');
+      var btns=PALETTES.map(function(p){
+        var on=(p.id===cur);
+        return '<button type="button" class="hps-btn'+(on?' is-on':'')+'" data-pal="'+p.id+'" aria-pressed="'+(on?'true':'false')+'" onclick="hansenApplyPalette(\''+p.id+'\')">'
+          +'<span class="hps-dot" style="background:'+swatchBg(p)+'"></span>'
+          +'<span>'+p.name+'</span></button>';
+      }).join('');
+      box.innerHTML='<div class="hps-head"><span class="hps-title">🎨 主题氛围 2.0</span><span class="hps-badge" id="hsnPalCurBadge">'+cp.emoji+' '+cp.name+' · '+(cp.light?'亮色瓷感':'深色沉浸')+'</span></div>'
+        +'<div class="hps-row">'+btns+'</div>';
+      anchor.parentNode.insertBefore(box, anchor.nextSibling);
+    }catch(e){}
+  }
+  function refreshHomeStudio(){
+    var box=document.getElementById('hsnPalStudioHome');
+    if(!box) return;
+    var cur=current(), cp=byId(cur);
+    var badge=document.getElementById('hsnPalCurBadge');
+    if(badge) badge.textContent=cp.emoji+' '+cp.name+' · '+(cp.light?'亮色瓷感':'深色沉浸');
+    var btns=box.querySelectorAll('.hps-btn');
+    for(var i=0;i<btns.length;i++){
+      var on=btns[i].getAttribute('data-pal')===cur;
+      btns[i].classList.toggle('is-on', on);
+      btns[i].setAttribute('aria-pressed', on?'true':'false');
+    }
   }
 
   // ── 启动 ──
@@ -771,8 +912,9 @@ css+=_L+'#hr_toast, '+_L+'#hr_toast *,'+_L+'#hr_empty_msg, '+_L+'#hr_empty_msg *
     }
   }, 250);
   setTimeout(function(){ clearInterval(_wrapT); }, 15000);
-  if(document.readyState!=='loading') ensurePicker();
-  else document.addEventListener('DOMContentLoaded', function(){ ensurePicker(); });
+  function _bootPickers(){ ensurePicker(); ensureHomeStudio(); setTimeout(ensureHomeStudio, 650); }
+  if(document.readyState!=='loading') _bootPickers();
+  else document.addEventListener('DOMContentLoaded', _bootPickers);
 
   // 🔴v860 同步中枢(Hansen: "岛里换回深空蓝·回首页还是亮的"——彻底相通·任督二脉):
   //   病根: 首页(父窗口)在岛(iframe)换配色时一直活着, 但只在自己加载那一刻读过一次配色, 之后永不再读。

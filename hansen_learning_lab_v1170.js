@@ -851,7 +851,7 @@
       + '.hlab-delta-pill{font-size:12px;font-weight:800;color:#a7f3d0;background:rgba(16,185,129,.18);border:1px solid rgba(52,211,153,.38);border-radius:10px;padding:6px 10px;margin-bottom:10px}\n'
       + '.hlab-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}\n'
       + '.hlab-title{font-size:18px;font-weight:900;color:#fef08a}\n'
-      + '.hlab-close{width:36px;height:36px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.1);color:#fff;font-size:18px;font-weight:800;cursor:pointer}\n'
+      + '.hlab-close{width:44px;height:44px;border-radius:12px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.12);color:#fff;font-size:20px;font-weight:800;cursor:pointer;display:grid;place-items:center}\n'
       + '.hlab-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:14px}\n'
       + '.hlab-tab{border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#cbd5e1;border-radius:12px;padding:7px 4px;font-size:12px;font-weight:800;cursor:pointer}\n'
       + '.hlab-tab.on{background:linear-gradient(135deg,#6366f1,#3b82f6);color:#fff;border-color:rgba(255,255,255,.35)}\n'

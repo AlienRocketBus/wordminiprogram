@@ -59,7 +59,7 @@
       '--hpk-in-bg:#0b1020;--hpk-in-line:#334155;' +
       '--hpk-btn2:#1f2937;--hpk-btn2-txt:#cbd5e1;' +
       '--hpk-av:#1e293b;--hpk-av-on:#312e81;--hpk-accent:#4f46e5;' +
-      '--hpk-sel-bg:#1e1b4b;--hpk-ok:#34d399;--hpk-bad:#f87171' +
+      '--hpk-sel-bg:#1e1b4b;--hpk-ok:#34d399;--hpk-bad:#f87171;--hpk-mine-bg:#3730a3;--hpk-mine-txt:#ffffff' +
     '}' +
     'html.hsn-pal-light:root, html.hsn-pal-light{' +
       '--hpk-bg:#f4f6fb;--hpk-card:#ffffff;--hpk-line:#e3e7ee;' +
@@ -67,7 +67,7 @@
       '--hpk-in-bg:#f9fafb;--hpk-in-line:#cbd5e1;' +
       '--hpk-btn2:#eef1f6;--hpk-btn2-txt:#1f2937;' +
       '--hpk-av:#e8ecf5;--hpk-av-on:#dbe1ff;--hpk-accent:#4338ca;' +
-      '--hpk-sel-bg:#e8ecff;--hpk-ok:#047857;--hpk-bad:#b91c1c' +
+      '--hpk-sel-bg:#e8ecff;--hpk-ok:#047857;--hpk-bad:#b91c1c;--hpk-mine-bg:#e0e7ff;--hpk-mine-txt:#1e1b4b' +
     '}';
 
       /* 🔴v1110：这几条必须 !important。
@@ -83,10 +83,10 @@
        原来是 2147482000 —— 岛屿页里天梯开在大PK屏**后面**，孩子点了「天梯排位」什么都看不见，
        「开始排位」也点不到（真机上天梯从来没用起来，这是第一道墙）。和好友页同一层。 */
     st.textContent = THEME_VARS +
-      '#' + ID + '{position:fixed;inset:0;z-index:2147483500;background:var(--hpk-bg);display:none;' +
+      '#' + ID + '{position:fixed;inset:0;z-index:2147483500;background:var(--hpk-bg);color:var(--hpk-txt);display:none;' +
         'overflow-y:auto;-webkit-overflow-scrolling:touch;font-family:system-ui,-apple-system,"PingFang SC",sans-serif}' +
       '#' + ID + '.on{display:block}' +
-      'html .ld_wrap{max-width:520px;margin:0 auto;padding:16px 14px 40px}' +
+      'html .ld_wrap{max-width:520px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) 14px max(40px,env(safe-area-inset-bottom))}' +
       'html .ld_top{display:flex;align-items:center;gap:10px;margin-bottom:14px}' +
       'html .ld_h{font-size:20px;font-weight:900;color:var(--hpk-txt)!important;flex:1}' +
       'html .ld_x{background:none;border:0;color:var(--hpk-dim);font-size:26px;cursor:pointer;padding:0 6px;min-width:44px;min-height:44px;display:flex;align-items:center;justify-content:center}' +
@@ -461,7 +461,7 @@
            （"还差多少就能升段"是继续打下去最直接的理由）。
            加到 13px，并在进度末端点一个圆点标出"我在这儿"。 */
         + '<div style="position:relative;height:13px;border-radius:99px;'
-        +   'background:rgba(255,255,255,.12);box-shadow:inset 0 1px 3px rgba(0,0,0,.35)">'
+        +   'background:var(--hpk-line);box-shadow:inset 0 1px 2px rgba(0,0,0,.22)">'
         +   '<div style="position:absolute;inset:0;width:' + pct + '%;border-radius:99px;'
         +     'background:linear-gradient(90deg,#6366f1,#a855f7);'
         +     'box-shadow:0 0 10px rgba(139,92,246,.5);transition:width .5s ease"></div>'
@@ -578,7 +578,7 @@
              而文字颜色没跟着变，结果自己那行成了整个榜上最难读的一行。
              **恰恰是最该看清的那一行。**
              底色加深、文字改成接近纯白。 */
-          + (mine ? 'background:rgba(79,70,229,.42);font-weight:800;color:#f5f7ff' : '') + '">'
+          + (mine ? 'background:var(--hpk-mine-bg);font-weight:800;color:var(--hpk-mine-txt)' : '') + '">'
           +   '<span style="width:26px;flex:none;text-align:center;'
           +     'font-variant-numeric:tabular-nums;font-size:15px;line-height:1">'
           +     badge + '</span>'
@@ -711,8 +711,8 @@
       + '<div class="ld_card" style="text-align:center;padding:30px 14px">'
       /* 🔴v1156：**等待屏最需要的信号是"它还活着"。**
          轻微的左右摆动（像在四处找人），不用动画帧、不耗电，但一眼能看出系统在动。 */
-      +   '<style>@keyframes hsnLdSeek{0%,100%{transform:rotate(-14deg) translateX(-6px)}'
-      +     '50%{transform:rotate(14deg) translateX(6px)}}</style>'
+      +   '<style>@keyframes hsnLdSeek{0%,100%{transform:translateX(-7px)}'
+      +     '50%{transform:translateX(7px)}}</style>'
       +   '<div style="font-size:44px;display:inline-block;'
       +     'animation:hsnLdSeek 1.8s ease-in-out infinite">🔍</div>'
       +   '<div style="font-size:16px;color:var(--hpk-txt);margin-top:10px">'

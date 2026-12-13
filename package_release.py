@@ -797,6 +797,7 @@ def _verify_hf7_runtime_contract(entries: list[tuple[str, bytes]]) -> None:
         "1170": (("shell-224", "pages-222", "assets-222", "icons-3"), "v=1170"),
         "1171": (("shell-225", "pages-223", "assets-223", "icons-3"), "v=1171"),
         "1172": (("shell-226", "pages-224", "assets-224", "icons-3"), "v=1172"),
+        "1173": (("shell-227", "pages-225", "assets-225", "icons-3"), "v=1173"),
     }
     if version not in release_contracts:
         # The packager unit tests deliberately build tiny historical v942-v945
