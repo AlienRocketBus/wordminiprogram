@@ -1,5 +1,13 @@
 # 版本记录
 
+## v1174 — 全站皮肤系统「一换全换」彻底统一 + 跨层冲突清零（2026-12-13）
+
+详细说明（给老师看的改动、实测结果、已知问题、真机要点）：[`版本说明/v1174.md`](版本说明/v1174.md)。
+
+- 🔴 **4 层皮肤单源互斥与跨 iframe 实时穿透同步（`hansen_palette.js` / `hansen_diamond_shop.js` / `index.html` / 全 27 岛）：** 显式切换全局 8 套皮肤时自动清退钻石/IMAX 画布与旧基础主题底，切换经典金币基础主题时自动重置全局调色盘回 `cosmos` 并同步父页；启用钻石/IMAX 主题时按亮/暗两类打标（`hsn-dia-tone-light`/`dark`）保护文字，并统一隐藏首页 `#hsn3dSkyCanvas` 与全 27 岛 `body::before/::after` 星空；首页 ↔ 保活 `#islandFrame` ↔ `_frame.html` 双向实时同步并彻底清理保活岛过期试用条。
+- 🔴 **补齐全部独立页与弹窗的 8 皮肤全覆盖及边角对比度清零：** `_frame.html`、`land_map.html`、`boss_hall.html`、`season_showcase.html` 全接 8 套深/亮皮肤防闪与实切适配；`spelling_bee.html` 对齐默认夜空、新增 `aurora`/`woods` 深色并解除全局换肤单向锁；`#hsnLabModal` / `#hsnWorldPlusModal` 全面升级 8 套皮肤（亮色全瓷白 + 按钮与词串故事行高对比）；`hansen_avatar.js`、`hansen_crystal.js`、`hansen_gear.js`（新增 `auto` 实时跟随 8 套皮肤 + 同窗事件同步 + 44px 关闭键）、`#hr_wrongbook`、好友/天梯/对战房、3D 宠物坞全部覆盖；修复 `#__hsOnbBtn` 白字压黄底、配对绿卡 `.match-card.matched .match-back` 被亮色刷白、`#hsnLandCardDetail` 暗底护盾与全部边角可读性。
+- 回归覆盖：新增 `test_total_skin_sync_v1174.mjs` 并升级 `test_aesthetics_ux_v1172.mjs` 真实背景合成对比度探针（全量 330 项测试），`hansen_bug_registry.py` 补录 `v1174` 看守记录。
+
 ## v1173 — 主题 2.0 全面焕新 + 全站从头到尾 P0/P1 精修清零（2026-12-13）
 
 详细说明（给老师看的改动、实测结果、已知问题、真机要点）：[`版本说明/v1173.md`](版本说明/v1173.md)。

@@ -76,14 +76,25 @@
       ov.id = OV_ID;
       ov.setAttribute('role', 'dialog');
       ov.setAttribute('aria-label', '拼写对战');
+      var _palBg = '#0a0f24';
+      try{
+        var _pg = localStorage.getItem('hansen_palette_global') || '';
+        if(_pg === 'cloud') _palBg = '#e6f5ff';
+        else if(_pg === 'sakura') _palBg = '#fff0f6';
+        else if(_pg === 'cream') _palBg = '#fff4d8';
+        else if(_pg === 'mint') _palBg = '#e6fff0';
+        else if(_pg === 'violet') _palBg = '#2b2249';
+        else if(_pg === 'aurora') _palBg = '#041118';
+        else if(_pg === 'woods') _palBg = '#07140d';
+      }catch(e){}
       /* z-index 盖过岛内最高层(2147483400) */
       ov.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;width:100%;height:100%;'
-        + 'z-index:2147483600;background:#0a0f24;overflow:hidden;';
+        + 'z-index:2147483600;background:' + _palBg + ';overflow:hidden;';
       var ifr = document.createElement('iframe');
       ifr.title = '拼写对战';
-      ifr.src = 'spelling_bee.html?v=1173&island=' + encodeURIComponent(islandKey || '') + '&embed=1'
+      ifr.src = 'spelling_bee.html?v=1174&island=' + encodeURIComponent(islandKey || '') + '&embed=1'
         +(focus?'&focus=crystal&index='+encodeURIComponent(focus.index)+'&session='+encodeURIComponent(focus.sessionId):'');
-      ifr.style.cssText = 'display:block;width:100%;height:100%;border:0;margin:0;padding:0;background:#0a0f24;';
+      ifr.style.cssText = 'display:block;width:100%;height:100%;border:0;margin:0;padding:0;background:' + _palBg + ';';
       ifr.setAttribute('allow', 'autoplay');
       ifr.setAttribute('scrolling', 'no');
       ov.appendChild(ifr);

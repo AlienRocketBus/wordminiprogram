@@ -73,6 +73,30 @@
         '--pk-ok:#047857;--pk-bad:#b91c1c;--pk-warn:#1d4ed8;--pk-hint:#1d4ed8;' +
         '--pk-kb-bg:#d1d5db;--pk-key-bg:#ffffff;--pk-key-fg:#111827;' +
         '--pk-key-act:#e5e7eb;--pk-key-alt:#aeb3bd}' +
+      'html.hsn-pal-violet{--pk-bg:#0d091f;--pk-card:#1c1736;--pk-line:#372e63;' +
+        '--pk-txt:#f8f7ff;--pk-dim:#d6ccf5;--pk-faint:#a695d6;' +
+        '--pk-in-bg:#131026;--pk-in-line:#4c3d82;--pk-btn2:#28214b;--pk-chip:#4c1d95;--pk-sel-bg:#2e1a66;' +
+        '--pk-kb-bg:#1c1736;--pk-key-bg:#2e2554;--pk-key-act:#423675;--pk-key-alt:#181330}' +
+      'html.hsn-pal-aurora{--pk-bg:#041118;--pk-card:#102530;--pk-line:#254c5f;' +
+        '--pk-txt:#f0fdfa;--pk-dim:#bae6e2;--pk-faint:#7fb8b3;' +
+        '--pk-in-bg:#08161d;--pk-in-line:#254c5f;--pk-btn2:#193746;--pk-chip:#0f766e;--pk-sel-bg:#114c63;' +
+        '--pk-kb-bg:#102530;--pk-key-bg:#1b3b4b;--pk-key-act:#28556b;--pk-key-alt:#0c1e27}' +
+      'html.hsn-pal-woods{--pk-bg:#07140d;--pk-card:#13261d;--pk-line:#294d3c;' +
+        '--pk-txt:#f0fdf4;--pk-dim:#c2e8ce;--pk-faint:#86b898;' +
+        '--pk-in-bg:#0b1812;--pk-in-line:#294d3c;--pk-btn2:#1d382b;--pk-chip:#166534;--pk-sel-bg:#175232;' +
+        '--pk-kb-bg:#13261d;--pk-key-bg:#1f3d2f;--pk-key-act:#2c5441;--pk-key-alt:#0e1d16}' +
+      'html.hsn-pal-sakura{--pk-bg:#fdf3f8;--pk-card:#ffffff;--pk-line:#f3d2e2;' +
+        '--pk-txt:#431c31;--pk-dim:#5c354c;--pk-faint:#7a526a;' +
+        '--pk-accent:#9f1239;--pk-chip:#fce7f3;--pk-chip-txt:#9f1239;--pk-sel-bg:#fce7f3;' +
+        '--pk-in-bg:#fff9fc;--pk-in-line:#e8bdd2;--pk-btn2:#fbe8f1;--pk-kb-bg:#f2bfd4}' +
+      'html.hsn-pal-cream{--pk-bg:#fcf6ea;--pk-card:#fffdf9;--pk-line:#ead6b8;' +
+        '--pk-txt:#2e261f;--pk-dim:#4a4138;--pk-faint:#645b51;' +
+        '--pk-accent:#1e40af;--pk-chip:#e0e7ff;--pk-chip-txt:#1e40af;--pk-sel-bg:#eef2ff;' +
+        '--pk-in-bg:#fffaf2;--pk-in-line:#dcc4a0;--pk-btn2:#f3e6d1;--pk-kb-bg:#ecd6b4}' +
+      'html.hsn-pal-mint{--pk-bg:#f2fbf6;--pk-card:#ffffff;--pk-line:#cee7d9;' +
+        '--pk-txt:#15342a;--pk-dim:#2b5243;--pk-faint:#507566;' +
+        '--pk-accent:#065f46;--pk-chip:#dcfce7;--pk-chip-txt:#065f46;--pk-sel-bg:#dcfce7;' +
+        '--pk-in-bg:#f7fdf9;--pk-in-line:#b6dec8;--pk-btn2:#e5f8ee;--pk-kb-bg:#b8e5cc}' +
       '#' + ID + '{position:fixed;inset:0;z-index:2147483600;background:var(--pk-bg);color:var(--pk-txt);'
       + 'overflow-y:auto;-webkit-overflow-scrolling:touch;display:none;font-family:system-ui,-apple-system,sans-serif}'
       /* 🔴v1118 内置键盘样式 —— 与拼写蜂同一手感，颜色跟主题走 */
@@ -883,7 +907,7 @@
       ? '<div style="margin:18px 0;text-align:center">'
         + '<div style="font-size:13px;color:var(--pk-dim);margin-bottom:6px">把这个码发给好友</div>'
         + '<div id="prCodeBig" style="font-size:44px;font-weight:900;letter-spacing:12px;'
-        +   'color:#a5b4fc;background:var(--pk-card);border:1px dashed #4f46e5;border-radius:16px;'
+        +   'color:var(--pk-accent);background:var(--pk-card);border:1px dashed #4f46e5;border-radius:16px;'
         +   'padding:14px 10px;cursor:pointer">' + esc(code) + '</div>'
         + '<button class="pr_btn" id="prCopy" style="margin-top:10px">📋 复制房间码</button>'
         + '<div style="font-size:12px;color:var(--pk-faint);margin-top:6px">'

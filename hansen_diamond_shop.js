@@ -194,12 +194,26 @@
     open: openShop,
     // 应用当前已装备的主题(开机时调)
     applyEquipped: function(){ var o=_read(); var x=o.equipped; if(x && !o.owned[x]) return; applyTheme(x); },
-    // 🔴 v716: 接收来自子页(岛 iframe)的主题同步——在本页(顶层主页/中间层)应用同一主题; applyTheme 内部会继续沿 parent 链往上传(到顶层 parent===window 自然停, 无回环)。试用/装备/卸下/试用结束统一走它。
-    applyThemeId: function(id){ applyTheme(id); },
-    // 🔴 v718: 切到基础主题(金币购买)时·静默清掉钻石主题装备(不弹 toast/不重渲, 由调用方统一重渲)——互斥用
-    clearEquipped: function(){ var o=_read(); if(!o.equipped)return true;o.equipped=null;if(!_write(o))return false;applyTheme(null);return true; },
+    // 🔴 v716/v1174: 接收跨帧主题同步（支持 _fromPropagate 防止上下帧无限递归）
+    applyThemeId: function(id, fromPropagate){ applyTheme(id, !!fromPropagate); },
+    // 🔴 v718/v1174: 切到基础主题或全局主题氛围时·静默清掉钻石主题装备与试用(不弹 toast/不重渲)——互斥用
+    clearEquipped: function(){
+      try{ endTrial(true); }catch(eT){}
+      var o=_read(); if(!o.equipped){ applyTheme(null); return true; }
+      o.equipped=null; if(!_write(o))return false; applyTheme(null); return true;
+    },
     recoverPending: function(){ return recoverPendingPurchase(true); }
   };
+
+  // 🎬 v1174: 每款钻石/IMAX/画廊主题的明暗极性（亮色晴空/糖果主题=light，其余夜空/深景=dark）
+  var LIGHT_DIA_THEMES = {
+    theme_clouddream: 1,
+    theme_rainbowsweet: 1,
+    theme_candyland: 1,
+    theme_balloon: 1,
+    theme_lagoon: 1
+  };
+  function _diaTone(id){ return LIGHT_DIA_THEMES[id] ? 'light' : 'dark'; }
 
   // ===== 主题视觉: 注入CSS + 给body加class =====
   function injectThemeCSS(){
@@ -207,6 +221,14 @@
     var css=''+
     // 通用: 装备任意钻石主题时的流光层(颜色由JS动态设置 background, 这里只管定位+模糊+动画)
     '[class*="hsn-dia-theme_"]{position:relative;}'+
+    // 🔴 v1174 全站统一：在全部 27 岛 + 首页 + 子页中，钻石/IMAX/画廊主题生效时彻底隐藏免费主题背景/星空/场景/3D云雾层，防止叠加串台
+    'body.hsn-dia-on{background:var(--hsn-dia-bg,#0a0e1a)!important;background-attachment:fixed!important;}'+
+    'body.hsn-dia-on::before,body.hsn-dia-on::after{display:none!important;}'+
+    'body.hsn-dia-on .flyer[data-flyer-theme],body.hsn-dia-on .deco,body.hsn-dia-on .cherry-scene,body.hsn-dia-on .ocean-scene,body.hsn-dia-on .forest-scene,body.hsn-dia-on .rainbow-scene,body.hsn-dia-on .peach-scene,body.hsn-dia-on #hsn3dSkyCanvas{display:none!important;}'+
+    // 🔴 v1174 明暗极性自动护盾：亮色皮肤叠深色影院画布时保亮字可读；深色皮肤叠明亮糖果晴空画布时给裸字加洁净柔底可读
+    'html.hsn-pal-light body.hsn-dia-on.hsn-dia-tone-dark .intro,html.hsn-pal-light body.hsn-dia-on.hsn-dia-tone-dark .subtitle,html.hsn-pal-light body.hsn-dia-on.hsn-dia-tone-dark .how-sub,html.hsn-pal-light body.hsn-dia-on.hsn-dia-tone-dark .foot-brand,html.hsn-pal-light body.hsn-dia-on.hsn-dia-tone-dark .foot-tip,html.hsn-pal-light body.hsn-dia-on.hsn-dia-tone-dark .foot-slogan,html.hsn-pal-light body.hsn-dia-on.hsn-dia-tone-dark .section-label,html.hsn-pal-light body.hsn-dia-on.hsn-dia-tone-dark .cat-title,html.hsn-pal-light body.hsn-dia-on.hsn-dia-tone-dark .cat-progress,html.hsn-pal-light body.hsn-dia-on.hsn-dia-tone-dark .screen-title,html.hsn-pal-light body.hsn-dia-on.hsn-dia-tone-dark #diamondshopScreen .dia-bal,html.hsn-pal-light body.hsn-dia-on.hsn-dia-tone-dark #diamondshopScreen .dia-tip,html.hsn-pal-light body.hsn-dia-on.hsn-dia-tone-dark #diamondshopScreen .dia-cat,html.hsn-pal-light body.hsn-dia-on.hsn-dia-tone-dark #gachaScreen .gacha-top{color:#f8fafc!important;-webkit-text-fill-color:#f8fafc!important;text-shadow:0 1px 6px rgba(2,6,23,.85)!important;}'+
+    'html.hsn-pal-light body.hsn-dia-on.hsn-dia-tone-dark #diamondshopScreen .dia-bal b,html.hsn-pal-light body.hsn-dia-on.hsn-dia-tone-dark #gachaScreen .gacha-owned b,html.hsn-pal-light body.hsn-dia-on.hsn-dia-tone-dark #gachaScreen .gacha-coins b{color:#fde047!important;-webkit-text-fill-color:#fde047!important;}'+
+    'html:not(.hsn-pal-light) body.hsn-dia-on.hsn-dia-tone-light .intro,html:not(.hsn-pal-light) body.hsn-dia-on.hsn-dia-tone-light .how-sub,html:not(.hsn-pal-light) body.hsn-dia-on.hsn-dia-tone-light .foot-tip,html:not(.hsn-pal-light) body.hsn-dia-on.hsn-dia-tone-light .section-label,html:not(.hsn-pal-light) body.hsn-dia-on.hsn-dia-tone-light .cat-progress,html:not(.hsn-pal-light) body.hsn-dia-on.hsn-dia-tone-light #diamondshopScreen .dia-bal,html:not(.hsn-pal-light) body.hsn-dia-on.hsn-dia-tone-light #diamondshopScreen .dia-tip,html:not(.hsn-pal-light) body.hsn-dia-on.hsn-dia-tone-light #diamondshopScreen .dia-cat{text-shadow:0 1px 6px rgba(15,23,42,.92),0 0 12px rgba(15,23,42,.72)!important;}'+
     '.hsn-dia-aurora-layer{position:fixed;inset:-30%;z-index:-2;pointer-events:none;filter:blur(48px);}'+
     '.hsn-dia-aurora-layer.a{animation:hsnDiaDriftA 18s ease-in-out infinite alternate;}'+
     '.hsn-dia-aurora-layer.b{animation:hsnDiaDriftB 22s ease-in-out infinite alternate;}'+
@@ -224,24 +246,32 @@
     var st=document.createElement('style'); st.id='hsnDiaThemeCSS'; st.textContent=css; document.head.appendChild(st);
   }
 
-  function applyTheme(themeId){
+  var _lastAppliedDia = undefined;
+  function applyTheme(themeId, _fromPropagate){
+    var normId = themeId || null;
+    if(_fromPropagate && _lastAppliedDia === normId){
+      var bChk = document.body;
+      var hasOn = !!(bChk && bChk.classList.contains('hsn-dia-on'));
+      if((!normId && !hasOn) || (normId && hasOn && bChk.classList.contains('hsn-dia-' + normId))) return;
+    }
+    _lastAppliedDia = normId;
     try{
       injectThemeCSS();
       var body=document.body; if(!body) return;
       // 先清掉旧的钻石主题class(用className字符串操作, 最兼容)
-      body.className = (body.className||'').split(/\s+/).filter(function(c){ return c && c.indexOf('hsn-dia-theme')!==0; }).join(' ');
+      body.className = (body.className||'').split(/\s+/).filter(function(c){ return c && c.indexOf('hsn-dia-theme')!==0 && c !== 'hsn-dia-tone-dark' && c !== 'hsn-dia-tone-light'; }).join(' ');
       try{ if(window.HansenCinema)window.HansenCinema.stop(); }catch(e0){}   /* 🎬 v540: 先停影院引擎 */
       // 先清掉旧的流光层 + 场景层
       var oldLayers=document.querySelectorAll('.hsn-dia-aurora-layer,.hsn-dia-stars,.hsn-dia-scene');
       for(var i=0;i<oldLayers.length;i++){ oldLayers[i].parentNode && oldLayers[i].parentNode.removeChild(oldLayers[i]); }
-      if(!themeId){
+      if(!normId){
         body.style.backgroundColor=''; body.style.removeProperty('--hsn-dia-bg'); body.classList.remove('hsn-dia-on');
       } else {
-      var g = THEME_GRAD[themeId]; if(!g) return;
+      var g = THEME_GRAD[normId]; if(!g) return;
       // 套用 (themeId 已含 theme_ 前缀, class 直接用 hsn-dia-<themeId>)
-      body.className = (body.className + ' hsn-dia-' + themeId).trim();
+      body.className = (body.className + ' hsn-dia-' + normId + ' hsn-dia-tone-' + _diaTone(normId)).trim();
       body.classList.add('hsn-dia-on');   // 🔴 v731(Hansen): 钻石主题(装备/试用)生效标记→CSS 据此隐藏所有免费主题飞行元素
-      var hasCinema = !!(window.HansenCinema && typeof window.HansenCinema.owns === 'function' && window.HansenCinema.owns(themeId));
+      var hasCinema = !!(window.HansenCinema && typeof window.HansenCinema.owns === 'function' && window.HansenCinema.owns(normId));
       if(!hasCinema){
         var stars=document.createElement('div'); stars.className='hsn-dia-stars'; body.appendChild(stars);
         var a=document.createElement('div'); a.className='hsn-dia-aurora-layer a'; a.style.background=g.a; body.appendChild(a);
@@ -249,19 +279,24 @@
       }
       body.style.backgroundColor=g.bg;
       body.style.setProperty('--hsn-dia-bg', g.bg);   // 🔴 v732(Hansen): 把钻石主题基色喂给 CSS·body.hsn-dia-on{background:var(--hsn-dia-bg)!important} 据此中和免费主题背景渐变
-      try{ if(window.HansenCinema)window.HansenCinema.apply(themeId); }catch(e1){}   /* 🎬 v540: IMAX/画廊主题由影院引擎接管大场面 */
+      try{ if(window.HansenCinema)window.HansenCinema.apply(normId); }catch(e1){}   /* 🎬 v540: IMAX/画廊主题由影院引擎接管大场面 */
       }
+      try{ if(typeof window.__hsnApplyHomeTheme === 'function') window.__hsnApplyHomeTheme(); }catch(eH){}
     }catch(e){ try{console.warn('[DiaTheme]',e);}catch(_){} }
-    // 🔴 v716(Hansen): 主题在岛(iframe)里切换/试用后, 顶层主页(index.html 世界地图)也要同步生效。
-    //   SPA 架构下岛跑在 index.html 的 iframe 里, applyTheme 只应用到了 iframe 自己的 body; 之前主页与岛主题割裂(尤其
-    //   试用用 sessionStorage 跨 iframe 本就不通, 装备虽走 localStorage 但已加载的主页不会实时重读)。
-    //   解决: 把同一主题沿 window.parent 链一路同步到顶层(到顶层 parent===window 自然停止·无回环)。覆盖 装备/试用/试用结束/卸下 全部路径(都走 applyTheme)。
+    // 🔴 v716 / v1174: 双向同步（岛 iframe ↔ 顶层首页 ↔ 保活岛 iframe），带 _fromPropagate + _lastAppliedDia 防环路
     try{
       var P = window.parent;
       if(P && P !== window && P.HansenDiamondShop && typeof P.HansenDiamondShop.applyThemeId === 'function'){
-        P.HansenDiamondShop.applyThemeId(themeId);
+        P.HansenDiamondShop.applyThemeId(normId, true);
       }
     }catch(eP){}
+    try{
+      var ifr = document.getElementById('islandFrame');
+      var cw = ifr && ifr.contentWindow;
+      if(cw && cw !== window && cw.HansenDiamondShop && typeof cw.HansenDiamondShop.applyThemeId === 'function'){
+        cw.HansenDiamondShop.applyThemeId(normId, true);
+      }
+    }catch(eC){}
   }
 
   // 🗑️ v743(Hansen): buildScene(流光6主题 lava/aurora/ocean/gold/sakura/forest 的专属场景构建)已随流光系列整体删除·IMAX与典藏画廊走影院引擎(HansenCinema.apply)无需此函数。
@@ -363,7 +398,7 @@
                 '<button class="dia-btn buy" onclick="window.__hsnDiaBuy(\''+it.id+'\')">💎 '+it.price+'</button>'; }
       var imax=(series==='imax');
       h+='<div class="dia-item'+(imax?' dia-item-imax':'')+'" data-owned="'+(owned?'1':'0')+'">'+
-           '<div class="dia-preview dia-prev-'+it.id+'"'+(it.img?(' style="background-image:url(\''+it.img+'?v=1173\');background-size:cover;background-position:center"'):'')+'>'+(imax?'<span class="dia-imax-badge">IMAX</span>':'')+(it.img?'':('<span class="dia-prev-emoji">'+it.emoji+'</span>'))+'</div>'+
+           '<div class="dia-preview dia-prev-'+it.id+'"'+(it.img?(' style="background-image:url(\''+it.img+'?v=1174\');background-size:cover;background-position:center"'):'')+'>'+(imax?'<span class="dia-imax-badge">IMAX</span>':'')+(it.img?'':('<span class="dia-prev-emoji">'+it.emoji+'</span>'))+'</div>'+
            '<div class="dia-info"><div class="dia-name">'+it.name+(owned?' <span class="owned-tag">已拥有</span>':'')+'</div>'+
            '<div class="dia-desc">'+it.desc+'</div></div>'+
            '<div class="dia-action">'+btn+'</div>'+
@@ -455,11 +490,16 @@
     return {status:'pending',txid:p.txid,id:p.id};
   }
   function _curBasicKey(){ try{ return localStorage.getItem('theme')||'cosmos'; }catch(e){ return 'cosmos'; } }
-  // 应用基础主题(仅已解锁): 静默清掉钻石主题装备(互斥) + 写 data-theme/localStorage(各页"6主题系统"维持渲染·钻石卸下回归默认)
+  // 应用基础主题(仅已解锁): 静默清掉钻石主题装备 + 复位全局调色板到默认 cosmos(否则 html.hsn-pal-X body 权重高于 body[data-theme]，付了 3000 金币也没反应！) + 实时同步顶层主页
   function applyBasicTheme(key){
     if(!_basicUnlocked(key)) return false;
     var o=_read();if(o.equipped){o.equipped=null;if(!_write(o))return false;applyTheme(null);}   // 静默清钻石装备(不弹toast)
-    try{localStorage.setItem('theme',key);if(localStorage.getItem('theme')!==key)return false;document.body.dataset.theme=key;return true;}catch(e){return false;}
+    try{ endTrial(true); }catch(eT){}
+    try{ if(typeof window.hansenApplyPalette === 'function') window.hansenApplyPalette('cosmos', true); }catch(eP){}
+    try{localStorage.setItem('theme',key);if(localStorage.getItem('theme')!==key)return false;document.body.dataset.theme=key;}catch(e){return false;}
+    try{ if(typeof window.__hsnApplyHomeTheme === 'function') window.__hsnApplyHomeTheme(); }catch(e1){}
+    try{ if(window.parent && window.parent !== window && typeof window.parent.__hsnApplyHomeTheme === 'function') window.parent.__hsnApplyHomeTheme(); }catch(e2){}
+    return true;
   }
 
   function renderBasicThemes(data){
@@ -560,6 +600,7 @@
   var TRIAL_SS = 'hansen_dia_trial';
   function startTrialFor(it, leftSec){
     endTrial(true);
+    try{ sessionStorage.setItem(TRIAL_SS, JSON.stringify({id:it.id, until:Date.now()+Math.max(1000, Math.round(leftSec*1000))})); }catch(e){}
     applyTheme(it.id);
     showTrialBar(it);
     var left=Math.max(1, Math.round(leftSec));
@@ -583,7 +624,8 @@
       '<button onclick="window.__hsnDiaBuyFromTrial(\''+it.id+'\')">💎 '+it.price+' 买下</button>'+
       '<button class="trial-stop" onclick="window.__hsnDiaStopTrial()">结束</button>';
     document.body.appendChild(_trialBar);
-    requestAnimationFrame(function(){ _trialBar.classList.add('show'); });
+    var barRef = _trialBar;
+    requestAnimationFrame(function(){ if(barRef && barRef === _trialBar) barRef.classList.add('show'); });
   }
   function endTrial(silent){
     try{ sessionStorage.removeItem(TRIAL_SS); }catch(e){}
@@ -640,9 +682,9 @@
     '.dia-imax-tip{font-size:11.5px;color:#c4b5fd;background:rgba(124,58,237,.12);border:1px solid rgba(167,139,250,.3);border-radius:10px;padding:8px 11px;line-height:1.6;margin:0 0 10px}'+
     '.dia-item-imax{border:1.5px solid rgba(251,191,36,.55)!important;box-shadow:0 0 14px rgba(251,191,36,.18),inset 0 1px 0 rgba(255,255,255,.06)}'+
     '.dia-imax-badge{position:absolute;top:4px;left:4px;font-size:8px;font-weight:900;letter-spacing:1px;color:#1a1206;background:linear-gradient(135deg,#fde68a,#f59e0b);padding:1.5px 5px;border-radius:5px;box-shadow:0 1px 4px rgba(0,0,0,.4)}'+
-    '.dia-prev-theme_clouddream{background:url(themes/cloud_dream.jpg?v=1173) center 28%/cover}'+
-    '.dia-prev-theme_rainbowsweet{background:url(themes/rainbow_sweet.jpg?v=1173) center 22%/cover}'+
-    '.dia-prev-theme_zombiedance{background:url(themes/zombie_dance.jpg?v=1173) center 42%/cover}'+
+    '.dia-prev-theme_clouddream{background:url(themes/cloud_dream.jpg?v=1174) center 28%/cover}'+
+    '.dia-prev-theme_rainbowsweet{background:url(themes/rainbow_sweet.jpg?v=1174) center 22%/cover}'+
+    '.dia-prev-theme_zombiedance{background:url(themes/zombie_dance.jpg?v=1174) center 42%/cover}'+
     '.dia-prev-theme_fireworks{background:radial-gradient(circle at 72% 28%,rgba(255,214,102,.85),transparent 36%),radial-gradient(circle at 28% 36%,rgba(244,114,182,.75),transparent 42%),linear-gradient(180deg,#0f1542 0%,#3d2a8f 58%,#933f7d 100%)}'+
     '.dia-prev-theme_candyland{background:radial-gradient(circle at 50% 95%,rgba(197,240,184,.95),transparent 52%),radial-gradient(circle at 25% 22%,rgba(255,255,255,.78),transparent 35%),linear-gradient(180deg,#7ec8ff 0%,#ffd6ec 65%,#fff3c4 100%)}'+
     '.dia-prev-theme_balloon{background:radial-gradient(circle at 82% 20%,rgba(255,244,170,.92),transparent 36%),linear-gradient(180deg,#38bdf8 0%,#93dcff 62%,#e0f5ff 100%)}'+
@@ -681,7 +723,11 @@
     'html.hsn-pal-light #diamondshopScreen .dia-unequip{background:#fff!important;color:#334155!important;border-color:#64748b!important;-webkit-text-fill-color:#334155!important;text-shadow:none!important}'+
     'html.hsn-pal-light #diamondshopScreen .dia-soon{background:var(--hsn-shop-surface,#fff)!important;color:#475569!important;border:1px solid var(--hsn-shop-border,#64748b)!important;text-shadow:none!important}'+
     'html.hsn-pal-light #diamondshopScreen .dia-tab{background:#ffffff!important;color:#334155!important;border-color:rgba(15,23,42,.16)!important;box-shadow:0 1px 4px rgba(15,23,42,.05)!important}'+
-    'html.hsn-pal-light #diamondshopScreen .dia-tab.is-on{background:var(--hsn-shop-accent,#3730a3)!important;color:#ffffff!important;border-color:var(--hsn-shop-accent,#3730a3)!important}';
+    'html.hsn-pal-light #diamondshopScreen .dia-tab.is-on{background:var(--hsn-shop-accent,#3730a3)!important;color:#ffffff!important;border-color:var(--hsn-shop-accent,#3730a3)!important}'+
+    /* 🎨 v1174 深色三套精调（暗夜紫/极光青/森野绿，严格不碰默认深空 cosmos） */
+    'html.hsn-pal-violet #diamondshopScreen .dia-item,html.hsn-pal-aurora #diamondshopScreen .dia-item,html.hsn-pal-woods #diamondshopScreen .dia-item{background:var(--pal-surf-2,rgba(30,41,59,.55))!important;border-color:rgba(var(--pal-line-rgb,167,139,250),.32)!important}'+
+    'html.hsn-pal-violet #diamondshopScreen .dia-cat,html.hsn-pal-aurora #diamondshopScreen .dia-cat,html.hsn-pal-woods #diamondshopScreen .dia-cat{color:var(--pal-ink-hi,#ede9fe)!important}'+
+    'html.hsn-pal-violet #diamondshopScreen .dia-tab,html.hsn-pal-aurora #diamondshopScreen .dia-tab,html.hsn-pal-woods #diamondshopScreen .dia-tab{background:var(--pal-surf-2,rgba(15,23,42,.48))!important;border-color:rgba(var(--pal-line-rgb,167,139,250),.32)!important}';
     var st=document.createElement('style'); st.id='hsnDiaShopCSS'; st.textContent=css; document.head.appendChild(st);
   }
 
@@ -727,7 +773,11 @@
       if(tr && tr.id && tr.until > Date.now()){
         var it=ITEMS.find(function(x){return x.id===tr.id;});
         if(it){ startTrialFor(it, (tr.until-Date.now())/1000); try{ sessionStorage.setItem(TRIAL_SS, JSON.stringify(tr)); }catch(e1){} return; }   /* 回写: startTrialFor 内的 endTrial 会清掉, 续上后必须写回剩余时长 */
-      }else if(tr){ try{ sessionStorage.removeItem(TRIAL_SS); }catch(e0){} }
+      }else{
+        try{ if(tr) sessionStorage.removeItem(TRIAL_SS); }catch(e0){}
+        /* 🔴 v1174: 在主页点「结束试用」后回保活岛，必须静默收掉岛内残留的 _trialBar 和 _trialTimer */
+        try{ if(_trialBar || _trialTimer) endTrial(true); }catch(e2){}
+      }
     }catch(e){}
     /* v454: equipped 是没买的主题(旧白嫖漏洞留下的非法状态)→ 清空恢复默认背景 */
     try{ var o=_read(); var eq=o.equipped; if(eq && !o.owned[eq]){ o.equipped=null; _write(o); eq=null; } applyTheme(eq); }catch(e){}

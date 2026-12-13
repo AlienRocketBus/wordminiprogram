@@ -172,10 +172,17 @@
   }
 
   // 裸切换: 直接写 dataset+存档, 不经任何包装器链 → 防递归
-  function rawApply(name){
+  function rawApply(name, fromSync){
     var nm=name; if(!nm){ try{ nm=localStorage.getItem('theme'); }catch(e){} nm=nm||FREE_DEFAULT; }
+    if(name && !fromSync){
+      try{ if(window.HansenDiamondShop && HansenDiamondShop.clearEquipped) HansenDiamondShop.clearEquipped(); }catch(e){}
+      try{ if(typeof window.hansenApplyPalette === 'function') window.hansenApplyPalette('cosmos', true); }catch(e){}
+    }
     try{ if(document.body) document.body.dataset.theme = nm; }catch(e){}
     try{ localStorage.setItem('theme', nm); }catch(e){}
+    if(name && !fromSync){
+      try{ if(window.parent && window.parent !== window && typeof window.parent.__hsnApplyHomeTheme === 'function') window.parent.__hsnApplyHomeTheme(); }catch(e){}
+    }
   }
   // 钩 applyTheme: 锁定的付费主题不放行(弹购买)
   function hookApplyTheme(){
@@ -185,15 +192,24 @@
     window.applyTheme = function(name, fromSync){
       // 锁定的付费主题: 拦截, 弹购买框, 不切换
       if(name && !isUnlocked(name)){ showBuyDialog(name); return; }
-      /* 🔴v1168：选已解锁基础主题时自动卸下钻石/电影主题（即使后续因音效包装重入走 rawApply 也不漏清） */
-      if(name && !fromSync){ try{ if(window.HansenDiamondShop && HansenDiamondShop.clearEquipped) HansenDiamondShop.clearEquipped(); }catch(e){} }
+      /* 🔴v1168 / v1174：选已解锁基础主题时自动卸下钻石/电影主题并把全局调色盘复位回 cosmos（即使后续因音效包装重入走 rawApply 也不漏清） */
+      if(name && !fromSync){
+        try{ if(window.HansenDiamondShop && HansenDiamondShop.clearEquipped) HansenDiamondShop.clearEquipped(); }catch(e){}
+        try{ if(typeof window.hansenApplyPalette === 'function') window.hansenApplyPalette('cosmos', true); }catch(e){}
+      }
       // 放行(免费/已购/无参): 走原链(岛内 applyTheme 已被"音效包装器" wrapDepth/play 包过)。
       // ⚠️ 那个音效包装器会回调回全局 applyTheme(=本包装器), 直接再调会【无限递归】(已实测栈溢出)。
       //    用重入标志兜底: 二次进入时直接裸切换, 打破环、同时保留首层音效。
-      if(window.__hsnInApplyTheme){ rawApply(name); return; }
+      if(window.__hsnInApplyTheme){ rawApply(name, fromSync); return; }
       window.__hsnInApplyTheme = true;
-      try { return window.__orig_applyTheme.apply(this, arguments); }
-      catch(e){ rawApply(name); }
+      try {
+        var r = window.__orig_applyTheme.apply(this, arguments);
+        if(name && !fromSync){
+          try{ if(window.parent && window.parent !== window && typeof window.parent.__hsnApplyHomeTheme === 'function') window.parent.__hsnApplyHomeTheme(); }catch(e){}
+        }
+        return r;
+      }
+      catch(e){ rawApply(name, fromSync); }
       finally { window.__hsnInApplyTheme = false; }
     };
     window.applyTheme.__hansenLockHooked = true;

@@ -105,36 +105,69 @@
 
   // ===== 武器图标 =====
   var WICON = {
-    0:'<img src="weapons/bow.webp?v=1173" alt="">',
-    1:'<img src="weapons/pistol.webp?v=1173" alt="">',
-    2:'<img src="weapons/machinegun.webp?v=1173" alt="">',
-    3:'<img src="weapons/sniper.webp?v=1173" alt="">',
-    4:'<img src="weapons/gatling.webp?v=1173" alt="">',
-    5:'<img src="weapons/cannon.webp?v=1173" alt="">',
-    6:'<img src="weapons/photon.webp?v=1173" alt="">'
+    0:'<img src="weapons/bow.webp?v=1174" alt="">',
+    1:'<img src="weapons/pistol.webp?v=1174" alt="">',
+    2:'<img src="weapons/machinegun.webp?v=1174" alt="">',
+    3:'<img src="weapons/sniper.webp?v=1174" alt="">',
+    4:'<img src="weapons/gatling.webp?v=1174" alt="">',
+    5:'<img src="weapons/cannon.webp?v=1174" alt="">',
+    6:'<img src="weapons/photon.webp?v=1174" alt="">'
   };
 
-  // ===== 🎨 配色皮肤(12 变量/套) =====
-  // auto = 跟随游戏主题(用 --th-bg-* 继承自 body[data-theme], 换主题商店自动变色; 带 fallback 防变量缺失)
+  // ===== 🎨 配色皮肤(v1174: 默认跟随全站 8 套皮肤自动换装，也支持手动微调) =====
   var SKIN_KEY = 'hansen_gear_skin';
-  var SKINS = {
-    cream:    {label:'🍦 奶油', mask:'rgba(60,45,30,.42)', pa:'#fffaf2', pb:'#faefdc', bd:'#ecd6b4', chip:'#f6e8d4', mute:'#ede2cc', ac:'#e8920a', ac2:'#d97706', bt:'#fff8ec', tx:'#4a3826', sub:'#8a6d4a', sub2:'#b89a6a'},
-    mint:     {label:'🌿 薄荷', mask:'rgba(20,50,40,.40)', pa:'#f4fdf9', pb:'#e4f7ee', bd:'#b6e2cc', chip:'#daf2e6', mute:'#cce9d8', ac:'#10b981', ac2:'#059669', bt:'#f0fdf8', tx:'#1a3a2e', sub:'#4d8068', sub2:'#7cb89e'},
-    sky:      {label:'☁️ 天空', mask:'rgba(20,40,70,.40)', pa:'#f4f9ff', pb:'#e3effc', bd:'#bad9f1', chip:'#dcecfb', mute:'#cce2f5', ac:'#2563eb', ac2:'#1d4ed8', bt:'#f0f7ff', tx:'#1e3a5f', sub:'#4d6f9c', sub2:'#80a2cc'},
-    peach:    {label:'🍑 蜜桃', mask:'rgba(60,30,25,.40)', pa:'#fff6f1', pb:'#ffe8dc', bd:'#f6ccb6', chip:'#ffe0d2', mute:'#f6d4c4', ac:'#f4715f', ac2:'#e54a38', bt:'#fff6f1', tx:'#5a322a', sub:'#9c6858', sub2:'#cc9686'},
-    lavender: {label:'💜 薰衣草', mask:'rgba(40,30,60,.40)', pa:'#f8f6ff', pb:'#ece7fd', bd:'#d4caf0', chip:'#e6dffb', mute:'#ddd4f2', ac:'#8b5cf6', ac2:'#7c3aed', bt:'#f8f6ff', tx:'#3a2e5a', sub:'#705c9e', sub2:'#a294c8'},
-    light:    {label:'⚪ 纯净', mask:'rgba(40,50,70,.40)', pa:'#ffffff', pb:'#f1f5f9', bd:'#cbd5e1', chip:'#eef2f7', mute:'#e2e8f0', ac:'#e8920a', ac2:'#d97706', bt:'#fff7ed', tx:'#1e293b', sub:'#64748b', sub2:'#94a3b8'}
+  var DARK_PAL_SKINS = {
+    cosmos: {mask:'rgba(6,10,20,.78)', pa:'#16203a', pb:'#0f1729', bd:'#2c3b5e', chip:'#0c1428', mute:'#243352', ac:'#fbd24e', ac2:'#f0b429', bt:'#1a1205', tx:'#f7fafc', sub:'#9fb0c8', sub2:'#7d91b0'},
+    violet: {mask:'rgba(9,6,22,.80)', pa:'#1e183a', pb:'#131026', bd:'#3d316b', chip:'#15102b', mute:'#2b2252', ac:'#c4b5fd', ac2:'#8b5cf6', bt:'#160e2e', tx:'#f8f7ff', sub:'#c4b5e6', sub2:'#9684c4'},
+    aurora: {mask:'rgba(4,14,20,.80)', pa:'#102834', pb:'#08161d', bd:'#1f5164', chip:'#0a1c26', mute:'#183a4a', ac:'#2dd4bf', ac2:'#0d9488', bt:'#042022', tx:'#f0fdfa', sub:'#99d6d0', sub2:'#6ea8a2'},
+    woods:  {mask:'rgba(5,16,10,.80)', pa:'#152c21', pb:'#0b1812', bd:'#27543c', chip:'#0e2017', mute:'#1d3d2c', ac:'#4ade80', ac2:'#16a34a', bt:'#052010', tx:'#f0fdf4', sub:'#a7d7b8', sub2:'#78a88a'}
   };
-  var SKIN_ORDER = ['cream','mint','sky','peach','lavender','light'];
-  var curSkin = (function(){ try{ var k=localStorage.getItem(SKIN_KEY); return SKINS[k]?k:'cream'; }catch(e){ return 'cream'; } })();
-  function applySkin(key){
-    if(!SKINS[key]) key='cream';
-    curSkin=key;
-    try{ localStorage.setItem(SKIN_KEY,key); }catch(e){}
-    var mask=document.getElementById('hsnGearMask'); if(!mask) return;
-    var s=SKINS[key];
-    for(var k in s){ if(k==='label') continue; mask.style.setProperty('--hg-'+k, s[k]); }
+  var SKINS = {
+    auto:     {label:'🎨 跟随', auto:true},
+    cream:    {label:'🍦 奶油', mask:'rgba(60,45,30,.42)', pa:'#fffaf2', pb:'#faefdc', bd:'#ecd6b4', chip:'#f6e8d4', mute:'#ede2cc', ac:'#1e40af', ac2:'#1d4ed8', bt:'#ffffff', tx:'#2e261f', sub:'#4a4138', sub2:'#645b51'},
+    mint:     {label:'🌿 薄荷', mask:'rgba(20,50,40,.40)', pa:'#f4fdf9', pb:'#e4f7ee', bd:'#b6e2cc', chip:'#daf2e6', mute:'#cce9d8', ac:'#065f46', ac2:'#047857', bt:'#ffffff', tx:'#15342a', sub:'#2b5243', sub2:'#3f6657'},
+    sky:      {label:'☁️ 天空', mask:'rgba(20,40,70,.40)', pa:'#f4f9ff', pb:'#e3effc', bd:'#bad9f1', chip:'#dcecfb', mute:'#cce2f5', ac:'#2563eb', ac2:'#1d4ed8', bt:'#ffffff', tx:'#1e3a5f', sub:'#46587a', sub2:'#64748b'},
+    peach:    {label:'🌸 樱粉', mask:'rgba(60,30,45,.40)', pa:'#fff6fa', pb:'#fde9f2', bd:'#f3c4da', chip:'#fbe0ed', mute:'#f6d2e3', ac:'#9f1239', ac2:'#be185d', bt:'#ffffff', tx:'#431c31', sub:'#5c354c', sub2:'#7a526a'},
+    lavender: {label:'💜 薰衣草', mask:'rgba(40,30,60,.40)', pa:'#f8f6ff', pb:'#ece7fd', bd:'#d4caf0', chip:'#e6dffb', mute:'#ddd4f2', ac:'#6d28d9', ac2:'#5b21b6', bt:'#ffffff', tx:'#2e1f4d', sub:'#5b4b82', sub2:'#7c6da3'},
+    light:    {label:'⚪ 纯净', mask:'rgba(40,50,70,.40)', pa:'#ffffff', pb:'#f1f5f9', bd:'#cbd5e1', chip:'#eef2f7', mute:'#e2e8f0', ac:'#1e40af', ac2:'#1d4ed8', bt:'#ffffff', tx:'#1e293b', sub:'#475569', sub2:'#64748b'}
+  };
+  var SKIN_ORDER = ['auto','cream','mint','sky','peach','lavender','light'];
+  function resolveSkinVars(key){
+    if(key && key !== 'auto' && SKINS[key]) return SKINS[key];
+    var p = 'cosmos';
+    try{ p = localStorage.getItem('hansen_palette_global') || 'cosmos'; }catch(e){}
+    if(p === 'cloud') return SKINS.sky;
+    if(p === 'sakura') return SKINS.peach;
+    if(p === 'cream') return SKINS.cream;
+    if(p === 'mint') return SKINS.mint;
+    return DARK_PAL_SKINS[p] || DARK_PAL_SKINS.cosmos;
   }
+  function defaultGearSkin(){
+    try{ if(localStorage.getItem('hansen_palette_global')) return 'auto'; }catch(e){}
+    return 'cream';
+  }
+  var curSkin = (function(){ try{ var k=localStorage.getItem(SKIN_KEY); return (k && SKINS[k])?k:defaultGearSkin(); }catch(e){ return 'cream'; } })();
+  function applySkin(key, silent){
+    if(!SKINS[key]) key='auto';
+    curSkin=key;
+    if(!silent){ try{ localStorage.setItem(SKIN_KEY,key); }catch(e){} }
+    var mask=document.getElementById('hsnGearMask'); if(!mask) return;
+    var s=resolveSkinVars(key);
+    for(var k in s){ if(k==='label'||k==='auto') continue; mask.style.setProperty('--hg-'+k, s[k]); }
+  }
+  try{
+    window.addEventListener('storage', function(e){
+      if(!e || e.key==='hansen_palette_global' || e.key===null){
+        try{ localStorage.removeItem(SKIN_KEY); }catch(_e){}
+        applySkin('auto', true);
+      }
+    });
+    window.addEventListener('hsn-palette-changed', function(e){
+      var detail = e && e.detail;
+      if(detail && !detail.silent){ try{ localStorage.removeItem(SKIN_KEY); }catch(_e){} curSkin = 'auto'; }
+      if(curSkin === 'auto') applySkin('auto', true);
+    });
+  }catch(e){}
 
   // ===== CSS(全变量化, 支持多皮肤; 无动画, 防晕) =====
   function injectCSS(){
@@ -146,7 +179,7 @@
     + '.hg-head{display:flex;align-items:center;gap:10px;padding:16px 18px 12px;border-bottom:1px solid var(--hg-bd)}'
     + '.hg-title{font-size:18px;font-weight:900;color:var(--hg-tx);letter-spacing:.04em}'
     + '.hg-bal{margin-left:auto;font-size:14px;font-weight:800;color:var(--hg-ac);background:var(--hg-chip);border:1px solid var(--hg-bd);border-radius:99px;padding:5px 12px}'
-    + '.hg-close{margin-left:6px;width:30px;height:30px;border:0;border-radius:8px;background:var(--hg-mute);color:var(--hg-sub);font-size:18px;cursor:pointer;line-height:1}'
+    + '.hg-close{margin-left:6px;width:44px;height:44px;border:0;border-radius:11px;background:var(--hg-mute);color:var(--hg-tx);font-size:20px;cursor:pointer;line-height:1}'
     + '.hg-tabs{display:flex;gap:8px;padding:12px 18px 0}'
     + '.hg-tab{flex:1;text-align:center;padding:9px 4px;border-radius:10px 10px 0 0;background:var(--hg-chip);color:var(--hg-sub);font-size:14px;font-weight:800;cursor:pointer;border:1px solid transparent;border-bottom:none}'
     + '.hg-tab.on{background:var(--hg-pa);color:var(--hg-ac);border-color:var(--hg-bd)}'
@@ -278,7 +311,8 @@
       });
     }
     mask.classList.add('show');
-    applySkin(curSkin);   // 🎨 应用当前皮肤(默认跟随游戏主题)
+    try{ var _skNow=localStorage.getItem(SKIN_KEY); curSkin=(_skNow && SKINS[_skNow])?_skNow:defaultGearSkin(); }catch(e){}
+    applySkin(curSkin, true);   // 🎨 应用当前皮肤(默认跟随全站 8 套主题实时换装)
     render();
   }
   function closeShop(){ var m=document.getElementById('hsnGearMask'); if(m) m.classList.remove('show'); }
@@ -326,8 +360,8 @@
     h+='<div class="hg-skinbar-label">🎨 面板配色</div>';
     h+='<div class="hg-skins">';
     for(var si=0;si<SKIN_ORDER.length;si++){
-      var sk=SKIN_ORDER[si], s=SKINS[sk], on=(sk===curSkin)?' on':'';
-      h+='<div class="hg-skin'+on+'" data-skin="'+sk+'" style="background:linear-gradient(135deg,'+s.pa+','+s.pb+');color:'+s.tx+';border-color:'+s.bd+'">'+s.label+'</div>';
+      var sk=SKIN_ORDER[si], s=SKINS[sk], sv=s.auto?resolveSkinVars('auto'):s, on=(sk===curSkin)?' on':'';
+      h+='<div class="hg-skin'+on+'" data-skin="'+sk+'" style="background:linear-gradient(135deg,'+sv.pa+','+sv.pb+');color:'+sv.tx+';border-color:'+sv.bd+'">'+s.label+'</div>';
     }
     h+='</div>';
 

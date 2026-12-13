@@ -596,7 +596,7 @@
       + '.hcr-panel{width:min(420px,94vw);max-height:88vh;overflow:auto;background:linear-gradient(160deg,#142447,#0c1730);border:1px solid #2a3d63;border-radius:18px;padding:20px 18px 22px;color:#eaf1fb;box-shadow:0 24px 60px -16px rgba(0,0,0,.7)}'
       + '.hcr-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}'
       + '.hcr-title{font-size:19px;font-weight:800;letter-spacing:.5px;background:linear-gradient(90deg,#7dd3fc,#c4b5fd,#fbcfe8);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}'
-      + '.hcr-close{width:30px;height:30px;border:none;border-radius:8px;background:#1d2c4d;color:#cdd9ef;font-size:17px;cursor:pointer;line-height:1}'
+      + '.hcr-close{width:44px;height:44px;border:none;border-radius:11px;background:#1d2c4d;color:#cdd9ef;font-size:19px;cursor:pointer;line-height:1}'
       + '.hcr-sub{font-size:12.5px;color:#9fb2d4;margin:2px 0 14px;line-height:1.5}'
       + '.hcr-gem{display:flex;align-items:center;gap:12px;background:linear-gradient(135deg,rgba(125,211,252,.16),rgba(196,181,253,.12));border:1px solid #34507e;border-radius:14px;padding:14px 16px;margin-bottom:14px}'
       + '.hcr-gem .big{font-size:34px;line-height:1}'
@@ -640,7 +640,25 @@
       + '#hsnCrystalMemo .t{color:#9fb2d4;font-size:11px}'
       + '#hsnCrystalMemo.lock{border-color:#d4a93a}#hsnCrystalMemo.lock b{color:#fde68a}'
       + '#hsnCrystalMemo.ready{border-color:#3a8a5a}#hsnCrystalMemo.ready b{color:#86efac}'
-      + '#hsnCrystalMemo.prog b{color:#bfe3ff}';
+      + '#hsnCrystalMemo.prog b{color:#bfe3ff}'
+      /* 🎨 v1174 全站 8 套皮肤统一：知识结晶悬浮球、菜单、弹窗与反馈条随全局深/亮主题实时换装 */
+      + 'html.hsn-pal-violet .hcr-panel,html.hsn-pal-aurora .hcr-panel,html.hsn-pal-woods .hcr-panel,html.hsn-pal-violet #hsnCrystalMenu,html.hsn-pal-aurora #hsnCrystalMenu,html.hsn-pal-woods #hsnCrystalMenu{background:linear-gradient(160deg,var(--pal-surf-2,#1c1736),var(--pal-surf-1,#131026))!important;border-color:rgba(var(--pal-line-rgb,167,139,250),.36)!important}'
+      + 'html.hsn-pal-violet #hsnCrystalBtn,html.hsn-pal-aurora #hsnCrystalBtn,html.hsn-pal-woods #hsnCrystalBtn{background:linear-gradient(150deg,var(--pal-chrome-2,#3d1f7a),var(--pal-chrome-1,#24134a))!important;border-color:rgba(var(--pal-line-rgb,167,139,250),.55)!important}'
+      + 'html.hsn-pal-light .hcr-panel{background:linear-gradient(160deg,#ffffff,var(--pal-surf-2,#f5f8fe))!important;border-color:rgba(var(--pal-line-rgb,99,102,241),.28)!important;color:#0f172a!important;box-shadow:0 20px 50px rgba(15,23,42,.20)!important}'
+      + 'html.hsn-pal-light .hcr-title{background:none!important;-webkit-text-fill-color:var(--pal-accent-text,#3730a3)!important;color:var(--pal-accent-text,#3730a3)!important}'
+      + 'html.hsn-pal-light .hcr-close{background:rgba(15,23,42,.08)!important;color:#1e293b!important}'
+      + 'html.hsn-pal-light .hcr-sub,html.hsn-pal-light .hcr-gem .lbl,html.hsn-pal-light .hcr-row .cnt,html.hsn-pal-light .hcr-foot,html.hsn-pal-light .hcr-rank .rk-sub,html.hsn-pal-light .hcr-rank .rk-next{color:#475569!important}'
+      + 'html.hsn-pal-light .hcr-gem{background:rgba(var(--pal-line-rgb,99,102,241),.08)!important;border-color:rgba(var(--pal-line-rgb,99,102,241),.24)!important}'
+      + 'html.hsn-pal-light .hcr-gem .n,html.hsn-pal-light .hcr-rank .rk-top{color:var(--pal-accent-text,#1e40af)!important}'
+      + 'html.hsn-pal-light .hcr-rank{background:#fffbeb!important;border-color:rgba(217,119,6,.36)!important}'
+      + 'html.hsn-pal-light .hcr-bar,html.hsn-pal-light .hcr-row .track{background:rgba(15,23,42,.08)!important;border-color:rgba(15,23,42,.12)!important}'
+      + 'html.hsn-pal-light .hcr-row .star{color:#1e293b!important}'
+      + 'html.hsn-pal-light .hcr-boost{background:#fef3c7!important;border-color:#d97706!important;color:#1e293b!important}'
+      + 'html.hsn-pal-light .hcr-boost.off{background:#f1f5f9!important;border-color:rgba(15,23,42,.14)!important;color:#475569!important}'
+      + 'html.hsn-pal-light #hsnCrystalBtn{background:linear-gradient(150deg,#ffffff,var(--pal-surf-1,#e5edf9))!important;border-color:rgba(var(--pal-line-rgb,99,102,241),.45)!important;box-shadow:0 6px 18px rgba(15,23,42,.16)!important}'
+      + 'html.hsn-pal-light #hsnCrystalMenu{background:#ffffff!important;border-color:rgba(var(--pal-line-rgb,99,102,241),.28)!important;box-shadow:0 12px 30px rgba(15,23,42,.18)!important}'
+      + 'html.hsn-pal-light .hcr-mi{color:#1e293b!important}'
+      + 'html.hsn-pal-light .hcr-mi.danger{color:#b91c1c!important}';
     var st=document.createElement('style'); st.id='hsnCrystalCSS'; st.textContent=css; document.head.appendChild(st);
   }
   var _toastT=null;

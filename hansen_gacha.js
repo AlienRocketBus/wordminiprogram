@@ -503,6 +503,8 @@
     'html.hsn-pal-light #gachaScreen .gacha-frag-tip b{color:#5b21b6!important}'+
     'html.hsn-pal-light #gachaScreen .frag-no{color:#475569!important}'+
     'html.hsn-pal-light #gachaScreen .frag-done{color:#15803d!important}'+
+    'html.hsn-pal-light #gachaScreen [style*="color:#60a5fa"]{color:#1d4ed8!important}'+
+    'html.hsn-pal-light #gachaScreen [style*="color:#f472b6"]{color:#be185d!important}'+
     'html.hsn-pal-light #gachaScreen .gacha-draw-btn,html.hsn-pal-light #gachaScreen .gacha-draw-btn *,html.hsn-pal-light #gachaScreen .frag-btn{color:#ffffff!important}'+
     '.gacha-reveal-overlay.tier0 .gr-rays,.gacha-reveal-overlay.tier1 .gr-rays{display:none}'+
     '.gr-reveal{position:relative;z-index:3;text-align:center}'+
